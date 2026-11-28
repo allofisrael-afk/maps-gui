@@ -120,7 +120,6 @@
         var flightPolyline = null;    // קו מסלול הטיסה — null כשאין טיסה מוצגת
         var flightMarker   = null;    // סמן מטוס במיקום הנוכחי
         var _lastFlightRouteData = null;  // routeData המלא (כולל trail עם alt/spd/hd) של הטיסה האחרונה שנטענה — לשימוש בהערכת מסלול מול מכ"ם-דופלר
-        var _routeEvalLayers = [];    // קטעי הפוליליין הצבעוניים של הערכת המסלול האחרונה (לא flightPolyline הרגיל)
         var _routeEvalRcsUsed = null; // ה-RCS שנגזר אוטומטית וששימש בהערכה האחרונה — מוצג ב-radarInfoEl בסיום, לשקיפות
         var elevationLayer  = null;    // שכבת גבהים — null כשכבויה
         var elevationActive = false;  // האם שכבת הגבהים פעילה
@@ -162,6 +161,49 @@
             if (_undoStack.length > _UNDO_MAX) _undoStack.shift();  // מוחק את הישן ביותר אם עברנו את התקרה
             _redoStack = [];  // כל פעולה חדשה מבטלת redo קודם — התנהגות סטנדרטית בכל תוכנה
             _updateUndoRedoButtons();
+        }
+
+        // ── 28/11 (FR-D-301): רשימת חישובים לכלי עם חישוב ברקע — כמה חישובים במקביל, כל תוצאה בשכבה משלה ──
+        function _jrHhmm() {  // 28/11: שעה נוכחית HH:MM לשם החישוב
+            var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);  // 28/11: טקסט
+        }
+        function _jrRunning(rn) { return rn.status === 'running' || rn.status === 'starting'; }  // 28/11: האם החישוב עדיין רץ
+        function _jrRow(listEl, rn, h) {  // 28/11: שורת חישוב — מצב, הצג/הסתר, ביטול, הסרה. h = {cancel(rn), remove(rn)}
+            if (!rn.row) {  // 28/11: יצירה בפעם הראשונה
+                var row = L.DomUtil.create('div', '', listEl);  // 28/11: השורה
+                row.style.cssText = 'display:flex;align-items:center;gap:3px;font-size:9px;border:1px solid #eee;border-radius:3px;padding:1px 3px;direction:rtl;';  // 28/11: עיצוב
+                var chk = L.DomUtil.create('input', '', row); chk.type = 'checkbox'; chk.checked = true;  // 28/11: הצג במפה
+                chk.title = 'הצג במפה'; chk.setAttribute('aria-label', 'הצג במפה: ' + rn.label);  // 28/11: נגישות
+                L.DomEvent.on(chk, 'click', L.DomEvent.stopPropagation);  // 28/11: לא ללחיצה על המפה
+                L.DomEvent.on(chk, 'change', function() { rn.show = chk.checked; _jrApplyShow(rn); });  // 28/11: הצגה/הסתרה
+                var lbl = L.DomUtil.create('span', '', row); lbl.textContent = rn.label;  // 28/11: שם
+                lbl.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + (h.select ? 'cursor:pointer;text-decoration:underline dotted;' : '');  // 28/11: עיצוב (לחיץ כשיש בחירה)
+                if (h.select) { lbl.title = 'הצג את הסיכום והגרפים של ' + rn.label; L.DomEvent.on(lbl, 'click', function(e) { L.DomEvent.stopPropagation(e); h.select(rn); }); }  // 28/11: בחירת חישוב (בדיקת מעקב)
+                var st = L.DomUtil.create('span', '', row); st.style.cssText = 'color:#555;white-space:nowrap;';  // 28/11: מצב
+                function mk(txt, tip, fn) {  // 28/11: כפתור קטן
+                    var b = L.DomUtil.create('button', '', row); b.textContent = txt; b.title = tip; b.setAttribute('aria-label', tip);  // 28/11: טקסט ונגישות
+                    b.style.cssText = 'font-size:10px;min-height:20px;padding:0 4px;border-radius:3px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;';  // 28/11: עיצוב
+                    L.DomEvent.on(b, 'click', function(e) { L.DomEvent.stopPropagation(e); fn(rn); });  // 28/11: לחיצה
+                    return b;  // 28/11: הכפתור
+                }
+                rn.row = {el: row, st: st, stop: mk('⏹', 'ביטול החישוב ' + rn.label, h.cancel), del: mk('🗑', 'הסרת ' + rn.label + ' מהרשימה ומהמפה', h.remove)};  // 28/11: נשמר
+            }
+            var run = _jrRunning(rn);  // 28/11: רץ?
+            rn.row.st.textContent = run ? '⏳ ' + (rn.prog || '…') : (rn.status === 'done' ? '✅' : (rn.status === 'error' ? '⚠️ שגיאה' : 'בוטל'));  // 28/11: מצב קצר
+            rn.row.st.title = rn.note || '';  // 28/11: פירוט במעבר עכבר
+            rn.row.stop.style.display = run ? '' : 'none';  // 28/11: ביטול רק בזמן ריצה
+            rn.row.del.style.display = run ? 'none' : '';  // 28/11: הסרה אחרי סיום
+            rn.row.el.style.display = rn.undone ? 'none' : '';  // 28/11: חישוב שבוטל ב-Undo — מוסתר
+            rn.row.el.style.background = rn.selected ? '#fff3e0' : '';  // 28/11: הדגשת החישוב הנבחר (בדיקת מעקב)
+        }
+        function _jrApplyShow(rn) {  // 28/11: שכבת החישוב על המפה לפי "הצג" ו-Undo
+            if (rn.show && !rn.undone) { if (!map.hasLayer(rn.layer)) rn.layer.addTo(map); } else map.removeLayer(rn.layer);  // 28/11: הצגה/הסתרה
+        }
+        function _jrUndoRestore(rn, present, listEl, h) {  // 28/11: Undo/Redo של "הפעל חישוב" — מסתיר/מחזיר את התוצאה של החישוב הזה בלבד
+            return function() {  // 28/11: פעולת השחזור
+                rn.undone = present; _jrApplyShow(rn); _jrRow(listEl, rn, h);  // 28/11: present=true → מסתירים; false → מחזירים
+                return _jrUndoRestore(rn, !present, listEl, h);  // 28/11: הכיוון ההפוך (Redo)
+            };
         }
 
         // הליבה הגנרית: setFn/getFn מתארים "איך לקרוא/לכתוב" את הערך (שדה DOM, מיקום משקיף,
@@ -364,6 +406,10 @@
             return v + lbl + (u !== 'm' ? ' (' + Math.round(_rsHeightM(v, u)) + " מ')" : '') + (r === 'msl' ? ' מעל פני הים' : ' מעל הקרקע');  // הטקסט
         }
 
+        function _rsHeightShort(v, unit, ref) {  // FR-D-304: תיאור קצר לשם חישוב, למשל "32 א"ר MSL"
+            return v + ({m: " מ'", ft: ' רגל', kft: ' א"ר'}[unit] || '') + (ref === 'msl' ? ' MSL' : ' AGL');  // ערך, יחידה, ייחוס
+        }
+
         function _rsBuildHeightRow(parent, onChange) {
             // שורת יחידות (מטר/רגל/א"ר) וייחוס (AGL/MSL) לגובה הבחינה
             var row = L.DomUtil.create('div', '', parent); row.style.cssText = 'display:flex;align-items:center;gap:3px;font-size:9px;color:#666;flex-wrap:wrap;';  // שורה
@@ -410,21 +456,16 @@
 
         // ── מצב כלי רדיוס-ראייה רדיאלי (Viewshed מכומת) — כלי נפרד מ-LOS הרגיל ──
         var radialLosActive    = false; // האם מצב הצבת תצפית לרדיוס-ראייה פעיל (cursor crosshair)
-        var radialLosLoading   = false; // job רץ כרגע בשרת — מונע הפעלה כפולה
         var radialLosObs       = null;  // נקודת התצפית הנוכחית (L.LatLng), null אם לא הוצבה עדיין
         var radialLosObsMk     = null;  // סמן התצפית על המפה
         var radialLosStartLn   = null;  // קו תצוגה מקדימה לאזימוט ההתחלה
         var radialLosEndLn     = null;  // קו תצוגה מקדימה לאזימוט הסיום
         var radialLosStartMk   = null;  // ידית גרירה בקצה קו ההתחלה — קובעת גם זווית וגם טווח משותף
         var radialLosEndMk     = null;  // ידית גרירה בקצה קו הסיום
-        var radialLosPolygon   = null;  // L.polygon עם התוצאה המחושבת (מוחלף בכל "הפעל חישוב" מוצלח)
-        var radialLosSpokes    = [];    // קווי "חישור" צבעוניים (ירוק/אדום) — אחד לכל כיוון, ר' _drawRadialLosPolygon
-        var radialLosJobId     = null;  // מזהה ה-job הנוכחי בשרת, לצורך polling/ביטול
-        var radialLosPollTimer = null;  // מזהה ה-setInterval של ה-polling, לצורך עצירה
+        var _radialRuns = [], _radialRunSeq = 0, _radialRunsEl = null;  // 28/11 (FR-D-301): חישובי רדיוס ראייה — כמה במקביל, כל תוצאה בשכבה משלה
         var radialLosInfoEl    = null;  // תיבת הטקסט הקטנה בתוך ה-Control (מציגה מצב/התקדמות)
         var _radialLosBtnEl      = null; // הפניה לכפתור 📡 לצורך שינוי צבעו
         var _radialPanelBodyEl   = null; // גוף הפאנל (שדות+כפתורים) — מוסתר עד שהכלי נבחר (חוויית משתמש: אייקון קודם, פרמטרים אחר כך)
-        var _radialCancelBtnEl   = null; // הפניה לכפתור "בטל" לצורך הצגה/הסתרה
         var _radialRangeInput    = null; // שדה קלט טווח מרחק (ק"מ)
         var _radialMinRangeInput = null; // שדה קלט טווח מינימלי/אזור עיוור (ק"מ)
         var _radialStepInput     = null; // שדה קלט צעד זווית (מעלות)
@@ -492,25 +533,19 @@
 
         // ── מצב כלי תצפית מכ"ם דופלר (רעיוני/חינוכי) — כלי שלישי, נפרד מרדיוס-הראייה ──
         // אותו רעיון בדיוק (משקיף, כל הכיוונים, תצוגה מקדימה+ידיות גרירה, job+polling+ביטול),
-        // עם תוצאה בעלת 3 צבעים במקום 2 (ר' _drawRadarDopplerResult) ופאנל גדול הרבה יותר (19 שדות)
+        // עם תוצאה בעלת 3 צבעים במקום 2 (ר' _drawRadarScanRun) ופאנל גדול הרבה יותר (19 שדות)
         var radarActive    = false; // האם מצב הצבת תצפית פעיל (cursor crosshair)
-        var radarLoading   = false; // job רץ כרגע בשרת — מונע הפעלה כפולה
         var radarObs       = null;  // נקודת התצפית הנוכחית (L.LatLng), null אם לא הוצבה עדיין
         var radarObsMk     = null;  // סמן התצפית על המפה
         var radarStartLn   = null;  // קו תצוגה מקדימה לאזימוט ההתחלה
         var radarEndLn     = null;  // קו תצוגה מקדימה לאזימוט הסיום
         var radarStartMk   = null;  // ידית גרירה בקצה קו ההתחלה — קובעת גם זווית וגם טווח משותף
         var radarEndMk     = null;  // ידית גרירה בקצה קו הסיום
-        var radarPolygon   = null;  // L.polygon עם התוצאה המחושבת
-        var radarSpokes    = [];    // קווי "חישור" תלת-צבעוניים (ירוק/כתום/אדום) — אחד-שניים לכל כיוון
-        var radarJobId     = null;  // מזהה ה-job הנוכחי בשרת, לצורך polling/ביטול
-        var radarPollTimer = null;  // מזהה ה-setInterval של ה-polling
-        var _radarJobKind  = null;  // 'sweep' (ברירת מחדל, /radar_doppler/start) או 'route_eval' — קובע מה _pollRadarDopplerStatus מצייר בסיום
+        var _radarRuns = [], _radarRunSeq = 0, _radarRunsEl = null;  // 28/11 (FR-D-301): חישובי דופלר (סריקה / הערכת מסלול) — כמה במקביל, כל תוצאה בשכבה משלה
         var radarInfoEl    = null;  // תיבת הטקסט הקטנה בתוך ה-Control (מציגה מצב/התקדמות/סיכום)
         var _radarProfilePanelEl = null;  // פאנל חתך-הצד לקרן בודדת בלחיצה — נפרד מ-losPanelEl (לא שייך סמנטית ל-losSessions)
         var _radarBtnEl        = null; // הפניה לכפתור 🎯 לצורך שינוי צבעו
         var _radarPanelBodyEl  = null; // גוף הפאנל (שדות+כפתורים) — מוסתר עד שהכלי נבחר
-        var _radarCancelBtnEl  = null; // הפניה לכפתור "בטל" לצורך הצגה/הסתרה
         // קבוצת שדות גיאומטריה — זהה במהות לרדיוס-הראייה
         var _radarRangeInput    = null; // טווח מרחק לבדיקה (ק"מ)
         var _radarMinRangeInput = null; // טווח מינימלי/אזור עיוור (ק"מ)
@@ -532,6 +567,7 @@
         var _radarMdvInput      = null; // מהירות רדיאלית מינימלית לגילוי (קשר)
         var _radarSpeedInput    = null; // מהירות המטרה המשוערת (קשר)
         var _radarHeadingInput  = null; // כיוון תנועת המטרה המשוער (מעלות)
+        var _radarHdgSrcSel = null, _radarTgtHInput = null, _radarTgtUnitSel = null, _radarTgtRefSel = null, _radarRouteSrcSel = null;  // FR-D-304: + איזה מסלול להעריך (שלב 2)  // FR-D-304: מקור כיוון המטרה; גבהי היעד (אחד או כמה), יחידות וייחוס
         // קבוצת שדות תפוצה — חדשים, אפקט "ריבוד" מהשתקפות קרקע/ים
         var _radarLobingCheck   = null; // toggle: האם להציג את אפקט הריבוד
         var _radarReflSelect    = null; // סוג משטח מחזיר — dropdown (יבשה/ים)
@@ -1935,12 +1971,10 @@
             } else if (radialLosActive) {
                 // מצב רדיוס-ראייה רדיאלי — לחיצה בודדת (לא זוג כמו LOS) ממקמת/מזיזה משקיף
                 // ומציגה תצוגה מקדימה בלבד; החישוב האמיתי מופעל רק בלחיצה מפורשת על "הפעל חישוב"
-                if (radialLosLoading) return;  // מתעלם מלחיצות חדשות בזמן שחישוב קודם עדיין רץ
-                _placeRadialLosObserver(e.latlng);
+                _placeRadialLosObserver(e.latlng);  // 28/11: גם בזמן חישוב — אפשר להציב צופה חדש ולהריץ חישוב נוסף במקביל
             } else if (radarActive) {
                 // מצב תצפית מכ"ם דופלר — אותה זרימה בדיוק כמו רדיוס-ראייה רדיאלי (לחיצה=משקיף+תצוגה מקדימה בלבד)
-                if (radarLoading) return;  // מתעלם מלחיצות חדשות בזמן שחישוב קודם עדיין רץ
-                _placeRadarObserver(e.latlng);
+                _placeRadarObserver(e.latlng);  // 28/11: גם בזמן חישוב — אפשר להציב צופה חדש ולהריץ חישוב נוסף במקביל
             } else if (losActive) {
                 // losActive בודק לפני elevationActive — מצב LOS גובר על כל שכבה פעילה אחרת
                 // מצב LOS פעיל — לחיצה 1 = תצפית, לחיצה 2 = יעד + חישוב + מיד מוכן לצמד הבא
@@ -2670,7 +2704,7 @@
             // ממקם/מזיז את סמן המשקיף — בשימוש הן ע"י לחיצה על המפה והן ע"י טעינת "עמדה שמורה"
             // (ר' _buildStationUI), כדי לא לשכפל את לוגיקת יצירת הסמן בשני מקומות
             var _prevRadialObs = radialLosObs;  // מיקום קודם (או null) — נשמר להיסטוריית Undo לפני הניקוי
-            clearRadialLosResult();  // ניקוי תוצאה/תצוגה מקדימה קודמת — משקיף חדש בכל הפעלה
+            _clearRadialObserver();  // ניקוי הצופה והתצוגה המקדימה הקודמים (28/11: התוצאות והחישובים שרצים נשארים)
             radialLosObs = latlng;
             radialLosObsMk = L.marker(latlng, {icon: _radialLosMarkerIcon(), draggable: true}).addTo(map);
             radialLosObsMk.bindTooltip('תצפית רדיוס ראייה', {permanent:false, direction:'top'});
@@ -2690,7 +2724,7 @@
             _rsOnObserverMoved('radial', latlng);  // FR-D-288: אם מחובר למכ"ם הפעיל — המכ"ם וכל הכלים זזים איתו
             if (!_isRestoringUndo) {
                 _pushUndo('רדיוס ראייה: מיקום משקיף', _makePlacementRestore(
-                    _placeRadialLosObserver, clearRadialLosResult,
+                    _placeRadialLosObserver, _clearRadialObserver,  // 28/11: Undo של הצבת צופה מנקה רק את הצופה — לא את התוצאות והחישובים
                     function() { return radialLosObs; }, _prevRadialObs));
             }
         }
@@ -2742,7 +2776,7 @@
         function _runRadialLos() {
             // מפעיל את החישוב האמיתי בשרת (בניגוד לתצוגה המקדימה, שהיא מקומית בלבד) — נקרא רק
             // בלחיצה מפורשת על "הפעל חישוב", לא אוטומטית בלחיצה על המפה או בגרירת ידית.
-            if (!radialLosObs || radialLosLoading) return;
+            if (!radialLosObs) return;  // 28/11: בלי חסימה בזמן חישוב — כל "הפעל חישוב" הוא חישוב נוסף ברשימה
             var rangeKm    = _radialRangeInput    ? parseFloat(_radialRangeInput.value)    : NaN;
             var minRangeKm = _radialMinRangeInput ? parseFloat(_radialMinRangeInput.value) : NaN;
             var stepDeg    = _radialStepInput     ? parseFloat(_radialStepInput.value)     : NaN;
@@ -2765,12 +2799,14 @@
             if (isNaN(marginDeg))  marginDeg = 0;
             if (isNaN(vCenter))    vCenter = 0;
             if (isNaN(vWidth))     vWidth = 4;
-            radialLosLoading = true;
-            _radialRunLbl = (_rs && _rs.detached.radial) ? 'צופה נפרד (לא לפי מכ"ם)' : _rtActiveLabel();  // FR-D-288: לפי איזה מכ"ם חושב — נלכד בתחילת החישוב
-            _radialRunLbl += ' · גובה בחינה ' + _rsHeightText(_radialTgtInput, _radialTgtUnitSel, _radialTgtRefSel);  // FR-D-290: באיזה גובה נבדק
+            var rn = {n: ++_radialRunSeq, jobId: null, timer: null, status: 'starting', note: 'מתחיל…', prog: '', show: true, undone: false, row: null, layer: L.layerGroup().addTo(map),  // 28/11: חישוב חדש ברשימה
+                      label: '#' + (_radialRunSeq) + ' · ' + _jrHhmm() + ' · ' + rangeKm + ' ק"מ · ' + startDeg + '°–' + endDeg + '° · ' +  // 28/11: שם
+                             _rsHeightShort(_radialTgtInput ? parseFloat(_radialTgtInput.value) || 0 : 0, _radialTgtUnitSel ? _radialTgtUnitSel.value : 'm', _radialTgtRefSel ? _radialTgtRefSel.value : 'agl')};  // FR-D-304: גובה הבחינה בשם (ממצא 3 מהבחינה)
+            rn.radarLbl = (_rs && _rs.detached.radial) ? 'צופה נפרד (לא לפי מכ"ם)' : _rtActiveLabel();  // FR-D-288: לפי איזה מכ"ם חושב — נלכד בתחילת החישוב (28/11: לכל חישוב)
+            rn.radarLbl += ' · גובה בחינה ' + _rsHeightText(_radialTgtInput, _radialTgtUnitSel, _radialTgtRefSel);  // FR-D-290: באיזה גובה נבדק
+            _radialRuns.push(rn); _radialRow(rn);  // 28/11: לרשימה
             document.title = '__radial_los_loading__';  // איתות ל-Python — שורת לוג
             if (radialLosInfoEl) radialLosInfoEl.textContent = 'מתחיל חישוב…';
-            if (_radialCancelBtnEl) _radialCancelBtnEl.style.display = 'block';  // מציג את כפתור הביטול רק בזמן ריצה
             var url = 'http://localhost:5002/los_radial/start?lat=' + radialLosObs.lat + '&lon=' + radialLosObs.lng +
                       '&range_km=' + rangeKm + '&min_range_km=' + minRangeKm + '&angle_step_deg=' + stepDeg +
                       '&start_bearing_deg=' + startDeg + '&end_bearing_deg=' + endDeg +
@@ -2780,144 +2816,122 @@
             .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then(function(data) {
                 if (data.error) throw new Error(data.error);
-                radialLosJobId = data.job_id;
-                radialLosPollTimer = setInterval(_pollRadialLosStatus, 1000);  // בדיקת התקדמות כל שנייה
+                rn.jobId = data.job_id; rn.status = 'running'; _radialRow(rn);  // 28/11: מזהה ה-job של החישוב הזה
+                rn.timer = setInterval(function() { _pollRadialRun(rn); }, 1000);  // בדיקת התקדמות כל שנייה (28/11: לכל חישוב בנפרד)
             })
             .catch(function(err) {
-                radialLosLoading = false;
+                rn.status = 'error'; rn.note = err.message; _radialRow(rn);  // 28/11: בשורת החישוב
                 document.title = '__radial_los_error__';
                 if (radialLosInfoEl) radialLosInfoEl.textContent = '';
-                if (_radialCancelBtnEl) _radialCancelBtnEl.style.display = 'none';
                 alert('שגיאה בהפעלת חישוב רדיוס ראייה: ' + err.message);
             });
         }
 
-        var _radialRunLbl = '';  // FR-D-288: תווית המכ"ם שהיה פעיל בתחילת חישוב רדיוס הראייה האחרון
+        var _radialRunH = {cancel: function(rn) { _cancelRadialRun(rn); }, remove: function(rn) { _removeRadialRun(rn); }};  // 28/11: פעולות השורה
+        function _radialRow(rn) { if (_radialRunsEl) _jrRow(_radialRunsEl, rn, _radialRunH); }  // 28/11: שורת חישוב ברשימת הפאנל
 
-        function _pollRadialLosStatus() {
-            // נקרא כל שנייה בזמן שה-job רץ — בודק התקדמות, מצייר תוצאה סופית כשמסתיים
-            if (!radialLosJobId) return;
-            fetch('http://localhost:5002/los_radial/status?job_id=' + radialLosJobId)
+        function _pollRadialRun(rn) {
+            // נקרא כל שנייה בזמן שה-job רץ — בודק התקדמות, מצייר תוצאה סופית כשמסתיים (28/11: לחישוב מסוים; האחרים ממשיכים)
+            if (!rn.jobId || !_jrRunning(rn)) return;  // 28/11: בוטל/הסתיים
+            var isLast = rn === _radialRuns[_radialRuns.length - 1];  // 28/11: שורת המידע מציגה את החישוב האחרון
+            fetch('http://localhost:5002/los_radial/status?job_id=' + rn.jobId)
             .then(function(r) { return r.json(); })
             .then(function(data) {
+                if (!_jrRunning(rn)) return;  // 28/11: בוטל בינתיים
                 if (data.status === 'running') {
-                    if (radialLosInfoEl) {
-                        var total = data.batches_total;
-                        radialLosInfoEl.textContent = total
-                            ? 'מחשב… ' + data.batches_done + '/' + total + ' (עד כמה דקות בטווח ארוך)'
-                            : 'מתחיל…';
-                    }
+                    var total = data.batches_total;
+                    rn.prog = total ? data.batches_done + '/' + total : '';  // 28/11: התקדמות בשורה
+                    rn.note = total ? 'מחשב… ' + data.batches_done + '/' + total + ' (עד כמה דקות בטווח ארוך)' : 'מתחיל…';  // 28/11: פירוט
+                    _radialRow(rn);  // 28/11: עדכון השורה
+                    if (radialLosInfoEl && isLast) radialLosInfoEl.textContent = rn.note;  // 28/11: שורת המידע — של האחרון
                     return;  // עדיין רץ — ממתין ל-tick הבא, לא עוצר את ה-polling
                 }
-                clearInterval(radialLosPollTimer);  // ה-job הסתיים (הצליח/נכשל/בוטל) — מפסיק את ה-polling
-                radialLosPollTimer = null;
-                radialLosLoading = false;
-                if (_radialCancelBtnEl) _radialCancelBtnEl.style.display = 'none';
+                clearInterval(rn.timer); rn.timer = null;  // ה-job הסתיים (הצליח/נכשל/בוטל) — מפסיק את ה-polling (28/11: של החישוב הזה)
                 if (data.status === 'done') {
+                    rn.status = 'done';  // 28/11: מצב
                     document.title = '__radial_los_loaded__';
-                    _drawRadialLosPolygon(data.result);
-                    if (radialLosInfoEl) {
-                        radialLosInfoEl.textContent =
-                            data.result.range_km + ' ק"מ, ' + data.result.n_bearings + ' כיוונים, ' +
-                            data.result.clear_count + ' פנויים לגמרי' + '\n📡 ' + _radialRunLbl;  // FR-D-288: לפי איזה מכ"ם (שורה נפרדת)
-                        radialLosInfoEl.style.whiteSpace = 'pre-line';  // מכבד את מעבר השורה
-                    }
+                    _drawRadialRun(rn, data.result);  // 28/11: לשכבה של החישוב הזה — התוצאות הקודמות נשארות
+                    rn.note = data.result.range_km + ' ק"מ, ' + data.result.n_bearings + ' כיוונים, ' + data.result.clear_count + ' פנויים לגמרי' + '\n📡 ' + rn.radarLbl;  // FR-D-288: לפי איזה מכ"ם (שורה נפרדת)
+                    if (radialLosInfoEl) { radialLosInfoEl.textContent = rn.label + ': ' + rn.note; radialLosInfoEl.style.whiteSpace = 'pre-line'; }  // מכבד את מעבר השורה (28/11: עם שם החישוב)
                 } else if (data.status === 'error') {
+                    rn.status = 'error'; rn.note = data.error || 'לא ידועה';  // 28/11: מצב
                     document.title = '__radial_los_error__';
-                    if (radialLosInfoEl) radialLosInfoEl.textContent = '';
-                    alert('שגיאה בחישוב רדיוס ראייה: ' + (data.error || 'לא ידועה'));
+                    alert('שגיאה בחישוב רדיוס ראייה (' + rn.label + '): ' + (data.error || 'לא ידועה'));  // 28/11: עם שם החישוב
                 } else if (data.status === 'cancelled') {
+                    rn.status = 'cancelled'; rn.note = 'בוטל';  // 28/11: מצב
                     document.title = '__radial_los_cancelled__';
-                    if (radialLosInfoEl) radialLosInfoEl.textContent = '';
                 }
-                radialLosJobId = null;
+                _radialRow(rn);  // 28/11: עדכון השורה
             })
             .catch(function() {
                 // כשל רשת בבדיקת סטטוס בודדת — לא עוצר את ה-polling, ה-tick הבא ינסה שוב
             });
         }
 
-        var _radialLosLastResult = null;  // תוצאת החישוב האחרונה שצוירה — נשמרת כדי לאפשר Redo בלי קריאה חוזרת לשרת
-
-        function _clearRadialLosResultOnly() {
-            // מנקה רק את ציור התוצאה (פוליגון+חישורים) בלי לגעת במשקיף עצמו — בשימוש ע"י Undo של "הפעל חישוב"
-            if (radialLosPolygon) { map.removeLayer(radialLosPolygon); radialLosPolygon = null; }
-            radialLosSpokes.forEach(function(s) { map.removeLayer(s); });
-            radialLosSpokes = [];
-            _radialLosLastResult = null;
-            _updateRadialLosPreview();  // מחזיר את הידיות למיקומן לפי השדות הנוכחיים, לא לפי קצוות הקרניים האחרונות
-        }
-
-        function _drawRadialLosPolygon(result) {
+        function _drawRadialRun(rn, result) {
             // מצייר את הפוליגון הסופי (מחושב, לא תצוגה מקדימה) + קו "חישור" צבעוני לכל כיוון —
             // ירוק = הגיע פנוי עד הטווח המלא (blocked=false), אדום = נחסם לפני כן (blocked=true).
             // אותם צבעים בדיוק כמו קו-הראייה הרגיל (_drawLosOnMap) — עקביות חזותית בין שני הכלים.
-            // מזיז גם את ידיות הגרירה לקצוות הקשת האמיתיים, כדי שאפשר להמשיך לכוון ולהריץ שוב.
-            var _prevRadialLosResult = _radialLosLastResult;  // תוצאה קודמת (או null) — נשמרת להיסטוריית Undo
-            if (radialLosPolygon) { map.removeLayer(radialLosPolygon); radialLosPolygon = null; }
-            radialLosSpokes.forEach(function(s) { map.removeLayer(s); });  // ניקוי חישורים מחישוב קודם
-            radialLosSpokes = [];
+            // 28/11: לשכבה של החישוב (rn.layer) — תוצאות של חישובים אחרים נשארות על המפה
+            rn.layer.clearLayers();  // 28/11: רק השכבה של החישוב הזה
             var pts = result.rays.map(function(r) { return [r.lat, r.lon]; });
             if (result.span_deg < 360) {
                 pts.unshift([result.observer_lat, result.observer_lon]);  // פרוסת-פיצה — כולל נקודת המשקיף כקודקוד
             }
             if (pts.length >= 3) {  // פוליגון תקין דורש 3+ קודקודים — אם לא, מדלגים על הפוליגון (החישורים עדיין מצוירים)
-                radialLosPolygon = L.polygon(pts, {
-                    color: '#f9e2af', weight: 1.5, fillColor: '#f9e2af', fillOpacity: 0.12  // רקע כללי מעומעם — הצבע העיקרי עכשיו בחישורים
-                }).addTo(map);
+                L.polygon(pts, {color: '#f9e2af', weight: 1.5, fillColor: '#f9e2af', fillOpacity: 0.12}).bindTooltip(rn.label).addTo(rn.layer);  // רקע כללי מעומעם (28/11: עם שם החישוב)
             }
             var obsLatLng = L.latLng(result.observer_lat, result.observer_lon);
             var minRangeM = (result.min_range_km || 0) * 1000;  // תחילת כל חישור — גבול אזור העיוור, לא המשקיף עצמו
             var rangeM    = result.range_km * 1000;  // סוף הטווח המבוקש — הקו האדום ממשיך עד כאן, לא נעצר בנקודת החסימה
+            L.circleMarker(obsLatLng, {radius: 4, color: '#333', weight: 1, fillColor: '#f9e2af', fillOpacity: 1}).bindTooltip(rn.label).addTo(rn.layer);  // 28/11: נקודת הצופה של החישוב (גם אחרי שהצופה הוזז)
             result.rays.forEach(function(r) {
                 var nearPt  = _destPointJs(obsLatLng, r.bearing_deg, minRangeM);  // נקודת ההתחלה בפועל של הדגימה לכיוון הזה
                 var clearPt = L.latLng(r.lat, r.lon);  // הנקודה הרחוקה ביותר שעדיין רואים ממנה (קודקוד הפוליגון)
-                // ירוק — מתחילת הדגימה ועד הנקודה הגלויה האחרונה (תמיד מצויר, גם אם הכל גלוי)
-                radialLosSpokes.push(L.polyline([nearPt, clearPt], {color: '#00cc44', weight: 3}).addTo(map));
+                L.polyline([nearPt, clearPt], {color: '#00cc44', weight: 3}).addTo(rn.layer);  // ירוק — מתחילת הדגימה ועד הנקודה הגלויה האחרונה
                 if (r.blocked) {
-                    // אדום — ממשיך מהנקודה הגלויה האחרונה עד סוף הטווח המבוקש (לא רק עד נקודת החסימה)
-                    var farPt = _destPointJs(obsLatLng, r.bearing_deg, rangeM);
-                    radialLosSpokes.push(L.polyline([clearPt, farPt], {color: '#ff3300', weight: 3}).addTo(map));
+                    var farPt = _destPointJs(obsLatLng, r.bearing_deg, rangeM);  // אדום — ממשיך מהנקודה הגלויה האחרונה עד סוף הטווח המבוקש
+                    L.polyline([clearPt, farPt], {color: '#ff3300', weight: 3}).addTo(rn.layer);  // הקטע המוסתר
                 }
             });
-            if (result.rays.length > 0) {  // הזזת הידיות לקצוות הקשת האמיתיים, לא לקצה התצוגה המקדימה הישן
+            if (result.rays.length > 0 && radialLosObs && radialLosObs.distanceTo(obsLatLng) < 1) {  // הזזת הידיות לקצוות הקשת (28/11: רק אם הצופה לא הוזז מאז)
                 var firstRay = result.rays[0], lastRay = result.rays[result.rays.length - 1];
                 if (radialLosStartMk) radialLosStartMk.setLatLng([firstRay.lat, firstRay.lon]);
                 if (radialLosEndMk)   radialLosEndMk.setLatLng([lastRay.lat, lastRay.lon]);
             }
-            _radialLosLastResult = result;  // שמירת התוצאה הנוכחית — משמשת גם ל-Redo וגם כ"ערך קודם" בהרצה הבאה
             if (!_isRestoringUndo) {
-                _pushUndo('רדיוס ראייה: הפעלת חישוב', _makePlacementRestore(
-                    _drawRadialLosPolygon, _clearRadialLosResultOnly,
-                    function() { return _radialLosLastResult; }, _prevRadialLosResult));
+                _pushUndo('רדיוס ראייה: הפעלת חישוב', _jrUndoRestore(rn, true, _radialRunsEl, _radialRunH));  // 28/11: Undo מסתיר את התוצאה של החישוב הזה בלבד
             }
         }
 
-        function _cancelRadialLos() {
-            // כפתור "בטל" — עוצר מיד בצד הלקוח (בלי לחכות לתשובת השרת), ומודיע גם לשרת שיפסיק
-            if (radialLosPollTimer) { clearInterval(radialLosPollTimer); radialLosPollTimer = null; }
-            if (radialLosJobId) {
-                fetch('http://localhost:5002/los_radial/cancel?job_id=' + radialLosJobId, {method:'POST'});
-            }
-            radialLosJobId = null;
-            radialLosLoading = false;
-            if (_radialCancelBtnEl) _radialCancelBtnEl.style.display = 'none';
-            if (radialLosInfoEl) radialLosInfoEl.textContent = '';
+        function _cancelRadialRun(rn) {  // 28/11: ביטול חישוב אחד — האחרים ממשיכים
+            if (rn.timer) { clearInterval(rn.timer); rn.timer = null; }  // 28/11: עצירת polling
+            if (rn.jobId && _jrRunning(rn)) fetch('http://localhost:5002/los_radial/cancel?job_id=' + rn.jobId, {method:'POST'}).catch(function() {});  // 28/11: ביטול בשרת
+            if (_jrRunning(rn)) { rn.status = 'cancelled'; rn.note = 'בוטל'; }  // 28/11: מצב
+            _radialRow(rn);  // 28/11: השורה
+        }
+        function _removeRadialRun(rn) {  // 28/11: הסרת חישוב מהרשימה ומהמפה
+            _cancelRadialRun(rn); rn.layer.clearLayers(); map.removeLayer(rn.layer);  // 28/11: ביטול אם רץ, ניקוי מהמפה
+            if (rn.row) rn.row.el.remove();  // 28/11: מהפאנל
+            _radialRuns.splice(_radialRuns.indexOf(rn), 1);  // 28/11: מהרשימה
+        }
+        function _cancelRadialLos() {  // 28/11: ביטול והסרה של כל החישובים — רק בכיבוי הכלי ובאיפוס המפה
+            _radialRuns.slice().forEach(_removeRadialRun);  // 28/11: כולם
+            if (radialLosInfoEl) radialLosInfoEl.textContent = '';  // ניקוי שורת המידע
         }
 
         function clearRadialLosResult() {
-            // ניקוי מלא — נקרא מ-resetMapState וגם בהצבת משקיף חדש (לא נערמים תוצאות ישנות)
-            _cancelRadialLos();  // עוצר polling + מבטל job בשרת אם עדיין רץ
+            // ניקוי מלא — נקרא מ-resetMapState ובכיבוי הכלי (28/11: הצבת צופה חדש מנקה רק את הצופה — _clearRadialObserver)
+            _cancelRadialLos();  // עוצר polling + מבטל job בשרת אם עדיין רץ (28/11: כל החישובים, ומסיר את התוצאות)
+            _clearRadialObserver();  // 28/11: צופה וידיות
+        }
+        function _clearRadialObserver() {  // 28/11: מנקה את הצופה, הידיות והתצוגה המקדימה — בלי לגעת בחישובים ובתוצאות
             if (radialLosObsMk)   { map.removeLayer(radialLosObsMk);   radialLosObsMk   = null; }
             if (radialLosStartLn) { map.removeLayer(radialLosStartLn); radialLosStartLn = null; }
             if (radialLosEndLn)   { map.removeLayer(radialLosEndLn);   radialLosEndLn   = null; }
             if (radialLosStartMk) { map.removeLayer(radialLosStartMk); radialLosStartMk = null; }
             if (radialLosEndMk)   { map.removeLayer(radialLosEndMk);   radialLosEndMk   = null; }
-            if (radialLosPolygon) { map.removeLayer(radialLosPolygon); radialLosPolygon = null; }
-            radialLosSpokes.forEach(function(s) { map.removeLayer(s); });  // ניקוי כל קווי החישור הצבעוניים
-            radialLosSpokes = [];
-            radialLosObs = null;
-            _radialLosLastResult = null;  // אין יותר תוצאה מצוירת — מונע היסטוריית Undo "רפאים" מתוצאה שכבר לא קיימת
+            radialLosObs = null;  // אין צופה (28/11: התוצאות בשכבות החישובים — לא כאן)
         }
 
         function toggleRadialLos() {
@@ -3022,12 +3036,8 @@
                 runBtn.style.cssText = 'font-size:11px;padding:3px;border-radius:3px;border:1px solid #ccc;background:#f9e2af;cursor:pointer;';
                 L.DomEvent.on(runBtn, 'click', function(e) { L.DomEvent.stopPropagation(e); _runRadialLos(); });
 
-                var cancelBtn = L.DomUtil.create('button', '', panelBody);
-                cancelBtn.textContent = 'בטל';
-                cancelBtn.setAttribute('aria-label', 'בטל חישוב רדיוס ראייה רדיאלי');  // נגישות (F-027, Q-1)
-                cancelBtn.style.cssText = 'font-size:11px;padding:3px;border-radius:3px;border:1px solid #ccc;background:#ff8888;cursor:pointer;display:none;';
-                L.DomEvent.on(cancelBtn, 'click', function(e) { L.DomEvent.stopPropagation(e); _cancelRadialLos(); });
-                _radialCancelBtnEl = cancelBtn;
+                _radialRunsEl = L.DomUtil.create('div', '', panelBody);  // 28/11: רשימת החישובים — כמה במקביל, לכל אחד ביטול/הסרה משלו
+                _radialRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;flex-shrink:0;';  // 28/11: עיצוב (flex-shrink:0 — לא מתכווצת לאפס בפאנל שנגלל)
 
                 var info = L.DomUtil.create('div', '', panelBody);
                 info.style.cssText = 'font-size:10px;color:#555;text-align:center;direction:rtl;min-height:12px;';
@@ -3043,7 +3053,7 @@
         // ── כלי תצפית מכ"ם דופלר (רעיוני/חינוכי) — כלי שלישי, נפרד ──
         // תצוגה מקדימה+גרירת ידיות זהה לרדיוס-הראייה (משתמש באותם _destPointJs/_bearingDeg/_haversineM),
         // בצבע ייחודי (ציאן) כדי לא להתבלבל עם הצהוב של רדיוס-הראייה. ההבדל האמיתי הוא בציור התוצאה
-        // (_drawRadarDopplerResult) — 3 צבעים במקום 2, כי יש עכשיו סיבת-אי-גילוי שלישית (דופלר).
+        // (_drawRadarScanRun) — 3 צבעים במקום 2, כי יש עכשיו סיבת-אי-גילוי שלישית (דופלר).
         function _radarMarkerIcon() {
             // אייקון סמן התצפית — עיגול מלא בצבע ציאן, לא חופף לצהוב של רדיוס-הראייה או למג'נטה של ה-CTR
             return L.divIcon({
@@ -3063,7 +3073,7 @@
         function _placeRadarObserver(latlng) {
             // ממקם/מזיז את סמן המשקיף — בשימוש הן ע"י לחיצה על המפה והן ע"י טעינת "עמדה שמורה"
             var _prevRadarObs = radarObs;  // מיקום קודם (או null) — נשמר להיסטוריית Undo לפני הניקוי
-            clearRadarDopplerResult();  // ניקוי תוצאה/תצוגה מקדימה קודמת — משקיף חדש בכל הפעלה
+            _clearRadarObserver();  // ניקוי הצופה והתצוגה המקדימה הקודמים (28/11: התוצאות והחישובים שרצים נשארים)
             radarObs = latlng;
             radarObsMk = L.marker(latlng, {icon: _radarMarkerIcon(), draggable: true}).addTo(map);
             radarObsMk.bindTooltip('תצפית מכ"ם דופלר', {permanent:false, direction:'top'});
@@ -3085,7 +3095,7 @@
             _rsOnObserverMoved('radar', latlng);  // FR-D-288: מיקום המכ"ם הפעיל מתעדכן, ושאר הכלים זזים איתו
             if (!_isRestoringUndo) {
                 _pushUndo('מכ"ם דופלר: מיקום משקיף', _makePlacementRestore(
-                    _placeRadarObserver, clearRadarDopplerResult,
+                    _placeRadarObserver, _clearRadarObserver,  // 28/11: Undo של הצבת צופה מנקה רק את הצופה — לא את התוצאות והחישובים
                     function() { return radarObs; }, _prevRadarObs));
             }
         }
@@ -3135,7 +3145,7 @@
 
         function _runRadarDoppler() {
             // מפעיל את החישוב האמיתי בשרת — נקרא רק בלחיצה מפורשת על "הפעל חישוב"
-            if (!radarObs || radarLoading) return;
+            if (!radarObs) return;  // 28/11: בלי חסימה בזמן חישוב — כל "הפעל חישוב" הוא חישוב נוסף ברשימה
             function num(el, def) { var v = el ? parseFloat(el.value) : NaN; return isNaN(v) ? def : v; }
             var rangeKm    = num(_radarRangeInput, 50);
             var minRangeKm = num(_radarMinRangeInput, 1);
@@ -3160,11 +3170,11 @@
             var antennaType  = _radarAntennaSelect ? _radarAntennaSelect.value : 'generic';
             var boresightDeg = num(_radarBoresightInput, 0);
             var maxScanDeg   = num(_radarMaxScanInput, 60);
-            radarLoading = true;
-            _radarRunProfileLbl = _rtActiveLabel();  // FR-D-286: הפרופיל שהיה פעיל בתחילת החישוב — לשורת התוצאה
+            var hs = _radarTargetHeights(); if (!hs) return;  // FR-D-304: גבהי היעד (אחד או כמה)
+            var hdg = _radarHeadingFromSource(headingDeg); if (!hdg) return;  // FR-D-304: כיוון המטרה — מהשדה או מהמסלול
+            headingDeg = hdg.deg;  // FR-D-304: הכיוון שבו מחושב
             document.title = '__radar_doppler_loading__';  // איתות ל-Python — שורת לוג
             if (radarInfoEl) radarInfoEl.textContent = 'מתחיל חישוב…';
-            if (_radarCancelBtnEl) _radarCancelBtnEl.style.display = 'block';
             var url = 'http://localhost:5002/radar_doppler/start?lat=' + radarObs.lat + '&lon=' + radarObs.lng +
                       '&range_km=' + rangeKm + '&min_range_km=' + minRangeKm + '&angle_step_deg=' + stepDeg +
                       '&start_bearing_deg=' + startDeg + '&end_bearing_deg=' + endDeg +
@@ -3176,76 +3186,105 @@
                       '&target_heading_deg=' + headingDeg +
                       '&lobing_enabled=' + (lobingOn ? 'true' : 'false') + '&reflectivity=' + reflKey +
                       '&antenna_type=' + antennaType + '&boresight_deg=' + boresightDeg + '&max_scan_deg=' + maxScanDeg;
-            fetch(url)
-            .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-            .then(function(data) {
-                if (data.error) throw new Error(data.error);
-                radarJobId = data.job_id;
-                radarPollTimer = setInterval(_pollRadarDopplerStatus, 1000);  // בדיקת התקדמות כל שנייה
-            })
-            .catch(function(err) {
-                radarLoading = false;
-                document.title = '__radar_doppler_error__';
-                if (radarInfoEl) radarInfoEl.textContent = '';
-                if (_radarCancelBtnEl) _radarCancelBtnEl.style.display = 'none';
-                alert('שגיאה בהפעלת חישוב תצפית מכ"ם דופלר: ' + err.message);
-            });
-        }
-
-        function _pollRadarDopplerStatus() {
-            // נקרא כל שנייה בזמן שה-job רץ — בודק התקדמות, מצייר תוצאה סופית כשמסתיים
-            if (!radarJobId) return;
-            fetch('http://localhost:5002/radar_doppler/status?job_id=' + radarJobId)
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (data.status === 'running') {
-                    if (radarInfoEl) {
-                        var total = data.batches_total;
-                        radarInfoEl.textContent = total
-                            ? 'מחשב… ' + data.batches_done + '/' + total + ' (עד כמה דקות בטווח ארוך)'
-                            : 'מתחיל…';
-                    }
-                    return;  // עדיין רץ — ממתין ל-tick הבא
-                }
-                clearInterval(radarPollTimer);  // ה-job הסתיים (הצליח/נכשל/בוטל) — מפסיק את ה-polling
-                radarPollTimer = null;
-                radarLoading = false;
-                if (_radarCancelBtnEl) _radarCancelBtnEl.style.display = 'none';
-                var jobKind = _radarJobKind;  // נשמר לפני האיפוס — קובע איזו תוצאה זו ואיך לצייר אותה
-                _radarJobKind = null;
-                if (data.status === 'done') {
-                    document.title = '__radar_doppler_loaded__';
-                    if (jobKind === 'route_eval') {
-                        _drawRouteEvaluation(data.result);
-                        if (radarInfoEl) {
-                            var c = data.result.counts;
-                            // מציג גם את ה-RCS שנגזר אוטומטית מסוג כלי-הטיס — שקיפות: המשתמש לא הזין אותו ידנית
-                            radarInfoEl.textContent = c.detected + ' מזוהות, ' + c.doppler_blind + ' עיוורות-דופלר, ' +
-                                c.blocked + ' חסומות, ' + c.out_of_range + ' מחוץ-לטווח (מתוך ' + data.result.points_total + ') — ' +
-                                'RCS משוער: ' + _routeEvalRcsUsed + ' מ"ר (' + (_lastFlightRouteData.aircraft || '?') + ')' +
-                                '\n📡 ' + _radarRunProfileLbl;  // FR-D-286: לפי איזה פרופיל (שורה נפרדת)
-                            radarInfoEl.style.whiteSpace = 'pre-line';  // FR-D-286: מכבד את מעבר השורה
-                        }
-                    } else {
-                        _drawRadarDopplerResult(data.result);
-                        if (radarInfoEl) {
-                            radarInfoEl.textContent =
-                                data.result.range_km + ' ק"מ, ' + data.result.n_bearings + ' כיוונים, ' +
-                                data.result.clear_count + ' מזוהים לגמרי, ' + data.result.doppler_blocked_rays + ' חסומי-דופלר' +
-                                '\n📡 ' + _radarRunProfileLbl;  // FR-D-286: לפי איזה פרופיל (שורה נפרדת)
-                            radarInfoEl.style.whiteSpace = 'pre-line';  // FR-D-286: מכבד את מעבר השורה
-                        }
-                    }
-                } else if (data.status === 'error') {
+            hs.forEach(function(h) {  // FR-D-304: חישוב נפרד לכל גובה — כולם רצים במקביל, כל אחד בשורה ובשכבה משלו
+                var rn = _radarNewRun('scan', '#' + (_radarRunSeq + 1) + ' · ' + _jrHhmm() + ' · סריקה ' + rangeKm + ' ק"מ · ' + startDeg + '°–' + endDeg + '° · ' + h.txt + ' · כיוון ' + Math.round(headingDeg) + '°' + hdg.src);  // FR-D-304: הגובה והכיוון בשם החישוב
+                fetch(url + '&tgt_h=' + h.m + '&tgt_ref=' + h.ref)  // FR-D-304: גובה היעד במטרים וייחוסו
+                .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(function(data) {
+                    if (data.error) throw new Error(data.error);
+                    rn.jobId = data.job_id; rn.status = 'running'; _radarRow(rn);  // 28/11: מזהה ה-job של החישוב הזה
+                    rn.timer = setInterval(function() { _pollRadarRun(rn); }, 1000);  // בדיקת התקדמות כל שנייה (28/11: לכל חישוב בנפרד)
+                })
+                .catch(function(err) {
+                    rn.status = 'error'; rn.note = err.message; _radarRow(rn);  // 28/11: בשורת החישוב
                     document.title = '__radar_doppler_error__';
                     if (radarInfoEl) radarInfoEl.textContent = '';
-                    alert('שגיאה ב' + (jobKind === 'route_eval' ? 'הערכת מסלול טיסה' : 'חישוב תצפית מכ"ם דופלר') +
-                          ': ' + (data.error || 'לא ידועה'));
-                } else if (data.status === 'cancelled') {
-                    document.title = '__radar_doppler_cancelled__';
-                    if (radarInfoEl) radarInfoEl.textContent = '';
+                    alert('שגיאה בהפעלת חישוב תצפית מכ"ם דופלר: ' + err.message);
+                });
+            });  // FR-D-304: סוף הלולאה על הגבהים
+        }
+
+        function _radarTargetHeights() {  // FR-D-304: גבהי היעד מהשדה — [{m, ref, txt}]; ריק = מטרה על הקרקע; ערך שגוי = הודעה ו-null
+            var raw = (_radarTgtHInput ? _radarTgtHInput.value : '').trim();  // הטקסט
+            var unit = _radarTgtUnitSel ? _radarTgtUnitSel.value : 'm', ref = _radarTgtRefSel ? _radarTgtRefSel.value : 'agl';  // יחידות וייחוס
+            var parts = raw ? raw.split(/[\s,;]+/).filter(function(x) { return x; }) : ['0'];  // ערכים מופרדים בפסיק/רווח
+            var out = [];  // התוצאה
+            for (var i = 0; i < parts.length; i++) {  // כל ערך
+                var v = parseFloat(parts[i]);  // מספר
+                if (isNaN(v)) { alert('גובה בחינה לא תקין: "' + parts[i] + '". כתוב מספר אחד או כמה מופרדים בפסיק, למשל 32, 12, 10'); return null; }  // שגיאה
+                out.push({m: Math.round(_rsHeightM(v, unit) * 10) / 10, ref: ref, txt: _rsHeightShort(v, unit, ref)});  // מטרים + תיאור
+            }
+            if (out.length > 10) { alert('עד 10 גבהים בהרצה אחת'); return null; }  // תקרה סבירה (כל גובה = חישוב נפרד)
+            return out;  // הגבהים
+        }
+        function _radarHeadingFromSource(fieldDeg) {  // FR-D-304: כיוון המטרה — מהשדה, או הכיוון הכללי של המסלול המתוכנן / טיסת FR24 (ונכתב לשדה)
+            var src = _radarHdgSrcSel ? _radarHdgSrcSel.value : 'field';  // המקור
+            if (src === 'field') return {deg: fieldDeg, src: ''};  // כמו קודם
+            var pts = src === 'custom' ? customRoutePoints.map(function(q) { return L.latLng(q.lat, q.lng); })  // המסלול המתוכנן
+                : ((_lastFlightRouteData && _lastFlightRouteData.trail) || []).filter(function(q) { return q.lat != null && q.lng != null; }).map(function(q) { return L.latLng(q.lat, q.lng); });  // טיסת FR24
+            if (pts.length < 2) { alert(src === 'custom' ? 'צייר קודם מסלול (לפחות 2 נקודות) בכלי "מסלול טיסה מותאם"' : 'חפש קודם טיסה (FR24)'); return null; }  // אין מסלול
+            var len = 0; for (var i = 1; i < pts.length; i++) len += pts[i - 1].distanceTo(pts[i]);  // אורך המסלול
+            var a = pts[0], b = pts[pts.length - 1];  // התחלה וסיום
+            if (a.distanceTo(b) < 0.1 * len) { alert('המסלול כמעט סגור (ההתחלה והסיום קרובים) — אין לו כיוון כללי. בחר כיוון קבוע, או בדוק את המסלול עצמו בכל גובה ("הערך מסלול").'); return null; }  // מסלול מעגלי
+            var deg = Math.round(((_bearingDeg(a, b) % 360) + 360) % 360);  // הכיוון הכללי
+            if (_radarHeadingInput) _radarHeadingInput.value = deg;  // נכתב לשדה — שקיפות
+            return {deg: deg, src: src === 'custom' ? ' (מסלול מתוכנן)' : ' (FR24)'};  // הכיוון ומקורו
+        }
+
+        var _radarRunH = {cancel: function(rn) { _cancelRadarRun(rn); }, remove: function(rn) { _removeRadarRun(rn); }};  // 28/11: פעולות השורה
+        function _radarRow(rn) { if (_radarRunsEl) _jrRow(_radarRunsEl, rn, _radarRunH); }  // 28/11: שורת חישוב ברשימת הפאנל
+        function _radarNewRun(kind, label) {  // 28/11: רשומת חישוב דופלר חדשה (סריקה או הערכת מסלול)
+            var rn = {n: ++_radarRunSeq, kind: kind, label: label, jobId: null, timer: null, status: 'starting', note: 'מתחיל…', prog: '', show: true, undone: false, row: null,  // 28/11: מצב
+                      layer: L.layerGroup().addTo(map), profLbl: _rtActiveLabel()};  // FR-D-286: הפרופיל שהיה פעיל בתחילת החישוב (28/11: לכל חישוב)
+            _radarRuns.push(rn); _radarRow(rn);  // 28/11: לרשימה
+            return rn;  // 28/11: הרשומה
+        }
+
+        function _pollRadarRun(rn) {
+            // נקרא כל שנייה בזמן שה-job רץ — בודק התקדמות, מצייר תוצאה סופית כשמסתיים (28/11: לחישוב מסוים; האחרים ממשיכים)
+            if (!rn.jobId || !_jrRunning(rn)) return;  // 28/11: בוטל/הסתיים
+            var isLast = rn === _radarRuns[_radarRuns.length - 1];  // 28/11: שורת המידע מציגה את החישוב האחרון
+            fetch('http://localhost:5002/radar_doppler/status?job_id=' + rn.jobId)
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (!_jrRunning(rn)) return;  // 28/11: בוטל בינתיים
+                if (data.status === 'running') {
+                    var total = data.batches_total;
+                    rn.prog = total ? data.batches_done + '/' + total : '';  // 28/11: התקדמות בשורה
+                    rn.note = total ? 'מחשב… ' + data.batches_done + '/' + total + ' (עד כמה דקות בטווח ארוך)' : 'מתחיל…';  // 28/11: פירוט
+                    _radarRow(rn);  // 28/11: עדכון השורה
+                    if (radarInfoEl && isLast) radarInfoEl.textContent = rn.note;  // 28/11: שורת המידע — של האחרון
+                    return;  // עדיין רץ — ממתין ל-tick הבא
                 }
-                radarJobId = null;
+                clearInterval(rn.timer); rn.timer = null;  // ה-job הסתיים (הצליח/נכשל/בוטל) — מפסיק את ה-polling (28/11: של החישוב הזה)
+                if (data.status === 'done') {
+                    rn.status = 'done';  // 28/11: מצב
+                    document.title = '__radar_doppler_loaded__';
+                    if (rn.kind === 'route_eval') {
+                        _drawRouteEvalRun(rn, data.result);  // 28/11: לשכבה של החישוב הזה
+                        var c = data.result.counts;
+                        // מציג גם את ה-RCS שנגזר אוטומטית מסוג כלי-הטיס — שקיפות: המשתמש לא הזין אותו ידנית
+                        rn.note = c.detected + ' מזוהות, ' + c.doppler_blind + ' עיוורות-דופלר, ' +
+                            c.blocked + ' חסומות, ' + c.out_of_range + ' מחוץ-לטווח (מתוך ' + data.result.points_total + ') — ' +
+                            'RCS משוער: ' + rn.rcsUsed + ' מ"ר (' + (rn.aircraft || '?') + ')' +
+                            '\n📡 ' + rn.profLbl;  // FR-D-286: לפי איזה פרופיל (שורה נפרדת)
+                    } else {
+                        _drawRadarScanRun(rn, data.result);  // 28/11: לשכבה של החישוב הזה — התוצאות הקודמות נשארות
+                        rn.note = data.result.range_km + ' ק"מ, ' + data.result.n_bearings + ' כיוונים, ' +
+                            data.result.clear_count + ' מזוהים לגמרי, ' + data.result.doppler_blocked_rays + ' חסומי-דופלר' +
+                            (data.result.tgt_h ? ' · גובה יעד ' + Math.round(data.result.tgt_h) + " מ' " + (data.result.tgt_ref === 'msl' ? 'MSL' : 'AGL') : ' · מטרה על הקרקע') +  // FR-D-304: הגובה שבו חושב
+                            '\n📡 ' + rn.profLbl;  // FR-D-286: לפי איזה פרופיל (שורה נפרדת)
+                    }
+                    if (radarInfoEl) { radarInfoEl.textContent = rn.label + ': ' + rn.note; radarInfoEl.style.whiteSpace = 'pre-line'; }  // FR-D-286: מכבד את מעבר השורה (28/11: עם שם החישוב)
+                } else if (data.status === 'error') {
+                    rn.status = 'error'; rn.note = data.error || 'לא ידועה';  // 28/11: מצב
+                    document.title = '__radar_doppler_error__';
+                    alert('שגיאה ב' + (rn.kind === 'route_eval' ? 'הערכת מסלול טיסה' : 'חישוב תצפית מכ"ם דופלר') + ' (' + rn.label + '): ' + (data.error || 'לא ידועה'));  // 28/11: עם שם החישוב
+                } else if (data.status === 'cancelled') {
+                    rn.status = 'cancelled'; rn.note = 'בוטל';  // 28/11: מצב
+                    document.title = '__radar_doppler_cancelled__';
+                }
+                _radarRow(rn);  // 28/11: עדכון השורה
             })
             .catch(function() {
                 // כשל רשת בבדיקת סטטוס בודדת — לא עוצר את ה-polling, ה-tick הבא ינסה שוב
@@ -3279,19 +3318,30 @@
 
         function _runRouteEvaluation() {
             // מפעיל הערכת מסלול טיסה מלא (FR24) מול תצורת המכ"ם הנוכחית — דורש גם משקיף מוצב
-            // וגם מסלול טיסה טעון; משתמש באותם radarLoading/radarJobId/radarPollTimer של הסריקה
-            // הרגילה (שני סוגי החישוב לא יכולים לרוץ בו-זמנית) — _radarJobKind מבדיל ביניהם בסיום.
+            // וגם מסלול טיסה טעון. 28/11: כל הערכה היא חישוב נפרד ברשימה (_radarNewRun), ויכולה לרוץ במקביל לסריקה
+            // ולהערכות אחרות; rn.kind מבדיל בין סריקה להערכה בסיום.
             if (!radarObs) { alert('יש להציב תחילה משקיף מכ"ם על המפה'); return; }
-            if (!_lastFlightRouteData || !_lastFlightRouteData.trail || !_lastFlightRouteData.trail.length) {
-                alert('יש לחפש תחילה מסלול טיסה (FR24)'); return;
-            }
-            if (radarLoading) return;  // חישוב אחר (סריקה או הערכת מסלול) כבר רץ
+            var src = _radarRouteSrcSel ? _radarRouteSrcSel.value : 'fr24';  // FR-D-304 שלב 2: איזה מסלול
             function num(el, def) { var v = el ? parseFloat(el.value) : NaN; return isNaN(v) ? def : v; }
-            // RCS נגזר אוטומטית מסוג כלי-הטיס בפועל (FR24) — לא משדה הקלט הידני, שרלוונטי רק לסריקה
-            // הרגילה (שם אין מטרה אמיתית לגזור ממנה). מוצג גם ב-radarInfoEl בסיום, לשקיפות.
-            var _rcsUsed = _rcsForAircraftType(_lastFlightRouteData.aircraft_icao);
-            _routeEvalRcsUsed = _rcsUsed;  // נשמר גלובלית — נצרך ב-_pollRadarDopplerStatus בסיום (פונקציה אחרת, אסינכרונית)
-            var body = {
+            var trail, _rcsUsed, aircraft, routeName;  // FR-D-304: המסלול, ה-RCS, תיאור המטרה ושם המסלול
+            if (src === 'custom') {  // FR-D-304: המסלול המתוכנן — מצופף לנקודה כל ק"מ, עם הכיוון של כל קטע ומהירות המטרה מהשדה
+                if (customRoutePoints.length < 2) { alert('צייר קודם מסלול (לפחות 2 נקודות) בכלי "מסלול טיסה מותאם"'); return; }  // אין מסלול
+                trail = _radarDensifyRoute(customRoutePoints, num(_radarSpeedInput, 250));  // FR-D-304: נקודות מצופפות
+                _rcsUsed = num(_radarRcsInput, 2); aircraft = 'RCS מהשדה'; routeName = 'מסלול מתוכנן';  // FR-D-304: אין סוג מטוס — ה-RCS מהשדה
+            } else {  // FR24 — כמו קודם
+                if (!_lastFlightRouteData || !_lastFlightRouteData.trail || !_lastFlightRouteData.trail.length) {
+                    alert('יש לחפש תחילה מסלול טיסה (FR24)'); return;
+                }
+                // RCS נגזר אוטומטית מסוג כלי-הטיס בפועל (FR24) — לא משדה הקלט הידני, שרלוונטי רק לסריקה
+                // הרגילה (שם אין מטרה אמיתית לגזור ממנה). מוצג גם ב-radarInfoEl בסיום, לשקיפות.
+                _rcsUsed = _rcsForAircraftType(_lastFlightRouteData.aircraft_icao);
+                aircraft = _lastFlightRouteData.aircraft; routeName = 'מסלול ' + (_lastFlightRouteData.flight || _lastFlightRouteData.aircraft || 'טיסה');  // FR-D-304: תיאור
+                trail = _lastFlightRouteData.trail.filter(function(p) { return p.lat != null && p.lng != null; });  // מסנן נקודות חסרות-קואורדינטות — אותו סינון כמו drawFlightRoute
+            }
+            _routeEvalRcsUsed = _rcsUsed;  // נשמר גלובלית (28/11: גם בחישוב עצמו — rn.rcsUsed, כי כמה הערכות יכולות לרוץ יחד)
+            var rawH = (_radarTgtHInput ? _radarTgtHInput.value : '').trim();  // FR-D-304: גבהי הבחינה
+            var hs = (rawH === '' || rawH === '0') ? [null] : _radarTargetHeights(); if (!hs) return;  // FR-D-304: ריק/0 = גובה המסלול עצמו; אחרת בדיקה בכל גובה
+            var body0 = {
                 lat: radarObs.lat, lon: radarObs.lng,
                 range_km: num(_radarRangeInput, 50), min_range_km: num(_radarMinRangeInput, 1),
                 h_antenna: num(_radarHAntInput, 15), ridge_margin_deg: num(_radarMarginInput, 0),
@@ -3304,38 +3354,53 @@
                 reflectivity: (_radarReflSelect ? _radarReflSelect.value : 'land'),
                 antenna_type: (_radarAntennaSelect ? _radarAntennaSelect.value : 'generic'),
                 boresight_deg: num(_radarBoresightInput, 0), max_scan_deg: num(_radarMaxScanInput, 60),
-                // מסנן נקודות חסרות-קואורדינטות — אותו סינון בדיוק כמו drawFlightRoute עבור path
-                trail: _lastFlightRouteData.trail.filter(function(p) { return p.lat != null && p.lng != null; }),
+                trail: trail,  // FR-D-304: FR24 או המסלול המתוכנן המצופף
             };
-            radarLoading = true;
-            _radarJobKind = 'route_eval';
             document.title = '__radar_doppler_loading__';  // איתות ל-Python — שורת לוג, אותו איתות כמו סריקה רגילה
-            _radarRunProfileLbl = _rtActiveLabel();  // FR-D-286: הפרופיל שהיה פעיל בתחילת ההערכה
-            if (radarInfoEl) radarInfoEl.textContent = 'מעריך מסלול טיסה מול המכ"ם…';
-            if (_radarCancelBtnEl) _radarCancelBtnEl.style.display = 'block';
-            fetch('http://localhost:5002/radar_doppler/evaluate_route/start', {
-                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
-            })
-            .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-            .then(function(data) {
-                if (data.error) throw new Error(data.error);
-                radarJobId = data.job_id;
-                radarPollTimer = setInterval(_pollRadarDopplerStatus, 1000);  // אותו polling בדיוק כמו סריקה רגילה
-            })
-            .catch(function(err) {
-                radarLoading = false;
-                _radarJobKind = null;
-                document.title = '__radar_doppler_error__';
-                if (radarInfoEl) radarInfoEl.textContent = '';
-                if (_radarCancelBtnEl) _radarCancelBtnEl.style.display = 'none';
-                alert('שגיאה בהערכת מסלול טיסה: ' + err.message);
-            });
+            if (radarInfoEl) radarInfoEl.textContent = 'מעריך מסלול מול המכ"ם…';
+            hs.forEach(function(h) {  // FR-D-304: הערכה לכל גובה — במקביל, כל אחת בשורה ובשכבה משלה
+                var body = Object.assign({}, body0);  // עותק
+                if (h) { body.alt_override_m = h.m; body.alt_ref = h.ref; }  // FR-D-304: דריסת הגובה
+                var rn = _radarNewRun('route_eval', '#' + (_radarRunSeq + 1) + ' · ' + _jrHhmm() + ' · ' + routeName + ' · ' + (h ? h.txt : 'גובה המסלול'));  // FR-D-304: המסלול והגובה בשם
+                rn.rcsUsed = _rcsUsed; rn.aircraft = aircraft; rn.routeSrc = src;  // 28/11: לשורת הסיכום בסיום; FR-D-304: מקור המסלול
+                fetch('http://localhost:5002/radar_doppler/evaluate_route/start', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+                })
+                .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(function(data) {
+                    if (data.error) throw new Error(data.error);
+                    rn.jobId = data.job_id; rn.status = 'running'; _radarRow(rn);  // 28/11: מזהה ה-job של ההערכה הזו
+                    rn.timer = setInterval(function() { _pollRadarRun(rn); }, 1000);  // אותו polling בדיוק כמו סריקה רגילה (28/11: לכל חישוב בנפרד)
+                })
+                .catch(function(err) {
+                    rn.status = 'error'; rn.note = err.message; _radarRow(rn);  // 28/11: בשורת החישוב
+                    document.title = '__radar_doppler_error__';
+                    if (radarInfoEl) radarInfoEl.textContent = '';
+                    alert('שגיאה בהערכת מסלול טיסה: ' + err.message);
+                });
+            });  // FR-D-304: סוף הלולאה על הגבהים
         }
 
-        function _drawRouteEvaluation(result) {
+        function _radarDensifyRoute(pts, speedKt) {  // FR-D-304 שלב 2: מסלול מתוכנן → נקודה כל ק"מ (לולאה סגורה, כמו שהכלי מצייר), כיוון כל קטע ומהירות קבועה
+            var defAlt = _rtSrc.customAlt ? (parseFloat(_rtSrc.customAlt.value) || 300) : 300;  // גובה (מ') לנקודה בלי גובה — אותו שדה כמו בבדיקת המעקב
+            var v = pts.map(function(q) { return {ll: L.latLng(q.lat, q.lng), alt: q.alt != null ? q.alt : defAlt}; });  // הקודקודים
+            v.push(v[0]);  // סגירת הלולאה
+            var len = 0; for (var i = 1; i < v.length; i++) len += v[i - 1].ll.distanceTo(v[i].ll);  // אורך
+            var step = Math.max(1000, len / 3000), out = [];  // מרווח (לפחות ק"מ, עד ~3,000 נקודות)
+            for (var s = 1; s < v.length; s++) {  // כל קטע
+                var a = v[s - 1], b = v[s], d = a.ll.distanceTo(b.ll), n = Math.max(1, Math.ceil(d / step));  // הקצוות, האורך, כמה נקודות
+                var hd = ((_bearingDeg(a.ll, b.ll) % 360) + 360) % 360;  // הכיוון האמיתי של הקטע
+                for (var k = 0; k < n; k++) { var f = k / n;  // נקודות לאורך הקטע
+                    out.push({lat: a.ll.lat + f * (b.ll.lat - a.ll.lat), lng: a.ll.lng + f * (b.ll.lng - a.ll.lng), alt: (a.alt + f * (b.alt - a.alt)) / 0.3048, spd: speedKt, hd: hd}); }  // רגל וקשר — כמו FR24
+            }
+            var last = v[v.length - 1]; out.push({lat: last.ll.lat, lng: last.ll.lng, alt: last.alt / 0.3048, spd: speedKt, hd: out.length ? out[out.length - 1].hd : 0});  // הנקודה האחרונה
+            return out;  // המסלול המצופף
+        }
+
+        function _drawRouteEvalRun(rn, result) {
             // מצייר את המסלול כסדרת קטעים צבעוניים (במקום flightPolyline החד-צבעי הרגיל) —
             // צבע כל קטע נקבע לפי סטטוס הנקודה בקצהו (לא ממוצע/אינטרפולציה בין שתי הנקודות)
-            _clearRouteEvaluation();  // מנקה הערכה קודמת, אם הייתה
+            rn.layer.clearLayers();  // 28/11: רק השכבה של ההערכה הזו — הערכות אחרות נשארות
             var pts = result.points;
             if (!pts || pts.length === 0) {
                 alert('לא התקבלו נתוני הערכה עבור מסלול הטיסה'); return;
@@ -3360,26 +3425,23 @@
                 // מציג סמן עגול צבעוני יחיד במקום להיכשל בשקט כמו קודם (pts.length<2 היה פשוט מדלג על הכל)
                 var p0 = pts[0];
                 var color0 = statusColor[p0.status] || '#6c7086';
-                var mk = L.circleMarker([p0.lat, p0.lng], {radius: 9, color: '#fff', weight: 2, fillColor: color0, fillOpacity: 0.95}).addTo(map);
+                var mk = L.circleMarker([p0.lat, p0.lng], {radius: 9, color: '#fff', weight: 2, fillColor: color0, fillOpacity: 0.95}).addTo(rn.layer);  // 28/11: לשכבת ההערכה
                 mk.bindPopup(popupFor(p0)).openPopup();  // פתיחה מיידית — עם קטע יחיד המשתמש עלול לא לשים לב אחרת
-                _routeEvalLayers.push(mk);
             } else {
                 for (var i = 1; i < pts.length; i++) {
                     var p0 = pts[i - 1], p1 = pts[i];
                     var color = statusColor[p1.status] || '#6c7086';
-                    var seg = L.polyline([[p0.lat, p0.lng], [p1.lat, p1.lng]], {color: color, weight: 4, opacity: 0.9}).addTo(map);
+                    var seg = L.polyline([[p0.lat, p0.lng], [p1.lat, p1.lng]], {color: color, weight: 4, opacity: 0.9}).addTo(rn.layer);  // 28/11: לשכבת ההערכה
                     seg.bindPopup(popupFor(p1));
-                    _routeEvalLayers.push(seg);
                 }
             }
-            if (flightPolyline && map.hasLayer(flightPolyline)) { map.removeLayer(flightPolyline); }  // מסתיר את הקו הרגיל — לא מוחק אותו, רק חבוי מאחורי ההערכה
+            if (rn.routeSrc !== 'custom' && flightPolyline && map.hasLayer(flightPolyline)) { map.removeLayer(flightPolyline); }  // FR-D-304: רק בהערכת FR24 — מסתירים את הקו הרגיל  // מסתיר את הקו הרגיל — לא מוחק אותו, רק חבוי מאחורי ההערכה
         }
 
         function _clearRouteEvaluation() {
             // מסיר את קטעי ההערכה הצבעוניים ומחזיר את flightPolyline הרגיל לתצוגה, אם קיים —
             // נקרא גם מ-clearFlightRoute (מסלול חדש/ניקוי) וגם לפני ציור הערכה חדשה
-            _routeEvalLayers.forEach(function(l) { map.removeLayer(l); });
-            _routeEvalLayers = [];
+            _radarRuns.filter(function(rn) { return rn.kind === 'route_eval' && rn.routeSrc !== 'custom'; }).forEach(_removeRadarRun);  // 28/11: הערכות מסלול ה-FR24 (FR-D-304: הערכות המסלול המתוכנן נשארות)
             if (flightPolyline && !map.hasLayer(flightPolyline)) { flightPolyline.addTo(map); }
         }
 
@@ -3389,11 +3451,9 @@
         // (ballisticsLastPath — מסלול בודד או פתרון ירי). החישוב בשרת (/radar_track/start), ה-polling
         // דרך /radar_doppler/status הקיים. job נפרד מזה של כלי הדופלר — שני הכלים לא מפריעים זה לזה.
         // ══════════════════════════════════════════════════════════════════
-        var _radarTrackLayers    = [];    // קטעי המסלול הצבועים לפי סטטוס
+        var _rtRuns = [], _rtRunSeq = 0, _rtRunsEl = null, _rtCur = null;  // 28/11 (FR-D-301): בדיקות מעקב — כמה במקביל, כל תוצאה בשכבה משלה; _rtCur = הנבחרת (סיכום, מניפה, גרפים, CSV)
         var _radarTrackLastPath  = null;  // המסלול שנבדק לאחרונה — לחישוב מחדש בגרירת המכ"ם
         var _radarTrackInfoEl    = null;  // אלמנט הסיכום בפאנל (נקבע ע"י מי שהפעיל את הבדיקה)
-        var _radarTrackJobId     = null;  // ה-job הפעיל בשרת (null = אין)
-        var _radarTrackPollTimer = null;  // טיימר ה-polling
         var _radarTrackTimelineEl = null; // ה-canvas של ציר הזמן (שלב א2)
         var _rtScanInputs = {};          // שדות הגדרות הסריקה והמעקב בטאב הבליסטי (שלב א2) — שם -> אלמנט
         var _rtViewEls = {};             // שלב א3: מתג המניפה, גרף הצד, פרופיל השטח וכותרתו (נקבעים בבניית הטאב)
@@ -3401,7 +3461,6 @@
         var _radarTrackLastResult = null; // התוצאה האחרונה — למניפה, לגרף הצד ולייצוא
         var _radarTrackLastOpts = null;   // שלב א4: מקור המסלול שנבדק לאחרונה ({source, alt_ref, rcs_m2, label})
         var _radarTrackProfileLbl = '';   // FR-D-286: תווית הפרופיל שהיה פעיל כשהבדיקה האחרונה התחילה
-        var _radarRunProfileLbl = '';     // FR-D-286: אותו דבר לכיסוי הדופלר ולהערכת מסלול הטיסה (פאנל המכ"ם)
         function _escapeHtmlRt(s) {
             // FR-D-286: מנטרל HTML בשם פרופיל לפני הכנסה לפופאפ — שם של "הפרופילים שלי" הוא טקסט חופשי של המשתמש
             return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');  // התווים המסוכנים
@@ -3604,47 +3663,86 @@
         }
 
         function _clearRadarTrack() {
-            // מסיר את ציור הבדיקה ועוצר job פעיל — נקרא לפני בדיקה חדשה ובכל חישוב מסלול חדש
-            _radarTrackLayers.forEach(function(l) { map.removeLayer(l); });  // הסרת הקטעים
-            _radarTrackLayers = [];  // איפוס
+            // 28/11: מסיר את כל בדיקות המעקב (ביטול מה שרץ + הסרה מהמפה) ואת המניפה והגרפים — ניקוי מלא בלבד
+            _rtRuns.slice().forEach(_rtRemoveRun);  // 28/11: כל החישובים
             _radarTrackLastResult = null;  // שלב א3: אין תוצאה תקפה
             _radarTrackDrawFan(null);  // מסיר את מניפת ה-LOS
             ['side', 'profile'].forEach(function(k) { if (_rtViewEls[k]) _rtViewEls[k].style.display = 'none'; });  // מסתיר גרפים ישנים
             if (_rtViewEls.profInfo) _rtViewEls.profInfo.textContent = '';  // מנקה את כותרת הפרופיל
-            if (_radarTrackPollTimer) { clearInterval(_radarTrackPollTimer); _radarTrackPollTimer = null; }  // עצירת polling
-            if (_radarTrackJobId) {  // job שעדיין רץ בשרת — מבקשים ביטול כדי לא לבזבז מכסת גבהים
-                fetch('http://localhost:5002/radar_doppler/cancel?job_id=' + _radarTrackJobId, {method: 'POST'}).catch(function() {});
-                _radarTrackJobId = null;  // כבר לא פעיל
+        }
+        var _rtRunH = {cancel: function(rn) { _rtCancelRun(rn); }, remove: function(rn) { _rtRemoveRun(rn); }, select: function(rn) { _rtSelectRun(rn); }};  // 28/11: פעולות השורה
+        function _rtRow(rn) { if (_rtRunsEl) _jrRow(_rtRunsEl, rn, _rtRunH); }  // 28/11: שורת בדיקה ברשימה
+        function _rtEnsureList(infoEl) {  // 28/11: רשימת הבדיקות — נוצרת פעם אחת, ממש מעל שורת הסיכום של הטאב
+            if (_rtRunsEl || !infoEl || !infoEl.parentNode) return;  // כבר קיימת / אין איפה
+            _rtRunsEl = L.DomUtil.create('div', '');  // 28/11: המיכל
+            _rtRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;flex-shrink:0;';  // 28/11: עיצוב (flex-shrink:0 — לא מתכווצת לאפס בפאנל שנגלל)
+            infoEl.parentNode.insertBefore(_rtRunsEl, infoEl);  // 28/11: מעל הסיכום
+        }
+        function _rtCancelRun(rn) {  // 28/11: ביטול בדיקה אחת — האחרות ממשיכות
+            if (rn.timer) { clearInterval(rn.timer); rn.timer = null; }  // 28/11: עצירת polling
+            if (rn.jobId && _jrRunning(rn)) fetch('http://localhost:5002/radar_doppler/cancel?job_id=' + rn.jobId, {method: 'POST'}).catch(function() {});  // 28/11: ביטול בשרת (חוסך מכסת גבהים)
+            if (_jrRunning(rn)) { rn.status = 'cancelled'; rn.note = 'בוטל'; }  // 28/11: מצב
+            _rtRow(rn);  // 28/11: השורה
+        }
+        function _rtRemoveRun(rn) {  // 28/11: הסרת בדיקה מהרשימה ומהמפה
+            _rtCancelRun(rn); rn.layer.clearLayers(); map.removeLayer(rn.layer);  // 28/11: ביטול אם רצה, ניקוי מהמפה
+            if (rn.row) rn.row.el.remove();  // 28/11: מהפאנל
+            _rtRuns.splice(_rtRuns.indexOf(rn), 1);  // 28/11: מהרשימה
+            if (_rtCur === rn) {  // 28/11: הוסרה הנבחרת
+                _rtCur = null; _radarTrackLastResult = null; _radarTrackDrawFan(null);  // 28/11: אין תוצאה נבחרת
+                var next = _rtRuns.filter(function(x) { return x.result; }).pop();  // 28/11: האחרונה עם תוצאה
+                if (next) _rtSelectRun(next); else if (_radarTrackInfoEl) _radarTrackInfoEl.textContent = '';  // 28/11: נבחרת במקומה / ניקוי
             }
         }
+        function _rtSelectRun(rn) {  // 28/11: בדיקה נבחרת — הסיכום, ציר הזמן, המניפה, גרף הצד וה-CSV עוברים אליה
+            if (!rn.result) return;  // 28/11: עוד אין תוצאה
+            if (_rtCur && _rtCur !== rn) { _rtCur.selected = false; _rtRow(_rtCur); }  // 28/11: הקודמת — בלי הדגשה
+            _rtCur = rn; rn.selected = true; _rtRow(rn);  // 28/11: הנבחרת
+            _radarTrackLastResult = rn.result; _radarTrackLastOpts = rn.opts; _radarTrackProfileLbl = rn.profLbl; _radarTrackLastPath = rn.path;  // 28/11: המצב ה"גלובלי" שהגרפים, ה-CSV, הצעת המיקום והגרירה משתמשים בו
+            var el = _radarTrackInfoEl;  // אלמנט הסיכום
+            if (el) el.textContent = rn.label + ': ' + _radarTrackSummaryText(rn.result);  // סיכום (28/11: עם שם הבדיקה)
+            _radarTrackDrawTimeline(_radarTrackTimelineEl, rn.result);  // ציר הזמן (רק במצב מעקב)
+            _radarTrackDrawFan(rn.result);  // מניפת LOS (אם המתג פעיל)
+            _radarTrackDrawSide(_rtViewEls.side, rn.result);  // גרף הצד
+        }
 
-        function _radarTrackRun(path, infoEl, timelineEl, opts) {
+        function _radarTrackRun(path, infoEl, timelineEl, opts, reuse) {
             // מפעיל בדיקת מעקב מכ"ם על מסלול נתון — דורש מכ"ם מוצב (כלי 🎯) ומסלול עם זמן.
             // opts (שלב א4): source/alt_ref/rcs_m2/label — מקור המסלול, ייחוס הגובה, RCS מיוחד ותווית לסיכום
+            // 28/11 (FR-D-301): כל הפעלה היא בדיקה נוספת ברשימה — הקודמות ממשיכות לרוץ ונשארות על המפה.
+            // reuse = בדיקה קיימת שמחושבת מחדש (גרירת המכ"ם) — אותה שורה ואותה שכבה, במקום בדיקה חדשה.
             if (!radarObs) { alert('הצב קודם מכ"ם על המפה עם כלי "תצפית מכ\"ם דופלר" (🎯) — הפרמטרים שלו ישמשו לבדיקה'); return; }
             if (!path || path.length < 2) { alert('אין מסלול לבדיקה — בחר מקור מסלול בטאב "מעקב מכ\"ם"'); return; }
-            _clearRadarTrack();  // בדיקה קודמת (אם יש) מבוטלת ונמחקת
-            _radarTrackLastPath = path;  // לחישוב מחדש בגרירה
-            _radarTrackLastOpts = opts || {source: 'ballistic', alt_ref: 'msl'};  // המקור — לגרירה, לסיכום ולניקוי
-            _radarTrackProfileLbl = _rtActiveLabel();  // FR-D-286: הפרופיל שהיה פעיל כשהבדיקה התחילה — לסיכום, לפופאפ ול-CSV
+            var o = opts || {source: 'ballistic', alt_ref: 'msl'};  // המקור — לגרירה, לסיכום ולניקוי
+            _radarTrackLastPath = path; _radarTrackLastOpts = o;  // לחישוב מחדש בגרירה ולהצעת מיקום
             _radarTrackInfoEl = infoEl;  // לשם נכתוב את הסיכום
             _radarTrackTimelineEl = timelineEl || _radarTrackTimelineEl;  // ציר הזמן (שלב א2) — נשמר גם לחישוב מחדש בגרירה
+            _rtEnsureList(infoEl);  // 28/11: רשימת הבדיקות בטאב
+            var rn = reuse;  // 28/11: בדיקה קיימת (גרירה) או חדשה
+            if (rn) { _rtCancelRun(rn); rn.layer.clearLayers(); }  // 28/11: גרירה — הבדיקה הזו בלבד מבוטלת ומחושבת מחדש
+            else { rn = {n: ++_rtRunSeq, show: true, undone: false, selected: false, row: null, layer: L.layerGroup().addTo(map)}; _rtRuns.push(rn); }  // 28/11: בדיקה חדשה
+            rn.path = path; rn.opts = o; rn.profLbl = _rtActiveLabel();  // FR-D-286: הפרופיל שהיה פעיל כשהבדיקה התחילה (28/11: לכל בדיקה)
+            rn.status = 'starting'; rn.note = 'מתחיל…'; rn.prog = ''; rn.result = null; rn.jobId = null; rn.timer = null;  // 28/11: מצב התחלתי
+            rn.label = '#' + rn.n + ' · ' + _jrHhmm() + ' · ' + (o.label || 'מסלול בליסטי');  // 28/11: שם
+            if (rn.row) rn.row.el.querySelector('span').textContent = rn.label;  // 28/11: שם מעודכן בשורה קיימת
+            _rtRow(rn);  // 28/11: השורה
             var body = Object.assign(_radarCommonBody(), _radarTrackScanBody(), _rtEnvBody(), {  // פרמטרי המכ"ם + סריקה ומעקב + RCS וגשם (א5) + מיקום + מסלול
                 lat: radarObs.lat, lon: radarObs.lng,  // מיקום המכ"ם
                 trajectory: path.map(function(p) { return {t: p.t, lat: p.lat, lon: p.lon, alt: (p.alt != null ? p.alt : p.alt_msl)}; }),  // רק השדות הדרושים; הגובה לפי alt_ref
-                alt_ref: _radarTrackLastOpts.alt_ref || 'msl',  // שלב א4: מעל פני הים / מעל הקרקע
+                alt_ref: o.alt_ref || 'msl',  // שלב א4: מעל פני הים / מעל הקרקע
             });
-            if (_radarTrackLastOpts.rcs_m2) body.rcs_m2 = _radarTrackLastOpts.rcs_m2;  // שלב א4: RCS לפי סוג המטוס (FR24) גובר על השדה הידני
-            if (infoEl) infoEl.textContent = '🎯 בודק מעקב מכ"ם…';  // משוב מיידי
+            if (o.rcs_m2) body.rcs_m2 = o.rcs_m2;  // שלב א4: RCS לפי סוג המטוס (FR24) גובר על השדה הידני
+            if (infoEl) infoEl.textContent = '🎯 בודק מעקב מכ"ם… (' + rn.label + ')';  // משוב מיידי (28/11: עם שם הבדיקה)
             fetch('http://localhost:5002/radar_track/start', {
                 method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
             })
             .then(function(r) { return r.json().then(function(d) { if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status)); return d; }); })  // שגיאת קלט מגיעה עם הסבר
             .then(function(d) {
-                _radarTrackJobId = d.job_id;  // ה-job החדש
-                _radarTrackPollTimer = setInterval(_radarTrackPoll, 1000);  // בדיקת סטטוס כל שנייה
+                if (!_jrRunning(rn)) return;  // 28/11: בוטלה בינתיים
+                rn.jobId = d.job_id; rn.status = 'running'; _rtRow(rn);  // ה-job החדש (28/11: של הבדיקה הזו)
+                rn.timer = setInterval(function() { _radarTrackPoll(rn); }, 1000);  // בדיקת סטטוס כל שנייה (28/11: לכל בדיקה בנפרד)
             })
-            .catch(function(e) { if (infoEl) infoEl.textContent = '🎯 שגיאה: ' + e.message; });  // הודעה בפאנל
+            .catch(function(e) { rn.status = 'error'; rn.note = e.message; _rtRow(rn); if (infoEl) infoEl.textContent = '🎯 שגיאה: ' + e.message; });  // הודעה בפאנל (28/11: וגם בשורה)
         }
 
         function _rtEtaText(d) {  // T23 (F-055): " · נותרו כ-X" לפי הערכת השרת (eta_s), או '' כשאין
@@ -3656,35 +3754,37 @@
             if (el && el.scrollIntoView) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});  // רק כמה שצריך
         }
 
-        function _radarTrackPoll() {
-            // בודק את מצב ה-job; מצייר ומסכם בסיום
-            if (!_radarTrackJobId) return;  // אין job פעיל
-            var jobId = _radarTrackJobId;  // נשמר — אם בינתיים התחילה בדיקה חדשה, מתעלמים מתשובה ישנה
+        function _radarTrackPoll(rn) {
+            // בודק את מצב ה-job; מצייר ומסכם בסיום (28/11: של בדיקה מסוימת — האחרות ממשיכות)
+            if (!rn.jobId || !_jrRunning(rn)) return;  // אין job פעיל
+            var jobId = rn.jobId;  // נשמר — אם בינתיים הבדיקה חושבה מחדש (גרירה), מתעלמים מתשובה ישנה
             fetch('http://localhost:5002/radar_doppler/status?job_id=' + jobId)
             .then(function(r) { return r.json(); })
             .then(function(d) {
-                if (jobId !== _radarTrackJobId) return;  // תשובה ל-job שכבר הוחלף
-                var el = _radarTrackInfoEl;  // אלמנט הסיכום
+                if (jobId !== rn.jobId || !_jrRunning(rn)) return;  // תשובה ל-job שכבר הוחלף/בוטל
+                var el = _radarTrackInfoEl, isLast = rn === _rtRuns[_rtRuns.length - 1];  // אלמנט הסיכום; 28/11: ההתקדמות מוצגת לבדיקה האחרונה
                 if (d.status === 'running') {  // עדיין רץ — מציג התקדמות
-                    if (el) el.textContent = '🎯 ' + (d.note || (d.batches_total ? ('שולף גבהי שטח… ' + d.batches_done + '/' + d.batches_total + _rtEtaText(d)) : 'מחשב…'));  // T23: + הערכת זמן
+                    rn.prog = d.batches_total ? d.batches_done + '/' + d.batches_total : '';  // 28/11: התקדמות בשורה
+                    rn.note = '🎯 ' + (d.note || (d.batches_total ? ('שולף גבהי שטח… ' + d.batches_done + '/' + d.batches_total + _rtEtaText(d)) : 'מחשב…'));  // T23: הערכת זמן
+                    _rtRow(rn);  // 28/11: השורה
+                    if (el && isLast) el.textContent = rn.note;  // 28/11: שורת הסיכום — של האחרונה
                     return;  // ממתין ל-tick הבא
                 }
-                clearInterval(_radarTrackPollTimer); _radarTrackPollTimer = null;  // הסתיים — עוצרים polling
-                _radarTrackJobId = null;  // אין job פעיל
+                clearInterval(rn.timer); rn.timer = null;  // הסתיים — עוצרים polling (28/11: של הבדיקה הזו)
                 if (d.status === 'done') {  // הצליח
-                    _radarTrackDraw(d.result);  // ציור
-                    if (el) el.textContent = _radarTrackSummaryText(d.result);  // סיכום
-                    _radarTrackDrawTimeline(_radarTrackTimelineEl, d.result);  // ציר הזמן (רק במצב מעקב)
-                    _radarTrackLastResult = d.result;  // שלב א3: למניפה, לגרף הצד ולייצוא
-                    _radarTrackDrawFan(d.result);  // מניפת LOS (אם המתג פעיל)
-                    _radarTrackDrawSide(_rtViewEls.side, d.result);  // גרף הצד
+                    rn.status = 'done'; rn.result = d.result; rn.note = '';  // 28/11: נשמר בבדיקה
+                    _radarTrackProfileLbl = rn.profLbl;  // FR-D-286: לפופאפים של הציור
+                    _radarTrackDraw(d.result, rn.layer);  // ציור (28/11: לשכבה של הבדיקה — הקודמות נשארות)
+                    _rtSelectRun(rn);  // 28/11: הבדיקה שהסתיימה נבחרת — סיכום, ציר זמן, מניפה וגרף צד
                     _rtRevealResult(el);  // T23 (F-055): גלילה לסיכום — גם בחישוב הבליסטי
                 } else if (d.status === 'error') {  // נכשל
-                    if (el) el.textContent = '🎯 שגיאה: ' + (d.error || 'לא ידועה');  // הסיבה
+                    rn.status = 'error'; rn.note = d.error || 'לא ידועה';  // 28/11: מצב
+                    if (el) el.textContent = '🎯 שגיאה (' + rn.label + '): ' + (d.error || 'לא ידועה');  // הסיבה (28/11: עם שם הבדיקה)
                     _rtRevealResult(el);  // T23: גם שגיאה צריכה להיראות
-                } else if (el) {  // בוטל
-                    el.textContent = '';  // מנקה
+                } else {  // בוטל
+                    rn.status = 'cancelled'; rn.note = 'בוטל';  // 28/11: מצב
                 }
+                _rtRow(rn);  // 28/11: השורה
             })
             .catch(function() {});  // כשל רשת בבדיקה בודדת — ה-tick הבא ינסה שוב
         }
@@ -3726,10 +3826,9 @@
             return lines.join('\n');  // הטקסט המלא
         }
 
-        function _radarTrackDraw(res) {
-            // מצייר את המסלול בקטעים צבועים לפי סטטוס הנקודה בקצה כל קטע, עם פופאפ מפורט
-            _radarTrackLayers.forEach(function(l) { map.removeLayer(l); });  // ניקוי ציור קודם
-            _radarTrackLayers = [];  // איפוס
+        function _radarTrackDraw(res, layer) {
+            // מצייר את המסלול בקטעים צבועים לפי סטטוס הנקודה בקצה כל קטע, עם פופאפ מפורט (28/11: לשכבה של הבדיקה)
+            layer.clearLayers();  // ניקוי ציור קודם של הבדיקה הזו בלבד
             var pts = res.points;  // נקודות ההערכה
             function popupFor(p) {  // תוכן הפופאפ לנקודה
                 return '<div style="direction:rtl;font-family:Arial;font-size:12px;min-width:170px;">' +
@@ -3749,17 +3848,17 @@
                 var a = pts[i - 1], b = pts[i];  // קצוות הקטע
                 var key = b.track_state || b.status;  // במצב מעקב — לפי מצב המעקב; אחרת לפי הסטטוס הפיזיקלי
                 var seg = L.polyline([[a.lat, a.lon], [b.lat, b.lon]],
-                    {color: _RADAR_TRACK_COLORS[key] || '#6c7086', weight: 6, opacity: 0.9}).addTo(map);  // מעל קו המסלול הכתום
+                    {color: _RADAR_TRACK_COLORS[key] || '#6c7086', weight: 6, opacity: 0.9}).addTo(layer);  // מעל קו המסלול הכתום (28/11: בשכבת הבדיקה)
                 seg.bindPopup(popupFor(b));  // פופאפ לפי הנקודה בקצה
                 (function(pt) { seg.on('click', function() { _radarTrackShowProfile(pt); }); })(b);  // שלב א3: לחיצה גם מציירת פרופיל שטח לנקודה
-                _radarTrackLayers.push(seg);  // לניקוי
             }
         }
 
         function _radarTrackOnRadarMoved() {
             // נקרא כשהמכ"ם זז (גרירה/הצבה מחדש): אם יש בדיקה מוצגת או רצה — מריצים אותה מחדש מהמיקום החדש
-            if (_radarTrackLastPath && (_radarTrackLayers.length || _radarTrackJobId)) {  // יש מה לעדכן
-                _radarTrackRun(_radarTrackLastPath, _radarTrackInfoEl, _radarTrackTimelineEl, _radarTrackLastOpts);  // אותו מסלול ואותו מקור, מיקום מכ"ם חדש
+            var rn = _rtCur || _rtRuns[_rtRuns.length - 1];  // 28/11: הבדיקה הנבחרת (או האחרונה)
+            if (_radarTrackLastPath && rn && rn.path && (rn.status === 'done' || _jrRunning(rn))) {  // יש מה לעדכן (28/11: לא אחרי חישוב בליסטי חדש — כמו קודם)
+                _radarTrackRun(rn.path, _radarTrackInfoEl, _radarTrackTimelineEl, rn.opts, rn);  // אותו מסלול ואותו מקור, מיקום מכ"ם חדש (28/11: רק הבדיקה הזו, באותה שורה)
             }
         }
 
@@ -3989,7 +4088,7 @@
         var _RT_SITE_KEYS = ['boresight_deg', 'h_antenna', 'start_bearing_deg', 'end_bearing_deg', 'angle_step_deg', 'range_km',
                              'reflectivity', 'lobing_enabled', 'ridge_margin_deg'];
         var _rs = {sites: [], active: '', detached: {los: false, radial: false}, applying: false, saveTimer: null, typeSaveTimer: null,
-                   pick: false, global: null, editing: null};  // מצב המכ"מים המוצבים
+                   pick: false, global: null, editing: null, siteLayer: null, els: {}};  // מצב המכ"מים המוצבים (28/11: שכבת המכ"מים על המפה ורכיבי רשימת הניהול)
 
         function _rtNotesText(n) {
             // טקסט המקורות של סוג מהספרייה: מה פורסם (עם הקישור) ומה הונח. קישורים כטקסט ולא כ-<a> — לחיצה על קישור
@@ -4263,6 +4362,76 @@
                 if (b.src) { var n = t && t.notes; if (n && (n.published || n.assumed_not_published)) { b.src.style.display = 'block'; b.srcBody.textContent = _rtNotesText(n); } else b.src.style.display = 'none'; }  // מקורות
                 if (b.cloneBtn) b.cloneBtn.style.display = (t && t.lib) ? 'inline-block' : 'none';  // שכפל לעריכה — רק לסוג נעול
             });
+            _rsDrawSites(); _rsRenderManageList();  // 28/11: כל המכ"מים המוצבים על המפה, ורשימת הניהול בבורר
+        }
+
+        // ── 28/11: כל המכ"מים המוצבים על המפה (סמל, שם, גזרת כיסוי) + רשימת ניהול עם זום ומחיקה ──
+        function _rsSectorPoly(ll, start, end, rangeKm) {  // נקודות פוליגון הגזרה: פרוסה מהמכ"ם, או מעגל מלא כשהגזרה 360° / לא הוגדרה
+            if (!(rangeKm > 0)) return null;  // בלי טווח — אין מה לצייר
+            var r = rangeKm * 1000, full = isNaN(start) || isNaN(end) || _rsSectorSpan(start, end) === 0;  // רדיוס במטרים; מעגל מלא?
+            var span = full ? 360 : _rsSectorSpan(start, end), s0 = full ? 0 : start, n = Math.max(8, Math.ceil(span / 5));  // רוחב, התחלה, מספר נקודות (כל 5°)
+            var pts = full ? [] : [[ll.lat, ll.lng]];  // פרוסה מתחילה במכ"ם
+            for (var i = 0; i <= n; i++) { var q = _destPointJs(ll, s0 + span * i / n, r); pts.push([q.lat, q.lng]); }  // הקשת
+            return pts;  // הפוליגון
+        }
+        function _rsDrawSites() {  // שכבת המכ"מים המוצבים: לכל מכ"ם סמל + שם (הפעיל מודגש) וגזרת כיסוי לפי הבחירה
+            if (typeof map === 'undefined' || !map) return;  // המפה עוד לא קיימת
+            if (!_rs.siteLayer) _rs.siteLayer = L.layerGroup().addTo(map);  // נוצרת פעם אחת
+            _rs.siteLayer.clearLayers();  // ציור מחדש
+            var cov = !_rs.els.covChk || _rs.els.covChk.checked;  // להציג גזרות?
+            var dup = {};  // 28/11: כמה מכ"מים כבר צוירו באותו מיקום — השמות נערמים זה מתחת לזה
+            _rs.sites.forEach(function(s) {  // כל מכ"ם מוצב
+                var p = s.params || {}; if (p.lat == null || p.lon == null) return;  // בלי מיקום — לא מצויר
+                var ll = L.latLng(p.lat, p.lon), act = s.name === _rs.active;  // מיקום; האם פעיל
+                if (cov) { var poly = _rsSectorPoly(ll, parseFloat(p.start_bearing_deg), parseFloat(p.end_bearing_deg), parseFloat(p.range_km));  // הגזרה
+                    if (poly) L.polygon(poly, {color: act ? '#16a34a' : '#7c3aed', weight: act ? 1.5 : 1, opacity: 0.55, fillOpacity: act ? 0.07 : 0.03, interactive: false}).addTo(_rs.siteLayer); }  // חלשה — לא מסתירה את המפה
+                var pk = Number(p.lat).toFixed(4) + ',' + Number(p.lon).toFixed(4), k = dup[pk] || 0; dup[pk] = k + 1;  // 28/11: מספר המכ"ם במיקום הזה
+                var icon = L.divIcon({className: '', iconSize: null, iconAnchor: [9, 9 - 17 * k], html: '<div style="display:flex;align-items:center;gap:2px;white-space:nowrap;font:11px Arial;direction:ltr;">' +  // 28/11: מכ"ם נוסף באותו מיקום — 17 פיקסלים מתחת לקודם. ltr: העיגול תמיד משמאל, על נקודת העיגון (ב-rtl הוא נדחף לקצה הימני של השם — נמצא בבחינה חיה)
+                    '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;' + (k ? 'visibility:hidden;' : '') + 'background:' + (act ? '#16a34a' : '#7c3aed') + ';border:2px solid #fff;box-shadow:0 0 2px #000;"></span>' +  // 28/11: העיגול רק לראשון; לשאר רק השם
+                    '<span dir="rtl" style="background:rgba(255,255,255,0.85);border-radius:3px;padding:0 3px;' + (act ? 'font-weight:bold;' : '') + '">' + _escapeHtmlRt(s.name) + '</span></div>'});  // השם עצמו נשאר מימין לשמאל  // סמל + שם (השם מנוטרל — טקסט חופשי)
+                L.marker(ll, {icon: icon, zIndexOffset: act ? 900 : 400, title: s.name}).bindPopup(function() { return _rsSitePopup(s); }).addTo(_rs.siteLayer);  // לחיצה — חלון פעולות
+            });
+        }
+        function _rsSitePopup(s) {  // חלון מכ"ם מוצב: פרטים + הפעל / זום / מחק
+            var p = s.params || {}, d = L.DomUtil.create('div', '');  // הפרמטרים והמיכל
+            d.style.cssText = 'direction:rtl;font-family:Arial;font-size:12px;min-width:180px;display:flex;flex-direction:column;gap:3px;';  // עיצוב
+            var h = L.DomUtil.create('div', '', d); h.textContent = s.name; h.style.fontWeight = 'bold';  // שם
+            var inf = L.DomUtil.create('div', '', d); inf.style.cssText = 'font-size:11px;color:#444;white-space:pre-line;';  // פרטים
+            var sec = (p.start_bearing_deg != null && p.end_bearing_deg != null && _rsSectorSpan(parseFloat(p.start_bearing_deg), parseFloat(p.end_bearing_deg)) !== 0) ? p.start_bearing_deg + '°–' + p.end_bearing_deg + '°' : '360°';  // גזרה
+            inf.textContent = 'סוג: ' + _rsTypeName(s) + String.fromCharCode(10) + 'מיקום: ' + Number(p.lat).toFixed(4) + ', ' + Number(p.lon).toFixed(4) + String.fromCharCode(10) + 'טווח ' + (p.range_km || '?') + ' ק"מ · גזרה ' + sec + ' · אנטנה ' + (p.h_antenna != null ? p.h_antenna : '?') + ' מ\'' + (s.name === _rs.active ? String.fromCharCode(10) + '✔ המכ"ם הפעיל' : '');  // הפרטים
+            var row = L.DomUtil.create('div', '', d); row.style.cssText = 'display:flex;gap:3px;flex-wrap:wrap;';  // כפתורים
+            function b(txt, tip, fn) { var x = L.DomUtil.create('button', '', row); x.textContent = txt; x.title = tip; x.setAttribute('aria-label', tip);  // כפתור ≥24px
+                x.style.cssText = 'font-size:11px;min-height:24px;padding:1px 6px;border-radius:3px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;';  // עיצוב
+                L.DomEvent.on(x, 'click', function(e) { L.DomEvent.stopPropagation(e); fn(); }); return x; }  // לחיצה
+            if (s.name !== _rs.active) b('▶ הפעל', 'הפיכת ' + s.name + ' למכ"ם הפעיל', function() { map.closePopup(); _rsActivate(s.name); });  // הפעלה
+            b('🔍 זום', 'מרכוז המפה על ' + s.name, function() { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 10)); });  // זום
+            b('🗑 מחק', 'מחיקת ' + s.name + ' מהרשימה', function() { map.closePopup(); _rsDeleteSite(s.name); });  // מחיקה
+            return d;  // התוכן
+        }
+        function _rsDeleteSite(name) {  // מחיקת מכ"ם מוצב לפי שם (לא רק הפעיל), באישור
+            if (!name || !confirm('למחוק את "' + name + '"?')) return;  // אישור
+            fetch('http://localhost:5002/stations/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tool: 'radar_sites', name: name})})  // מחיקה בשרת
+            .then(function() { _rsLoadSites(function() { if (_rs.active === name) _rsActivate(''); }); })  // רענון; אם נמחק הפעיל — חזרה לידני
+            .catch(function() { alert('המחיקה נכשלה — השרת לא זמין'); });  // כשל
+        }
+        function _rsRenderManageList() {  // רשימת הניהול בבורר: כל המכ"מים עם הפעלה (לחיצה על השם), זום ומחיקה
+            var el = _rs.els.list; if (!el) return;  // הבורר עוד לא נבנה
+            el.innerHTML = '';  // ניקוי
+            if (_rs.els.head) _rs.els.head.textContent = '📋 מכ"מים מוצבים (' + _rs.sites.length + ')' + (_rs.els.open ? ' ▲' : ' ▼');  // כותרת עם מספר
+            el.style.display = _rs.els.open ? 'flex' : 'none';  // פתוח/סגור
+            if (!_rs.sites.length) { var e0 = L.DomUtil.create('div', '', el); e0.textContent = 'אין מכ"מים מוצבים. "➕ חדש" מוסיף.'; e0.style.cssText = 'font-size:9px;color:#888;'; return; }  // ריק
+            _rs.sites.forEach(function(s) {  // כל מכ"ם
+                var p = s.params || {}, act = s.name === _rs.active;  // פרמטרים, פעיל?
+                var row = L.DomUtil.create('div', '', el); row.style.cssText = 'display:flex;align-items:center;gap:3px;font-size:10px;border-bottom:1px solid #f0f0f0;' + (act ? 'background:#e8f5e9;' : '');  // שורה
+                var nm = L.DomUtil.create('button', '', row); nm.textContent = (act ? '✔ ' : '') + s.name; nm.title = act ? 'המכ"ם הפעיל' : 'הפעלת ' + s.name; nm.setAttribute('aria-label', nm.title);  // שם — לחיצה מפעילה
+                nm.style.cssText = 'flex:1;min-width:0;min-height:24px;text-align:right;border:none;background:none;cursor:pointer;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + (act ? 'font-weight:bold;' : '');  // עיצוב
+                L.DomEvent.on(nm, 'click', function(e) { L.DomEvent.stopPropagation(e); if (!act) _rsActivate(s.name); });  // הפעלה
+                function b(txt, tip, fn) { var x = L.DomUtil.create('button', '', row); x.textContent = txt; x.title = tip; x.setAttribute('aria-label', tip);  // כפתור קטן ≥24px
+                    x.style.cssText = 'font-size:10px;min-height:24px;min-width:24px;padding:0 3px;border-radius:3px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;';  // עיצוב
+                    L.DomEvent.on(x, 'click', function(e) { L.DomEvent.stopPropagation(e); fn(); }); return x; }  // לחיצה
+                if (p.lat != null && p.lon != null) b('🔍', 'זום ל-' + s.name, function() { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 10)); });  // זום
+                b('🗑', 'מחיקת ' + s.name, function() { _rsDeleteSite(s.name); });  // מחיקה
+            });
         }
 
         function _rtRefreshActiveStatus() { _rsRefreshBars(); }  // תאימות לאחור (נקרא מייבוא פרופיל)
@@ -4389,6 +4558,16 @@
                 x.style.cssText = 'font-size:10px;min-height:24px;padding:1px 6px;border-radius:3px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;';
                 L.DomEvent.on(x, 'click', function(e) { L.DomEvent.stopPropagation(e); fn(); }); return x; }  // כפתור
             var msg = L.DomUtil.create('div', '', box); msg.style.cssText = 'font-size:9px;color:#555;';  // הודעות
+            var mgRow = L.DomUtil.create('div', '', box); mgRow.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:10px;';  // 28/11: כותרת רשימת הניהול + מתג גזרות
+            _rs.els.head = L.DomUtil.create('button', '', mgRow); _rs.els.head.style.cssText = 'flex:1;min-height:24px;text-align:right;font-size:10px;border:1px solid #ddd;border-radius:3px;background:#fafafa;cursor:pointer;';  // 28/11: פתיחה/סגירה של הרשימה
+            _rs.els.head.setAttribute('aria-label', 'רשימת המכ"מים המוצבים — פתיחה וסגירה');  // 28/11: נגישות
+            L.DomEvent.on(_rs.els.head, 'click', function(e) { L.DomEvent.stopPropagation(e); _rs.els.open = !_rs.els.open; _rsRenderManageList(); });  // 28/11: פתיחה/סגירה
+            var covLbl = L.DomUtil.create('label', '', mgRow); covLbl.style.cssText = 'display:flex;align-items:center;gap:2px;cursor:pointer;white-space:nowrap;';  // 28/11: מתג גזרות הכיסוי
+            _rs.els.covChk = L.DomUtil.create('input', '', covLbl); _rs.els.covChk.type = 'checkbox'; _rs.els.covChk.checked = true;  // 28/11: מוצג כברירת מחדל
+            L.DomUtil.create('span', '', covLbl).textContent = 'גזרות כיסוי';  // 28/11: תווית
+            L.DomEvent.on(_rs.els.covChk, 'change', _rsDrawSites);  // 28/11: הצגה/הסתרה
+            _rs.els.list = L.DomUtil.create('div', '', box); _rs.els.list.style.cssText = 'display:none;flex-direction:column;max-height:160px;overflow:auto;border:1px solid #eee;border-radius:3px;flex-shrink:0;';  // 28/11: הרשימה
+            _rsRenderManageList();  // 28/11: מצב התחלתי
             var ed = L.DomUtil.create('div', '', box); ed.style.cssText = 'display:none;flex-direction:column;gap:3px;border-top:1px solid #ddd;padding-top:3px;';  // עורך
             var nameIn = L.DomUtil.create('input', '', ed); nameIn.type = 'text'; nameIn.placeholder = 'שם המכ"ם המוצב'; nameIn.setAttribute('aria-label', 'שם המכ"ם המוצב');  // שם
             nameIn.style.cssText = 'font-size:11px;padding:2px 4px;border:1px solid #ccc;border-radius:3px;direction:rtl;min-height:24px;';  // T11 (F-040): יעד לחיצה ≥24px (היה 22)
@@ -4407,9 +4586,7 @@
             mk('📍 מקם', 'הלחיצה הבאה על המפה קובעת את מיקום המכ"ם הפעיל', function() { if (!_rsActiveSite()) { msg.textContent = 'בחר קודם מכ"ם פעיל'; return; }
                 _rs.pick = true; map.getContainer().style.cursor = 'crosshair'; msg.textContent = 'לחץ על המפה למיקום המכ"ם'; });
             bar.cloneBtn = mk('⧉ שכפל לעריכה', 'יוצר עותק פתוח לעריכה של הסוג (תחת "הפרופילים שלי") ומעביר אליו את המכ"ם הפעיל', _rsClone);
-            mk('🗑 מחק', 'מחיקת המכ"ם הפעיל מהרשימה', function() { var s = _rsActiveSite(); if (!s) return; if (!confirm('למחוק את "' + s.name + '"?')) return;
-                fetch('http://localhost:5002/stations/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tool: 'radar_sites', name: s.name})})
-                .then(function() { _rsLoadSites(function() { _rsActivate(''); }); }); });
+            mk('🗑 מחק', 'מחיקת המכ"ם הפעיל מהרשימה (מכ"ם אחר — מהרשימה למטה או מהמפה)', function() { var s = _rsActiveSite(); if (!s) { msg.textContent = 'בחר מכ"ם פעיל, או מחק מהרשימה "📋 מכ"מים מוצבים"'; return; } _rsDeleteSite(s.name); });  // 28/11: אותה מחיקה כמו ברשימה ובמפה
             mk('⬇ ייצוא', 'ייצוא כל המכ"מים המוצבים לקובץ JSON (גם לאנדרואיד)', _rsExport);
             mk('⬆ ייבוא', 'ייבוא JSON: קובץ פרופיל מכ"ם (נוסף כסוג ונוצר ממנו מכ"ם) או קובץ מכ"מים מוצבים. אפשר כמה קבצים', function() { fileIn.click(); });
             fileIn.multiple = true;  // אפשר לבחור כמה קבצי פרופיל בבת אחת
@@ -4729,68 +4906,48 @@
             el.appendChild(note);  // הוספה
         }
 
-        var _radarLastResult = null;  // תוצאת החישוב האחרונה שצוירה — נשמרת כדי לאפשר Redo בלי קריאה חוזרת לשרת
-
-        function _clearRadarResultOnly() {
-            // מנקה רק את ציור התוצאה (פוליגון+חישורים) בלי לגעת במשקיף עצמו — בשימוש ע"י Undo של "הפעל חישוב"
-            if (radarPolygon) { map.removeLayer(radarPolygon); radarPolygon = null; }
-            radarSpokes.forEach(function(s) { map.removeLayer(s); });
-            radarSpokes = [];
-            _radarLastResult = null;
-            _updateRadarDopplerPreview();  // מחזיר את הידיות למיקומן לפי השדות הנוכחיים, לא לפי קצוות הקרניים האחרונות
-        }
-
-        function _drawRadarDopplerResult(result) {
+        function _drawRadarScanRun(rn, result) {
             // מצייר את הפוליגון הסופי + קטע/שני קטעים צבעוניים לכל כיוון — 3 מצבים אפשריים:
             // ירוק בלבד עד סוף הטווח = מזוהה לגמרי. ירוק+אדום = מזוהה חלקית (נחסם שטח/טווח מכ"ם בהמשך).
             // כתום (במקום ירוק) = הכיוון הזה כולו "עיוור" לדופלר (מהירות המטרה המשוערת לא מתגלה בזווית
             // הזו כלל) — גם אם השטח/טווח המכ"ם היו מאפשרים גילוי, ואז ממשיך אדום עד סוף הטווח אם נחסם.
-            var _prevRadarResult = _radarLastResult;  // תוצאה קודמת (או null) — נשמרת להיסטוריית Undo
-            if (radarPolygon) { map.removeLayer(radarPolygon); radarPolygon = null; }
-            radarSpokes.forEach(function(s) { map.removeLayer(s); });  // ניקוי חישורים מחישוב קודם
-            radarSpokes = [];
+            // 28/11: לשכבה של החישוב (rn.layer) — תוצאות של חישובים אחרים נשארות על המפה
+            rn.layer.clearLayers();  // 28/11: רק השכבה של החישוב הזה
             var pts = result.rays.map(function(r) { return [r.radar_lat, r.radar_lon]; });
             if (result.span_deg < 360) {
                 pts.unshift([result.observer_lat, result.observer_lon]);  // פרוסת-פיצה — כולל נקודת המשקיף כקודקוד
             }
             if (pts.length >= 3) {
-                radarPolygon = L.polygon(pts, {
-                    color: '#22d3ee', weight: 1.5, fillColor: '#22d3ee', fillOpacity: 0.10
-                }).addTo(map);
+                L.polygon(pts, {color: '#22d3ee', weight: 1.5, fillColor: '#22d3ee', fillOpacity: 0.10}).bindTooltip(rn.label).addTo(rn.layer);  // רקע (28/11: עם שם החישוב)
             }
             var obsLatLng = L.latLng(result.observer_lat, result.observer_lon);
             var minRangeM = (result.min_range_km || 0) * 1000;
             var rangeM    = result.range_km * 1000;
+            L.circleMarker(obsLatLng, {radius: 4, color: '#333', weight: 1, fillColor: '#22d3ee', fillOpacity: 1}).bindTooltip(rn.label).addTo(rn.layer);  // 28/11: נקודת הצופה של החישוב (גם אחרי שהצופה הוזז)
             result.rays.forEach(function(r) {
                 var nearPt   = _destPointJs(obsLatLng, r.bearing_deg, minRangeM);  // תחילת הדגימה בפועל — גבול אזור העיוור
                 var radarPt  = L.latLng(r.radar_lat, r.radar_lon);  // הנקודה הרחוקה ביותר בטווח המכ"ם (בלי קשר לדופלר)
                 var nearColor = r.doppler_ok ? '#00cc44' : '#ff9500';  // ירוק אם הכיוון "נראה" לדופלר, כתום אם כל הכיוון עיוור לו
-                var seg1 = L.polyline([nearPt, radarPt], {color: nearColor, weight: 3}).addTo(map);
+                var seg1 = L.polyline([nearPt, radarPt], {color: nearColor, weight: 3}).addTo(rn.layer);  // 28/11: לשכבת החישוב
                 seg1.bindTooltip('לחץ לחתך-צד', {sticky:true});
                 // L.DomEvent.stopPropagation(e) חיוני כאן — בלעדיו הלחיצה "מבעבעת" גם ל-map.on('click', ...)
-                // הרגיל, שרואה radarActive===true ומפרש את זה כהצבת משקיף חדש (מוחק את כל החישורים!) —
-                // בדיוק התקלה שדווחה: לחיצה על דגימה אחת מחקה את כל הדגימות מהמסך.
+                // הרגיל, שרואה radarActive===true ומפרש את זה כהצבת משקיף חדש.
                 seg1.on('click', (function(ray) { return function(e) { L.DomEvent.stopPropagation(e); _showRadarRayProfile(ray); }; })(r));
-                radarSpokes.push(seg1);
                 if (r.blocked) {
                     // אדום — ממשיך מהנקודה הרחוקה ביותר בטווח המכ"ם עד סוף הטווח המבוקש (שטח/טווח מכ"ם לא הספיקו)
                     var farPt = _destPointJs(obsLatLng, r.bearing_deg, rangeM);
-                    var seg2 = L.polyline([radarPt, farPt], {color: '#ff3300', weight: 3}).addTo(map);
+                    var seg2 = L.polyline([radarPt, farPt], {color: '#ff3300', weight: 3}).addTo(rn.layer);  // 28/11: לשכבת החישוב
                     seg2.bindTooltip('לחץ לחתך-צד', {sticky:true});
                     seg2.on('click', (function(ray) { return function(e) { L.DomEvent.stopPropagation(e); _showRadarRayProfile(ray); }; })(r));
-                    radarSpokes.push(seg2);
                 }
             });
-            if (result.rays.length > 0) {  // הזזת הידיות לקצוות הקשת האמיתיים
+            if (result.rays.length > 0 && radarObs && radarObs.distanceTo(obsLatLng) < 1) {  // הזזת הידיות לקצוות הקשת (28/11: רק אם הצופה לא הוזז מאז)
                 var firstRay = result.rays[0], lastRay = result.rays[result.rays.length - 1];
                 if (radarStartMk) radarStartMk.setLatLng([firstRay.radar_lat, firstRay.radar_lon]);
                 if (radarEndMk)   radarEndMk.setLatLng([lastRay.radar_lat, lastRay.radar_lon]);
             }
-            _radarLastResult = result;  // שמירת התוצאה הנוכחית — משמשת גם ל-Redo וגם כ"ערך קודם" בהרצה הבאה
             if (!_isRestoringUndo) {
-                _pushUndo('מכ"ם דופלר: הפעלת חישוב', _makePlacementRestore(
-                    _drawRadarDopplerResult, _clearRadarResultOnly,
-                    function() { return _radarLastResult; }, _prevRadarResult));
+                _pushUndo('מכ"ם דופלר: הפעלת חישוב', _jrUndoRestore(rn, true, _radarRunsEl, _radarRunH));  // 28/11: Undo מסתיר את התוצאה של החישוב הזה בלבד
             }
         }
 
@@ -4850,31 +5007,36 @@
             setTimeout(function() { _drawProfileSingle(canvas, {color: '#22d3ee', data: data}); }, 0);
         }
 
+        function _cancelRadarRun(rn) {  // 28/11: ביטול חישוב אחד — האחרים ממשיכים
+            if (rn.timer) { clearInterval(rn.timer); rn.timer = null; }  // 28/11: עצירת polling
+            if (rn.jobId && _jrRunning(rn)) fetch('http://localhost:5002/radar_doppler/cancel?job_id=' + rn.jobId, {method:'POST'}).catch(function() {});  // 28/11: ביטול בשרת
+            if (_jrRunning(rn)) { rn.status = 'cancelled'; rn.note = 'בוטל'; }  // 28/11: מצב
+            _radarRow(rn);  // 28/11: השורה
+        }
+        function _removeRadarRun(rn) {  // 28/11: הסרת חישוב מהרשימה ומהמפה
+            _cancelRadarRun(rn); rn.layer.clearLayers(); map.removeLayer(rn.layer);  // 28/11: ביטול אם רץ, ניקוי מהמפה
+            if (rn.row) rn.row.el.remove();  // 28/11: מהפאנל
+            _radarRuns.splice(_radarRuns.indexOf(rn), 1);  // 28/11: מהרשימה
+            if (rn.kind === 'route_eval' && !_radarRuns.some(function(x) { return x.kind === 'route_eval'; }) && flightPolyline && !map.hasLayer(flightPolyline)) flightPolyline.addTo(map);  // 28/11: אין יותר הערכות — הקו הרגיל חוזר
+        }
         function _cancelRadarDoppler() {
-            // כפתור "בטל" — עוצר מיד בצד הלקוח, ומודיע גם לשרת שיפסיק
-            if (radarPollTimer) { clearInterval(radarPollTimer); radarPollTimer = null; }
-            if (radarJobId) {
-                fetch('http://localhost:5002/radar_doppler/cancel?job_id=' + radarJobId, {method:'POST'});
-            }
-            radarJobId = null;
-            radarLoading = false;
-            if (_radarCancelBtnEl) _radarCancelBtnEl.style.display = 'none';
+            // כיבוי הפאנל — עוצר את כל החישובים שעדיין רצים (28/11: כולם), בלי למחוק תוצאות מהמפה
+            _radarRuns.forEach(function(rn) { if (_jrRunning(rn)) _cancelRadarRun(rn); });  // 28/11: רק מה שרץ
             if (radarInfoEl) radarInfoEl.textContent = '';
         }
 
         function clearRadarDopplerResult() {
-            // ניקוי מלא — נקרא מ-resetMapState וגם בהצבת משקיף חדש
-            _cancelRadarDoppler();  // עוצר polling + מבטל job בשרת אם עדיין רץ
+            // ניקוי מלא — נקרא מ-resetMapState (28/11: הצבת צופה חדש מנקה רק את הצופה — _clearRadarObserver)
+            _radarRuns.slice().forEach(_removeRadarRun);  // 28/11: כל החישובים — ביטול והסרה מהמפה
+            _clearRadarObserver();  // 28/11: צופה וידיות
+        }
+        function _clearRadarObserver() {  // 28/11: מנקה את הצופה, הידיות והתצוגה המקדימה — בלי לגעת בחישובים ובתוצאות
             if (radarObsMk)   { map.removeLayer(radarObsMk);   radarObsMk   = null; }
             if (radarStartLn) { map.removeLayer(radarStartLn); radarStartLn = null; }
             if (radarEndLn)   { map.removeLayer(radarEndLn);   radarEndLn   = null; }
             if (radarStartMk) { map.removeLayer(radarStartMk); radarStartMk = null; }
             if (radarEndMk)   { map.removeLayer(radarEndMk);   radarEndMk   = null; }
-            if (radarPolygon) { map.removeLayer(radarPolygon); radarPolygon = null; }
-            radarSpokes.forEach(function(s) { map.removeLayer(s); });
-            radarSpokes = [];
-            radarObs = null;
-            _radarLastResult = null;  // אין יותר תוצאה מצוירת — מונע היסטוריית Undo "רפאים" מתוצאה שכבר לא קיימת
+            radarObs = null;  // אין צופה (28/11: התוצאות בשכבות החישובים — לא כאן)
             if (_radarProfilePanelEl) { _radarProfilePanelEl.remove(); _radarProfilePanelEl = null; }  // סוגר גם חתך-צד פתוח, אם יש — לא רלוונטי לתוצאה שנמחקת
         }
 
@@ -5019,6 +5181,13 @@
                 _radarMdvInput     = _mkField('מהירות מינימלית לגילוי (קשר)', 20, 1, 0, 200, 'MDV — מטרה איטית מזה מסוננת כרקע נייח');
                 _radarSpeedInput   = _mkField('מהירות המטרה (קשר)', 250, 5, 0, 1500, 'מהירות התנועה המשוערת של המטרה הנבדקת');
                 _radarHeadingInput = _mkField('כיוון תנועת המטרה (°)', 0, 1, 0, 360, 'לאן המטרה טסה — קובע את המהירות הרדיאלית בכל אזימוט');
+                _radarHdgSrcSel = _mkSelect('מקור כיוון המטרה', [['כיוון קבוע (השדה למעלה)', 'field'], ['מהמסלול המתוכנן ("מסלול טיסה מותאם")', 'custom'], ['מטיסת FR24 שנטענה', 'fr24']], 0,
+                    'FR-D-304: מהמסלול — הכיוון הכללי מנקודת ההתחלה לנקודת הסיום של המסלול (נכתב גם לשדה). לבדיקת המסלול עצמו בכל גובה — "הערך מסלול"');  // FR-D-304: מקור הכיוון
+                _mkHeader('גובה היעד');  // FR-D-304: מטרה בגובה (ולא רק על הקרקע)
+                _radarTgtHInput = _mkField('גבהי בחינה (אחד או כמה)', 0, 1, -500, 100000, 'FR-D-304: גובה אחד, או כמה מופרדים בפסיק (למשל 32, 12, 10) — חישוב נפרד לכל גובה, כולם במקביל. 0 מעל הקרקע = מטרה על הקרקע (כמו קודם)');  // FR-D-304: שדה הגבהים
+                _radarTgtHInput.type = 'text'; _radarTgtHInput.placeholder = 'למשל 32, 12, 10'; _radarTgtHInput.style.width = '90px';  // FR-D-304: טקסט — מאפשר כמה ערכים
+                var _radarTgtRow = _rsBuildHeightRow(panelBody, null);  // FR-D-304: יחידות (מ'/רגל/א"ר) + ייחוס (AGL/MSL), כמו ברדיוס הראייה
+                _radarTgtUnitSel = _radarTgtRow.unit; _radarTgtRefSel = _radarTgtRow.ref;  // FR-D-304: לחישוב
 
                 _mkHeader('תפוצה — השתקפות קרקע/ים');
                 var lobingWrap = L.DomUtil.create('label', '', panelBody);
@@ -5058,15 +5227,13 @@
                 runBtn.style.cssText = 'font-size:11px;padding:3px;border-radius:3px;border:1px solid #ccc;background:#22d3ee;cursor:pointer;margin-top:3px;';
                 L.DomEvent.on(runBtn, 'click', function(e) { L.DomEvent.stopPropagation(e); _runRadarDoppler(); });
 
-                var cancelBtn = L.DomUtil.create('button', '', panelBody);
-                cancelBtn.textContent = 'בטל';
-                cancelBtn.setAttribute('aria-label', 'בטל חישוב תצפית מכם דופלר');  // נגישות (F-027, Q-1)
-                cancelBtn.style.cssText = 'font-size:11px;padding:3px;border-radius:3px;border:1px solid #ccc;background:#ff8888;cursor:pointer;display:none;';
-                L.DomEvent.on(cancelBtn, 'click', function(e) { L.DomEvent.stopPropagation(e); _cancelRadarDoppler(); });
-                _radarCancelBtnEl = cancelBtn;
+                _radarRunsEl = L.DomUtil.create('div', '', panelBody);  // 28/11: רשימת החישובים — כמה במקביל, לכל אחד ביטול/הסרה משלו
+                _radarRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;flex-shrink:0;';  // 28/11: עיצוב (flex-shrink:0 — בפאנל ארוך שנגלל הרשימה התכווצה לגובה 0 ולא נראתה; נמצא בבחינה חיה)
 
+                _radarRouteSrcSel = _mkSelect('מסלול להערכה', [['טיסת FR24 שנטענה', 'fr24'], ['המסלול המתוכנן ("מסלול טיסה מותאם")', 'custom']], 0,
+                    'FR-D-304 שלב 2: איזה מסלול לבדוק. "גבהי בחינה" ריק או 0 — בגובה המסלול עצמו; ערך אחד או כמה — בדיקה בכל גובה, עם הכיוון האמיתי של כל קטע');  // FR-D-304: מקור המסלול
                 var routeEvalBtn = L.DomUtil.create('button', '', panelBody);
-                routeEvalBtn.textContent = 'הערך מסלול טיסה מול המכ"ם';
+                routeEvalBtn.textContent = 'הערך מסלול מול המכ"ם';  // FR-D-304: FR24 או מסלול מתוכנן
                 routeEvalBtn.title = 'דורש משקיף מוצב וגם מסלול טיסה טעון (חיפוש FR24) — מעריך כל נקודה לאורך המסלול לפי הנתונים האמיתיים שלה';
                 routeEvalBtn.style.cssText = 'font-size:11px;padding:3px;border-radius:3px;border:1px solid #ccc;background:#cba6f7;cursor:pointer;margin-top:3px;';
                 L.DomEvent.on(routeEvalBtn, 'click', function(e) { L.DomEvent.stopPropagation(e); _runRouteEvaluation(); });
@@ -5636,11 +5803,8 @@
             if (ballisticsApexMk)   { map.removeLayer(ballisticsApexMk);   ballisticsApexMk   = null; }
             if (ballisticsCollMk)   { map.removeLayer(ballisticsCollMk);   ballisticsCollMk   = null; }
             ballisticsLastPath = null;
-            if (!_radarTrackLastOpts || _radarTrackLastOpts.source === 'ballistic') {  // שלב א4: רק בדיקה של מסלול בליסטי שייכת למסלול הקודם
-                _clearRadarTrack();  // בדיקת מעקב מכ"ם שייכת למסלול הקודם — לא רלוונטית יותר
-                _radarTrackLastPath = null;  // גרירת המכ"ם לא תריץ אותה מחדש
-                if (_radarTrackInfoEl) _radarTrackInfoEl.textContent = '';  // מנקה את הסיכום הישן
-                if (_radarTrackTimelineEl) _radarTrackTimelineEl.style.display = 'none';  // מסתיר את ציר הזמן הישן
+            if (!_radarTrackLastOpts || _radarTrackLastOpts.source === 'ballistic') {  // שלב א4: בדיקה של מסלול בליסטי שייכת למסלול הקודם
+                _radarTrackLastPath = null;  // גרירת המכ"ם לא תריץ אותה מחדש (28/11: הבדיקות עצמן ממשיכות לרוץ ונשארות על המפה — כמה חישובים במקביל)
             }
         }
 
@@ -5758,8 +5922,11 @@
         }
 
         // ═══════════════ A5: ירי מאזור לאזור (docs/PLAN_BALLISTICS_AREA_FIRE.md) ═══════════════
-        var _af = {mode: false, areas: [], draw: null, drawPts: [], drawLayer: null, jobId: null, timer: null,  // מצב הכלי
-                   result: null, resultJob: null, visJob: null, vis: null, visSig: null, layers: null, estTimer: null, els: {}};  // תוצאות ושכבות
+        var _af = {mode: false, areas: [], draw: null, drawPts: [], drawLayer: null,  // מצב הכלי
+                   runs: [], cur: null, runSeq: 0, layers: null, estTimer: null, els: {}};  // 28/11: רשימת חישובים (כמה במקביל), החישוב הנבחר בפאנל, מונה, שכבות
+        ['result', 'resultJob', 'vis', 'visJob', 'visSig', 'visSigPending', 'visTimer'].forEach(function(k) {  // 28/11: השדות של "התוצאה" מצביעים לחישוב הנבחר — כך הסיכום, הסינון, הצביעה וה-CSV עובדים עליו בלי שינוי
+            Object.defineProperty(_af, k, {get: function() { return _af.cur ? _af.cur[k] : null; }, set: function(v) { if (_af.cur) _af.cur[k] = v; }});  // 28/11: קריאה/כתיבה לחישוב הנבחר
+        });
         var _afRenderer = null;  // Canvas renderer — אלפי קווים בלי להאט את המפה
         var AF_GREEN = '#1e9e3a', AF_RED = '#d93025', AF_LAUNCH = '#e8710a', AF_TARGET = '#8e44ad';  // צבעים: נצפה / לא נצפה / שיגור / מטרה
         var AF_MAX_DRAW = 2000;  // דילול תצוגה מעל המספר הזה (החלטה 15)
@@ -5771,12 +5938,23 @@
             return JSON.stringify((_rs.sites || []).map(function(s) { var p = s.params || {}; return [s.name, p.lat, p.lon, p.h_antenna, p.range_km, p.start_bearing_deg, p.end_bearing_deg, p.ridge_margin_deg]; }));  // שם, מיקום, אנטנה, טווח, גזרה, מרווח
         }
 
-        function _afLayers() {  // שכבות המפה של הכלי (נוצרות פעם אחת)
+        function _afLayers() {  // שכבות המפה: אזורים (משותף) + שכבות החישוב הנבחר (28/11: לכל חישוב שכבות משלו)
             if (!_af.layers) {  // עוד לא נוצרו
                 _afRenderer = L.canvas({padding: 0.5});  // ציור על canvas
-                _af.layers = {areas: L.layerGroup().addTo(map), paths: L.layerGroup().addTo(map), heatL: L.layerGroup(), heatT: L.layerGroup(), sel: L.layerGroup().addTo(map)};  // אזורים, מסלולים, מפות חום, בחירה
+                _af.layers = {areas: L.layerGroup().addTo(map), scratch: _afNewLayers()};  // 28/11: אזורים, ושכבות ריקות כשאין חישוב נבחר
             }
-            return _af.layers;  // השכבות
+            var c = _af.cur ? _af.cur.layers : _af.layers.scratch;  // 28/11: השכבות של החישוב הנבחר
+            return {areas: _af.layers.areas, paths: c.paths, heatL: c.heatL, heatT: c.heatT, sel: c.sel};  // 28/11: אותו מבנה כמו קודם
+        }
+        function _afNewLayers() {  // 28/11: שכבות לחישוב אחד — מסלולים, מפות חום, הדגשת בחירה
+            return {paths: L.layerGroup(), heatL: L.layerGroup(), heatT: L.layerGroup(), sel: L.layerGroup()};  // 28/11: נוספות למפה לפי _afShowRunLayers
+        }
+        function _afShowRunLayers(rn, on) {  // 28/11: שכבות חישוב על המפה — מסלולים לכל חישוב מסומן; מפות חום רק לחישוב הנבחר
+            var vis = on && rn.show;  // 28/11: במצב "מאזור לאזור" והחישוב מסומן "הצג"
+            [rn.layers.paths, rn.layers.sel].forEach(function(l) { if (vis) { if (!map.hasLayer(l)) l.addTo(map); } else map.removeLayer(l); });  // 28/11: מסלולים והדגשה
+            var heat = vis && rn === _af.cur && _af.els.showHeatL;  // 28/11: מפות חום — רק של הנבחר (כמה מפות חום יחד לא קריאות)
+            if (heat && _af.els.showHeatL.checked) { if (!map.hasLayer(rn.layers.heatL)) rn.layers.heatL.addTo(map); } else map.removeLayer(rn.layers.heatL);  // 28/11: חום שיגור
+            if (heat && _af.els.showHeatT.checked) { if (!map.hasLayer(rn.layers.heatT)) rn.layers.heatT.addTo(map); } else map.removeLayer(rn.layers.heatT);  // 28/11: חום מטרה
         }
 
         function _afSetMode(on) {  // מתג "מסלול בודד | מאזור לאזור"
@@ -5791,8 +5969,9 @@
             _af.els.btnSingle.style.background = on ? '#f5f5f5' : '#fab387';  // הדגשת המצב
             _af.els.btnArea.style.background = on ? '#fab387' : '#f5f5f5';  // כנ"ל
             var ly = _afLayers();  // השכבות
-            [ly.areas, ly.paths, ly.sel].forEach(function(l) { if (on) { if (!map.hasLayer(l)) l.addTo(map); } else map.removeLayer(l); });  // השכבות גלויות רק במצב הזה
-            if (!on) { map.removeLayer(ly.heatL); map.removeLayer(ly.heatT); _afCancelDraw(); }  // יציאה מהמצב — מפות חום וציור
+            if (on) { if (!map.hasLayer(ly.areas)) ly.areas.addTo(map); } else map.removeLayer(ly.areas);  // 28/11: האזורים גלויים רק במצב הזה
+            _af.runs.forEach(function(rn) { _afShowRunLayers(rn, on); });  // 28/11: השכבות של כל החישובים
+            if (!on) { _afCancelDraw(); }  // יציאה מהמצב — ציור
             else { _afApplyLayerToggles(); _afCheckStale(); }  // חזרה — השכבות לפי הבחירה, ובדיקת צביעה ישנה
         }
 
@@ -5870,16 +6049,19 @@
             _af.els.est = _afMk(box, 'div', 'סמן לפחות אזור שיגור אחד ואזור מטרה אחד.', 'font-size:9px;color:#555;');  // הערכה
             var runRow = _afMk(box, 'div', '', 'display:flex;gap:3px;');  // הרצה
             _af.els.run = _afBtn(runRow, '▶ חשב מסלולים', 'חישוב כל המסלולים האפשריים מכל נקודת שיגור לכל נקודת מטרה', _afRun, 'flex:1;background:#f9e2af;font-weight:bold;');  // הרצה
-            _af.els.cancel = _afBtn(runRow, '⏹ בטל', 'ביטול החישוב', _afCancel);  // ביטול
-            _af.els.cancel.style.display = 'none';  // רק בזמן ריצה
+            _af.els.runs = _afMk(box, 'div', '', 'display:flex;flex-direction:column;gap:2px;max-height:130px;overflow:auto;flex-shrink:0;');  // 28/11: רשימת החישובים — כמה במקביל, לכל אחד ביטול/הסרה משלו
             _af.els.info = _afMk(box, 'div', '', 'font-size:9.5px;color:#222;white-space:pre-line;line-height:1.35;');  // התקדמות וסיכום
             _af.els.info.setAttribute('role', 'status');  // קוראי מסך מכריזים
             var res = _afMk(box, 'div', '', 'display:none;flex-direction:column;gap:3px;border-top:1px solid #eee;padding-top:3px;');  // אזור התוצאות
             _af.els.res = res;  // נשמר
             var vrow = _afMk(res, 'div', '', 'display:flex;gap:3px;align-items:center;flex-wrap:wrap;');  // צביעה
-            _af.els.recolor = _afBtn(vrow, '🎨 עדכן צביעה', 'צביעה מחדש לפי כל המכ"מים המוצבים: ירוק = נצפה, אדום = לא נצפה', _afRecolor, 'background:#e8f5e9;');  // עדכן צביעה (החלטה 16)
+            _af.els.recolor = _afBtn(vrow, '🎨 עדכן צביעה', 'צביעה מחדש לפי כל המכ"מים המוצבים', _afRecolor, 'background:#e8f5e9;');  // עדכן צביעה (החלטה 16)
+            _af.els.visMode = _afMk(vrow, 'select', '', 'font-size:10px;min-height:24px;max-width:150px;');  // FR-D-302: סוג הבדיקה לצביעה
+            [['full', 'בדיקת מעקב מלאה (דופלר + משוואת מכ"ם + מעקב)'], ['los', 'קו ראייה בלבד (מהיר, קירוב)']].forEach(function(o) { var op = _afMk(_af.els.visMode, 'option', o[1]); op.value = o[0]; });  // FR-D-302: ברירת מחדל — בדיקה מלאה
+            _af.els.visMode.setAttribute('aria-label', 'סוג הבדיקה לצביעה'); _af.els.visMode.title = 'בדיקה מלאה: אותו מנוע כמו "בדוק מעקב מכ"ם" לכל מסלול, לפי כל מכ"ם מוצב והגדרות טאב "מעקב מכ"ם". קו ראייה: רק טווח, גזרה והסתרת שטח';  // FR-D-302: הסבר
             _af.els.stale = _afMk(vrow, 'span', '', 'font-size:9px;color:#b00020;');  // הודעת "ישנה"
-            _afMk(res, 'div', '🟩 ירוק = לפחות מכ"ם מוצב אחד רואה את הקטע · 🟥 אדום = אף מכ"ם לא רואה. "רואה" = בטווח, בגזרה ולא מוסתר ע"י השטח (קו ראייה — קירוב; בדיקת מעקב מלאה למסלול שנבחר).', 'font-size:8.5px;color:#555;line-height:1.35;');  // מקרא (טקסט + אייקון, לא רק צבע)
+            _af.els.legend = _afMk(res, 'div', '', 'font-size:8.5px;color:#555;line-height:1.35;');  // מקרא (טקסט + אייקון, לא רק צבע) — FR-D-302: לפי סוג הבדיקה
+            _afLegend();  // FR-D-302: הטקסט הראשוני
             var lrow = _afMk(res, 'div', '', 'display:flex;gap:8px;flex-wrap:wrap;');  // שכבות
             _af.els.showPaths = _afChk(lrow, 'מסלולים', true); _af.els.showHeatL = _afChk(lrow, 'מפת חום שיגור', false); _af.els.showHeatT = _afChk(lrow, 'מפת חום מטרה', false);  // מתגי שכבות
             [_af.els.showPaths, _af.els.showHeatL, _af.els.showHeatT].forEach(function(c) { L.DomEvent.on(c, 'change', _afApplyLayerToggles); });  // החלפה
@@ -6039,58 +6221,137 @@
                 return;  // 28/11: ההמשך אחרי ההערכה
             }
             _afResetBigConfirm();  // 28/11: האישור נוצל — ריצה נוספת תיבדק שוב
-            _afCancel(true);  // job קודם
-            _af.result = null; _af.vis = null; _af.visJob = null;  // ניקוי תוצאה קודמת
-            _afLayers().paths.clearLayers(); _af.els.res.style.display = 'none';  // ניקוי המפה
-            _af.els.info.textContent = 'מתחיל…';  // משוב
+            var rn = _afNewRun(req);  // 28/11: חישוב חדש ברשימה — החישובים הקודמים ממשיכים לרוץ ונשארים על המפה
             fetch('http://localhost:5002/ballistics/area/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(req)})
             .then(function(r) { return r.json(); }).then(function(d) {
-                if (d.error || !d.job_id) { _af.els.info.textContent = '⚠️ ' + (d.error || 'שגיאה'); return; }  // שגיאה
-                _af.jobId = d.job_id; _af.els.cancel.style.display = ''; _af.els.run.disabled = true;  // מצב ריצה
-                _af.timer = setInterval(function() { _afPoll(d.job_id, false); }, 1000);  // polling
-            }).catch(function(e) { _af.els.info.textContent = '⚠️ ' + e.message; });  // כשל
+                if (d.error || !d.job_id) { _afRunFailed(rn, '⚠️ ' + (d.error || 'שגיאה')); return; }  // 28/11: שגיאה — בשורת החישוב
+                rn.jobId = d.job_id; rn.status = 'running'; _afRunRow(rn);  // 28/11: רץ
+                rn.timer = setInterval(function() { _afPoll(rn, false); }, 1000);  // 28/11: polling לחישוב הזה
+            }).catch(function(e) { _afRunFailed(rn, '⚠️ ' + e.message); });  // 28/11: כשל
         }
         function _afResetBigConfirm() {  // 28/11: מבטל אישור ריצה גדולה (אחרי שינוי או אחרי התחלה)
             _af.bigOk = null;  // 28/11: אין אישור
             if (_af.els.run) _af.els.run.textContent = '▶ חשב מסלולים';  // 28/11: טקסט רגיל
         }
-        function _afCancel(silent) {  // ביטול job פעיל
-            if (_af.timer) { clearInterval(_af.timer); _af.timer = null; }  // עצירת polling
-            var id = _af.jobId; _af.jobId = null;  // ה-job
-            if (id) fetch('http://localhost:5002/ballistics/area/cancel?job_id=' + id, {method: 'POST'}).catch(function() {});  // ביטול בשרת
-            _af.els.cancel.style.display = 'none'; _af.els.run.disabled = false;  // מצב רגיל
-            if (id && silent !== true) _af.els.info.textContent = 'בוטל.';  // משוב
+        function _afNewRun(req) {  // 28/11: רשומת חישוב חדשה ברשימה
+            _af.runSeq += 1;  // 28/11: מספר רץ
+            var d = new Date(), hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);  // 28/11: שעת ההתחלה
+            var rn = {n: _af.runSeq, label: '#' + _af.runSeq + ' · ' + hh + ' · ' + req.launch_areas.length + ' שיגור × ' + req.target_areas.length + ' מטרה', status: 'starting', note: 'מתחיל…', eta: null,  // 28/11: תיאור ומצב
+                      jobId: null, timer: null, result: null, resultJob: null, vis: null, visJob: null, visSig: null, visSigPending: null, visTimer: null,  // 28/11: אותם שדות כמו "התוצאה" הישנה
+                      show: true, layers: _afNewLayers(), row: null};  // 28/11: מוצג במפה, שכבות, שורה בפאנל
+            _af.runs.push(rn);  // 28/11: לרשימה
+            _afShowRunLayers(rn, _af.mode);  // 28/11: השכבות שלו
+            if (!_af.cur || !_af.cur.result) _afSelectRun(rn);  // 28/11: אין תוצאה מוצגת — החדש נבחר; אחרת התוצאה המוצגת נשארת
+            else _afRunRow(rn);  // 28/11: רק השורה ברשימה
+            return rn;  // 28/11: הרשומה
         }
-        function _afPoll(jobId, isVis) {  // מצב job (חישוב או צביעה)
+        function _afRunRow(rn) {  // 28/11: שורת חישוב ברשימה — מצב, זמן שנותר, הצג/הסתר, ביטול, הסרה
+            if (!rn.row) {  // 28/11: יצירה בפעם הראשונה
+                var row = _afMk(_af.els.runs, 'div', '', 'display:flex;align-items:center;gap:3px;font-size:9px;border:1px solid #eee;border-radius:3px;padding:1px 3px;');  // 28/11: השורה
+                var chk = _afMk(row, 'input'); chk.type = 'checkbox'; chk.checked = true;  // 28/11: הצג במפה
+                chk.title = 'הצג במפה'; chk.setAttribute('aria-label', 'הצג במפה: ' + rn.label);  // 28/11: נגישות
+                L.DomEvent.on(chk, 'click', L.DomEvent.stopPropagation);  // 28/11: לא ללחיצה על המפה
+                L.DomEvent.on(chk, 'change', function() { rn.show = chk.checked; _afShowRunLayers(rn, _af.mode); });  // 28/11: הצגה/הסתרה
+                var lbl = _afMk(row, 'button', rn.label, 'flex:1;min-width:0;min-height:20px;text-align:right;font-size:9px;border:none;background:none;cursor:pointer;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;');  // 28/11: שם — לחיצה בוחרת
+                lbl.title = 'הצג את הסיכום, הסינון, הצביעה והייצוא של החישוב הזה'; lbl.setAttribute('aria-label', 'בחר את ' + rn.label);  // 28/11: נגישות
+                L.DomEvent.on(lbl, 'click', function(e) { L.DomEvent.stopPropagation(e); _afSelectRun(rn); });  // 28/11: בחירה
+                var st = _afMk(row, 'span', '', 'color:#555;white-space:nowrap;');  // 28/11: מצב
+                var stop = _afBtn(row, '⏹', 'ביטול החישוב ' + rn.label, function() { _afCancelRun(rn); }, 'min-height:20px;padding:0 4px;');  // 28/11: ביטול רק של החישוב הזה
+                var del = _afBtn(row, '🗑', 'הסרת ' + rn.label + ' מהרשימה ומהמפה', function() { _afRemoveRun(rn); }, 'min-height:20px;padding:0 4px;');  // 28/11: הסרה
+                rn.row = {el: row, lbl: lbl, st: st, stop: stop, del: del};  // 28/11: נשמר
+            }
+            var running = rn.status === 'running' || rn.status === 'starting';  // 28/11: עדיין רץ
+            rn.row.st.textContent = running ? '⏳ ' + (rn.eta ? _afFmtTime(rn.eta) : '…') : (rn.status === 'done' ? '✅ ' + rn.result.summary.trajectories_feasible.toLocaleString() + ' מסלולים' : (rn.status === 'error' ? '⚠️ שגיאה' : 'בוטל'));  // 28/11: מצב קצר
+            rn.row.st.title = rn.note || '';  // 28/11: פירוט במעבר עכבר
+            rn.row.stop.style.display = running ? '' : 'none';  // 28/11: ביטול רק בזמן ריצה
+            rn.row.del.style.display = running ? 'none' : '';  // 28/11: הסרה אחרי סיום
+            rn.row.el.style.background = rn === _af.cur ? '#fff3e0' : '';  // 28/11: הדגשת הנבחר
+            rn.row.lbl.style.fontWeight = rn === _af.cur ? 'bold' : 'normal';  // 28/11: כנ"ל
+        }
+        function _afSelectRun(rn) {  // 28/11: בחירת חישוב — הסיכום, הסינון, הטבלה, הצביעה וה-CSV עוברים אליו
+            var prev = _af.cur; _af.cur = rn;  // 28/11: החלפה
+            if (prev && prev !== rn) { prev.layers.sel.clearLayers(); if (prev.row) _afRunRow(prev); }  // 28/11: הקודם — בלי הדגשה
+            _af.runs.forEach(function(x) { _afShowRunLayers(x, _af.mode); });  // 28/11: מפות החום — של הנבחר בלבד
+            _afRunRow(rn);  // 28/11: הדגשה ברשימה
+            if (_af.els.selInfo) _af.els.selInfo.innerHTML = '';  // 28/11: פרטי מסלול שנבחר — של הקודם
+            if (rn.result) { _af.els.res.style.display = 'flex'; _afFillFilters(); _afRender(); _afSummary(); _afCheckStale(); }  // 28/11: יש תוצאה — מציגים אותה
+            else { _af.els.res.style.display = 'none'; _af.els.info.textContent = rn.note || ''; }  // 28/11: עדיין רץ / נכשל
+        }
+        function _afRunFailed(rn, msg) {  // 28/11: כשל בהתחלת חישוב
+            rn.status = 'error'; rn.note = msg; _afRunRow(rn);  // 28/11: בשורה
+            if (rn === _af.cur) _af.els.info.textContent = msg;  // 28/11: ובשורת המצב אם הוא הנבחר
+        }
+        function _afCancelRun(rn) {  // 28/11: ביטול חישוב אחד — האחרים ממשיכים
+            if (rn.timer) { clearInterval(rn.timer); rn.timer = null; }  // 28/11: עצירת polling
+            if (rn.jobId && (rn.status === 'running' || rn.status === 'starting')) fetch('http://localhost:5002/ballistics/area/cancel?job_id=' + rn.jobId, {method: 'POST'}).catch(function() {});  // 28/11: ביטול בשרת
+            if (rn.status === 'running' || rn.status === 'starting') { rn.status = 'cancelled'; rn.note = 'בוטל.'; rn.eta = null; }  // 28/11: מצב
+            _afRunRow(rn);  // 28/11: השורה
+            if (rn === _af.cur && !rn.result) _af.els.info.textContent = 'בוטל.';  // 28/11: משוב
+        }
+        function _afRemoveRun(rn) {  // 28/11: הסרת חישוב מהרשימה ומהמפה
+            _afCancelRun(rn);  // 28/11: אם עדיין רץ
+            if (rn.visTimer) { clearInterval(rn.visTimer); rn.visTimer = null; }  // 28/11: צביעה שרצה
+            [rn.layers.paths, rn.layers.sel, rn.layers.heatL, rn.layers.heatT].forEach(function(l) { l.clearLayers(); map.removeLayer(l); });  // 28/11: ניקוי מהמפה
+            if (rn.row) rn.row.el.remove();  // 28/11: מהפאנל
+            _af.runs.splice(_af.runs.indexOf(rn), 1);  // 28/11: מהרשימה
+            if (_af.cur === rn) {  // 28/11: הוסר החישוב הנבחר
+                _af.cur = null;  // 28/11: אין נבחר
+                var next = _af.runs.filter(function(x) { return x.result; }).pop() || _af.runs[_af.runs.length - 1];  // 28/11: האחרון עם תוצאה, או האחרון
+                if (next) _afSelectRun(next);  // 28/11: נבחר במקומו
+                else { _af.els.res.style.display = 'none'; _af.els.info.textContent = ''; }  // 28/11: הרשימה ריקה
+            }
+        }
+        function _afPoll(rn, isVis) {  // מצב job של חישוב מסוים (חישוב או צביעה) — 28/11: לכל חישוב polling משלו
+            var jobId = isVis ? rn.visJob : rn.jobId; if (!jobId) return;  // 28/11: ה-job
             fetch('http://localhost:5002/ballistics/area/status?job_id=' + jobId).then(function(r) { return r.json(); }).then(function(d) {
-                if (isVis ? jobId !== _af.visJob : jobId !== _af.jobId) return;  // job שהוחלף
-                var el = _af.els.info;  // שורת המצב
+                if ((isVis ? rn.visJob : rn.jobId) !== jobId || _af.runs.indexOf(rn) < 0) return;  // 28/11: הוחלף או הוסר
+                var isCur = rn === _af.cur, el = _af.els.info;  // 28/11: האם מוצג בפאנל
                 if (d.status === 'running') {  // עדיין רץ
                     var prog = d.batches_total ? ' (' + d.batches_done + '/' + d.batches_total + ')' : '';  // שליפה
-                    el.textContent = (isVis ? '🎨 ' : '⏳ ') + (d.note || 'מחשב…') + prog + (d.eta_s ? ' · נותרו כ-' + _afFmtTime(d.eta_s) + (isVis ? '' : ' לכל החישוב') : '');  // התקדמות + הערכה (28/11: לכל החישוב, לא רק לשלב)
+                    var txt = (isVis ? '🎨 ' : '⏳ ') + (d.note || 'מחשב…') + prog + (d.eta_s ? ' · נותרו כ-' + _afFmtTime(d.eta_s) + (isVis ? '' : ' לכל החישוב') : '');  // התקדמות + הערכה (28/11: לכל החישוב, לא רק לשלב)
+                    if (!isVis) { rn.note = txt; rn.eta = d.eta_s; _afRunRow(rn); }  // 28/11: בשורת החישוב
+                    if (isCur) el.textContent = txt;  // 28/11: ובשורת המצב אם הוא הנבחר
                     return;  // ממתין
                 }
-                if (isVis) { clearInterval(_af.visTimer); _af.visTimer = null; } else { clearInterval(_af.timer); _af.timer = null; _af.jobId = null; _af.els.cancel.style.display = 'none'; _af.els.run.disabled = false; }  // עצירה
+                if (isVis) { clearInterval(rn.visTimer); rn.visTimer = null; } else { clearInterval(rn.timer); rn.timer = null; rn.eta = null; }  // עצירה (28/11: של החישוב הזה בלבד)
                 if (d.status === 'done') {  // הצליח
-                    if (isVis) { _af.vis = d.result; _af.visSig = _af.visSigPending; _afCheckStale(); _afRender(); _afSummary(); }  // צביעה
-                    else { _af.result = d.result; _af.resultJob = jobId; _af.visJob = _af.vis = null; _af.visSig = null; _afShowResult(); }  // תוצאה חדשה (מזהה ה-job נשמר — לצביעה ול-CSV)
-                } else el.textContent = d.status === 'error' ? '⚠️ ' + (d.error || 'שגיאה') : (isVis ? 'הצביעה בוטלה.' : 'בוטל.');  // שגיאה/ביטול
-                if (el.scrollIntoView) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});  // T23: גלילה לתוצאה
+                    if (isVis) {  // צביעה
+                        rn.vis = d.result; rn.visSig = rn.visSigPending;  // 28/11: נשמר בחישוב
+                        if (isCur) { _afCheckStale(); _afRender(); _afSummary(); }  // 28/11: הנבחר — ציור מחדש וסיכום
+                        else { var keep = _af.cur; _af.cur = rn; _afRender(); _af.cur = keep; if (keep && keep.result) _afRender(); }  // 28/11: חישוב אחר — צובעים את המסלולים שלו במפה, ומחזירים את הפאנל לנבחר
+                    } else {  // תוצאה חדשה
+                        rn.status = 'done'; rn.note = ''; rn.result = d.result; rn.resultJob = jobId; rn.visJob = rn.vis = null; rn.visSig = null;  // 28/11: נשמר בחישוב (מזהה ה-job — לצביעה ול-CSV)
+                        var prev = _af.cur; _af.cur = rn;  // 28/11: התוצאה החדשה נבחרת ומוצגת
+                        if (prev && prev !== rn) { prev.layers.sel.clearLayers(); if (prev.row) _afRunRow(prev); }  // 28/11: הקודם — בלי הדגשה
+                        _af.runs.forEach(function(x) { _afShowRunLayers(x, _af.mode); });  // 28/11: מפות חום של הנבחר
+                        _afRunRow(rn); if (_af.els.selInfo) _af.els.selInfo.innerHTML = '';  // 28/11: השורה, ניקוי פרטי בחירה
+                        _afShowResult();  // ציור, סיכום וצביעה ראשונה
+                        isCur = true;  // 28/11: לגלילה
+                    }
+                } else {  // שגיאה/ביטול
+                    var msg = d.status === 'error' ? '⚠️ ' + (d.error || 'שגיאה') : (isVis ? 'הצביעה בוטלה.' : 'בוטל.');  // 28/11: ההודעה
+                    if (!isVis) { rn.status = d.status === 'error' ? 'error' : 'cancelled'; rn.note = msg; _afRunRow(rn); }  // 28/11: בשורת החישוב
+                    if (isCur) el.textContent = msg;  // 28/11: בשורת המצב אם הוא הנבחר
+                }
+                if (isCur && el.scrollIntoView) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});  // T23: גלילה לתוצאה
             }).catch(function() {});  // כשל רשת — ה-tick הבא
         }
 
         // ── תוצאות ──
         function _afShowResult() {  // אחרי חישוב: מילוי מסננים, ציור, סיכום, וצביעה ראשונה אוטומטית
-            var r = _af.result;  // התוצאה
             _af.els.res.style.display = 'flex';  // אזור התוצאות
+            _afFillFilters();  // 28/11: מסנני האזורים (פונקציה נפרדת — גם בבחירת חישוב מהרשימה)
+            _afDrawHeat(); _afRender(); _afSummary();  // ציור וסיכום
+            if ((_rs.sites || []).length) _afRecolor();  // יש מכ"מים — צביעה ראשונה אוטומטית
+            else { _af.visSig = _afSites(); _afCheckStale(); }  // אין מכ"מים — הכול אדום (החלטה 14)
+        }
+        function _afFillFilters() {  // 28/11: מסנני אזור שיגור/מטרה לפי החישוב הנבחר
+            var r = _af.result;  // התוצאה
             [['fLaunch', r.areas.launch, 'כל אזורי השיגור'], ['fTarget', r.areas.target, 'כל אזורי המטרה']].forEach(function(x) {  // מסנני אזורים
                 var sel = _af.els[x[0]]; sel.innerHTML = '';  // ניקוי
                 var o = _afMk(sel, 'option', x[2]); o.value = '-1';  // הכול
                 x[1].forEach(function(nm, i) { var op = _afMk(sel, 'option', nm); op.value = String(i); });  // כל אזור
             });
-            _afDrawHeat(); _afRender(); _afSummary();  // ציור וסיכום
-            if ((_rs.sites || []).length) _afRecolor();  // יש מכ"מים — צביעה ראשונה אוטומטית
-            else { _af.visSig = _afSites(); _afCheckStale(); }  // אין מכ"מים — הכול אדום (החלטה 14)
         }
         function _afSummary() {  // טקסט הסיכום
             var r = _af.result; if (!r) return;  // אין
@@ -6101,12 +6362,38 @@
             if (v.checked) lines.push('דיוק (מדגם ' + v.checked + ' מסלולים, מסלול אמיתי מכל נקודת שיגור): החטאה מרבית ' + v.miss_max_m + ' מ\', RMS ' + v.miss_rms_m + ' מ\'; שגיאת הגבהה עד ' + v.qe_err_max_mils + ' מיל.');  // אימות (החלטה 1)
             if (s.met) lines.push((s.met_stale ? '⚠️ ' : '') + 'מטאו: ' + s.met);  // FR-D-299: מקור התחזית, ואזהרה אם היא שמורה (השליפה נכשלה)
             if (r.rows_sampled) lines.push('🗺️ במפה מדגם אחיד של ' + r.rows.length.toLocaleString() + ' מסלולים מתוך ' + r.rows_total.toLocaleString() + '. הסינון, הציור והצביעה במפה הם על המדגם; הסיכום, מפות החום וה-CSV כוללים את כל המסלולים.');  // 28/11: תוצאה גדולה
-            if (_af.vis) { var vs = _af.vis.summary; lines.push('🎨 ' + vs.radars + ' מכ"מים: ' + vs.trajectories_seen_any.toLocaleString() + ' מסלולים נצפים בחלקם, ' + vs.trajectories_seen_full.toLocaleString() + ' במלואם, ' + vs.trajectories_unseen.toLocaleString() + ' לא נצפים כלל.'); }  // נראות
+            if (_afFull()) { var fs = _af.vis.summary, pb = fs.points_by_state || {}, ptot = Object.keys(pb).reduce(function(a, k) { return a + pb[k]; }, 0) || 1;  // FR-D-302: סיכום הבדיקה המלאה
+                lines.push('🎯 בדיקת מעקב מלאה מול ' + fs.radars + ' מכ"מים (' + (_af.vis.track_mode === 'track' ? 'מצב מעקב' : 'מצב גילוי') + '): ' + fs.trajectories_tracked.toLocaleString() + (_af.vis.track_mode === 'track' ? ' במעקב, ' : ' זוהו, ') + (fs.trajectories_detected - (_af.vis.track_mode === 'track' ? fs.trajectories_tracked : fs.trajectories_detected)).toLocaleString() + ' זוהו בלי מעקב, ' + fs.trajectories_unseen.toLocaleString() + ' לא זוהו כלל.');  // FR-D-302: מסלולים
+                lines.push('נקודות: עיוור לדופלר ' + Math.round(100 * (pb.doppler_blind || 0) / ptot) + '% · חסום ' + Math.round(100 * (pb.blocked || 0) / ptot) + '% · מחוץ לטווח ' + Math.round(100 * (pb.out_of_range || 0) / ptot) + '%.' + (_af.vis.radars || []).filter(function(r) { return r.error; }).map(function(r) { return ' ⚠️ ' + r.name + ': ' + r.error; }).join(''));  // FR-D-302: למה לא נצפה, ושגיאות מכ"ם
+            } else if (_af.vis) { var vs = _af.vis.summary; lines.push('🎨 ' + vs.radars + ' מכ"מים: ' + vs.trajectories_seen_any.toLocaleString() + ' מסלולים נצפים בחלקם, ' + vs.trajectories_seen_full.toLocaleString() + ' במלואם, ' + vs.trajectories_unseen.toLocaleString() + ' לא נצפים כלל.'); }  // נראות (קו ראייה)
+            _afLegend();  // FR-D-302: המקרא לפי סוג הצביעה
             lines.push('זמן חישוב: ' + _afFmtTime(s.elapsed_s) + '.');  // זמן
             _af.els.info.textContent = lines.join(String.fromCharCode(10));  // שורות
         }
+        function _afTrackLine(i) {  // FR-D-302: שורת המעקב בפרטי מסלול שנבחר
+            if (!_afFull()) return '';  // רק בבדיקה מלאה
+            var pr = _af.vis.rows[i];  // מדדי המסלול
+            if (_af.vis.track_mode !== 'track') return String.fromCharCode(10) + (pr.dt ? 'זוהה' + (pr.ft != null ? " לראשונה בשנ' " + pr.ft : '') : 'לא זוהה כלל');  // מצב גילוי
+            return String.fromCharCode(10) + (pr.tk ? "🎯 מעקב נפתח בשנ' " + pr.ft + (pr.ws != null ? " — זמן התרעה " + pr.ws + " שנ'" : '') : (pr.dt ? 'זוהה, אבל מעקב לא נפתח' : 'לא זוהה כלל'));  // מצב מעקב
+        }
+        function _afFull() { return !!(_af.vis && _af.vis.mode === 'full'); }  // FR-D-302: האם הצביעה הנוכחית היא בדיקת מעקב מלאה
         function _afMask(i) {  // מסיכת הנראות של מסלול (או null אם לא חושבה)
+            if (_afFull()) { var st = _af.vis.states[i], by = _af.vis.rows[i].by || 1; return st ? st.map(function(c) { return c >= 3 ? by : 0; }) : null; }  // FR-D-302: "נצפה" = מזוהה (קוד 3+), עם ביטי המכ"מים שזיהו — כך הסינון, הטבלה ופרטי המסלול עובדים כמו קודם
             return _af.vis && _af.vis.masks ? _af.vis.masks[i] : null;  // המסיכה
+        }
+        function _afCodeKey(c) {  // FR-D-302: קוד מצב → מפתח הצבע/הטקסט של בדיקת המעקב
+            if (c === 3) return _af.vis && _af.vis.track_mode === 'track' ? 'detected_untracked' : 'detected';  // מזוהה: במצב מעקב — "גילוי בלי מעקב"
+            return ['out_of_range', 'blocked', 'doppler_blind', 'detected', 'coasting', 'tracked'][c] || 'out_of_range';  // שאר המצבים
+        }
+        function _afPointColor(i, m, k) {  // FR-D-302: צבע נקודה k במסלול i — לפי בדיקת המעקב המלאה, או ירוק/אדום של קו ראייה
+            if (_afFull()) { var st = _af.vis.states[i]; return _RADAR_TRACK_COLORS[_afCodeKey(st ? st[k] : 0)] || '#6c7086'; }  // אותם צבעים כמו בבדיקת המעקב
+            return (m && m[k]) ? AF_GREEN : AF_RED;  // קו ראייה
+        }
+        function _afLegend() {  // FR-D-302: מקרא לפי סוג הצביעה
+            if (!_af.els.legend) return;  // עוד לא נבנה
+            _af.els.legend.textContent = _afFull()
+                ? '🟢 במעקב · 🟩 דעיכה · 🔵 גילוי בלי מעקב · 🟧 עיוור לדופלר (מהירות רדיאלית מתחת לסף — למשל מסלול משיק למכ"ם) · 🟥 חסום (שטח / תקרת מכ"ם / שדה ראייה) · ⬜ מחוץ לטווח. בדיקה מלאה: אותו מנוע כמו "בדוק מעקב מכ"ם", הטוב מכל המכ"מים בכל נקודה.'
+                : '🟩 ירוק = לפחות מכ"ם מוצב אחד רואה את הקטע · 🟥 אדום = אף מכ"ם לא רואה. "רואה" = בטווח, בגזרה ולא מוסתר ע"י השטח (קו ראייה — קירוב, בלי דופלר ומשוואת מכ"ם).';  // המקרא
         }
         function _afFiltered() {  // אינדקסים של מסלולים אחרי הסינון
             var r = _af.result, out = [];  // התוצאה
@@ -6122,16 +6409,17 @@
         }
         function _afRender() {  // ציור המסלולים (ירוק/אדום לפי קטע) + טבלה
             var r = _af.result; if (!r) return;  // אין
+            var rnDraw = _af.cur;  // 28/11: החישוב שמצויר — לחיצה על מסלול שלו בוחרת אותו
             var ly = _afLayers(); ly.paths.clearLayers(); ly.sel.clearLayers();  // ניקוי
             var idx = _afFiltered(), shown = idx;  // אחרי סינון
             if (idx.length > AF_MAX_DRAW) { var step = idx.length / AF_MAX_DRAW; shown = []; for (var k = 0; k < AF_MAX_DRAW; k++) shown.push(idx[Math.floor(k * step)]); }  // דילול שווה (החלטה 15)
             _af.els.drawNote.textContent = idx.length > AF_MAX_DRAW ? 'מוצגים ' + AF_MAX_DRAW.toLocaleString() + ' מתוך ' + idx.length.toLocaleString() + ' מסלולים (דילול תצוגה — כולם נספרים). צמצם בסינון כדי לראות הכול.' : idx.length.toLocaleString() + ' מסלולים מוצגים.';  // הודעה
             if (_af.els.showPaths.checked) shown.forEach(function(i) {  // ציור
                 var row = r.rows[i], m = _afMask(i), p = row.path;  // המסלול
-                var seg = [p[0]], cur = m ? !!m[0] : false;  // קטע נוכחי וצבעו
-                function flush() { if (seg.length > 1) L.polyline(seg.map(function(q) { return [q[0], q[1]]; }), {renderer: _afRenderer, color: cur ? AF_GREEN : AF_RED, weight: 2, opacity: 0.75}).on('click', function() { _afSelect(i); }).addTo(ly.paths); }  // קטע בצבע אחד
+                var seg = [p[0]], cur = _afPointColor(i, m, 0);  // קטע נוכחי וצבעו (FR-D-302: צבע לפי סוג הבדיקה)
+                function flush() { if (seg.length > 1) L.polyline(seg.map(function(q) { return [q[0], q[1]]; }), {renderer: _afRenderer, color: cur, weight: 2, opacity: 0.75}).on('click', function() { if (_af.cur !== rnDraw) _afSelectRun(rnDraw); _afSelect(i); }).addTo(ly.paths); }  // קטע בצבע אחד
                 for (var k = 1; k < p.length; k++) {  // כל נקודה
-                    var vis = m ? !!m[k] : false;  // נראות הנקודה
+                    var vis = _afPointColor(i, m, k);  // צבע הנקודה (FR-D-302: מצב בדיקת המעקב או נראות קו ראייה)
                     if (vis !== cur) { seg.push(p[k]); flush(); seg = [p[k]]; cur = vis; }  // מעבר צבע — סוגרים קטע
                     else seg.push(p[k]);  // ממשיכים
                 }
@@ -6146,7 +6434,7 @@
             ['שיגור', 'מטרה', 'ענף', 'הגבהה [מיל]', 'אזימוט [מיל]', 'מעוף [ש\']', 'נצפה'].forEach(function(h) { _afMk(hr, 'th', h, 'position:sticky;top:0;background:#f5f5f5;padding:1px 3px;border-bottom:1px solid #ddd;'); });  // עמודות
             idx.slice(0, 200).forEach(function(i) {  // שורות
                 var row = r.rows[i], m = _afMask(i);  // המסלול
-                var seen = m ? Math.round(100 * m.filter(function(x) { return x; }).length / m.length) + '%' : '—';  // אחוז נצפה
+                var seen = m ? (_afFull() && _af.vis.rows[i].tk ? '🎯 ' : '') + Math.round(100 * m.filter(function(x) { return x; }).length / m.length) + '%' : '—';  // אחוז נצפה (FR-D-302: 🎯 = נפתח מעקב)
                 var tr = _afMk(tbl, 'tr', '', 'cursor:pointer;');  // שורה
                 [r.areas.launch[row.la] + ' #' + (row.lp + 1), r.areas.target[row.ta] + ' #' + (row.tp + 1), row.group === 'low' ? 'נמוך' : 'גבוה', row.qe.mils, row.fire_azimuth.mils, row.tof_s, seen].forEach(function(v) { _afMk(tr, 'td', String(v), 'padding:1px 3px;border-bottom:1px solid #f0f0f0;white-space:nowrap;'); });  // תאים
                 L.DomEvent.on(tr, 'click', function() { _afSelect(i); });  // בחירה
@@ -6161,7 +6449,7 @@
             _af.els.selInfo.innerHTML = '';  // ניקוי
             _afMk(_af.els.selInfo, 'div', '🔵 ' + r.areas.launch[row.la] + ' #' + (row.lp + 1) + ' → ' + r.areas.target[row.ta] + ' #' + (row.tp + 1) + ' · ענף ' + (row.group === 'low' ? 'נמוך' : 'גבוה') + String.fromCharCode(10) +
                 'טווח ' + Math.round(row.range_m).toLocaleString() + ' מ\' · הגבהה ' + row.qe.mils + ' מיל · אזימוט ירי ' + row.fire_azimuth.mils + ' מיל · מעוף ' + row.tof_s + ' ש\' · קודקוד ' + Math.round(row.apex_msl_m) + ' מ\'' + String.fromCharCode(10) +
-                (m ? 'נצפה ע"י: ' + (who.length ? who.join(', ') : 'אף מכ"ם') : 'הצביעה עוד לא חושבה'));  // הפרטים
+                (m ? 'נצפה ע"י: ' + (who.length ? who.join(', ') : 'אף מכ"ם') : 'הצביעה עוד לא חושבה') + _afTrackLine(i));  // הפרטים (FR-D-302: + שורת מעקב)
             _afBtn(_af.els.selInfo, '🔍 פתח במסלול בודד (חישוב מדויק + מעקב מכ"ם)', 'מציב את התותח והמטרה של המסלול הזה בכלי הבודד, לחישוב מדויק ובדיקת מעקב מכ"ם מלאה', function() {  // מעבר לכלי הבודד
                 _afSetMode(false);  // מצב בודד
                 ballisticsEditing = 'gun'; _placeBallisticsPoint(L.latLng(row.launch[0], row.launch[1]));  // תותח (הגובה נשלף מחדש — T21)
@@ -6182,21 +6470,24 @@
         }
         function _afApplyLayerToggles() {  // הצגת/הסתרת השכבות לפי המתגים
             if (!_af.els.showPaths || !_af.mode) return;  // לא במצב
-            var ly = _afLayers();  // השכבות
-            if (_af.els.showHeatL.checked) ly.heatL.addTo(map); else map.removeLayer(ly.heatL);  // חום שיגור
-            if (_af.els.showHeatT.checked) ly.heatT.addTo(map); else map.removeLayer(ly.heatT);  // חום מטרה
+            _af.runs.forEach(function(rn) { _afShowRunLayers(rn, true); });  // 28/11: מפות חום — של החישוב הנבחר בלבד
             _afRender();  // מסלולים
         }
         function _afRecolor() {  // "עדכן צביעה" — נראות מול כל המכ"מים המוצבים
-            if (!_af.resultJob) return;  // אין תוצאה בשרת
-            _af.visSigPending = _afSites();  // המכ"מים ברגע הבקשה
+            var rn = _af.cur; if (!rn || !rn.resultJob) return;  // אין תוצאה בשרת (28/11: של החישוב הנבחר)
+            rn.visSigPending = _afSites();  // המכ"מים ברגע הבקשה
             _af.els.stale.textContent = '';  // מנקים הודעה
-            fetch('http://localhost:5002/ballistics/area/visibility', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({job_id: _af.resultJob})})
+            var vreq = {job_id: rn.resultJob, mode: _af.els.visMode ? _af.els.visMode.value : 'los'};  // FR-D-302: סוג הבדיקה
+            if (vreq.mode === 'full') vreq.radars = (_rs.sites || []).map(function(s) {  // FR-D-302: לכל מכ"ם מוצב — סוג + הצבה + טאב "מעקב מכ"ם", כמו בבדיקת מסלול בודד
+                var tp = (_rsTypeOf(s.params.type_key) || {}).params || {};  // פרמטרי הסוג
+                return {name: s.name, body: Object.assign({}, tp, s.params, {rcs_m2: _radarCommonBody().rcs_m2}, _radarTrackScanBody(), _rtEnvBody())};  // RCS כמו בבדיקת המעקב; סריקה, מעקב, RCS לפי זווית וגשם מהטאב
+            });
+            fetch('http://localhost:5002/ballistics/area/visibility', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(vreq)})
             .then(function(rsp) { return rsp.json(); }).then(function(d) {
                 if (d.error || !d.job_id) { _af.els.stale.textContent = '⚠️ ' + (d.error || 'שגיאה'); return; }  // שגיאה
-                _af.visJob = d.job_id;  // ה-job
-                if (_af.visTimer) clearInterval(_af.visTimer);  // קודם
-                _af.visTimer = setInterval(function() { _afPoll(d.job_id, true); }, 1000);  // polling
+                rn.visJob = d.job_id;  // ה-job (28/11: של החישוב הזה, גם אם בינתיים נבחר אחר)
+                if (rn.visTimer) clearInterval(rn.visTimer);  // קודם
+                rn.visTimer = setInterval(function() { _afPoll(rn, true); }, 1000);  // polling
             }).catch(function(e) { _af.els.stale.textContent = '⚠️ ' + e.message; });  // כשל
         }
         function _afCheckStale() {  // האם המכ"מים השתנו מאז הצביעה (החלטה 16: הודעה + כפתור, בלי עדכון אוטומטי)
