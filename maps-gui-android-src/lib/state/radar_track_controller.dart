@@ -827,6 +827,17 @@ class RadarTrackController extends ChangeNotifier {
     await _saveSites(); notifyListeners(); // שמירה
   }
 
+  /// FR-D-308: מחיקת מכ"ם מוצב לפי שם (לא רק הפעיל). נמחק הפעיל — חזרה לידני, כמו בדסקטופ.
+  Future<void> deleteSite(String name) async {
+    sites = sites.where((s) => s['name'] != name).toList(); // הסרה מהרשימה
+    if (activeSite == name) activeSite = ''; // היה הפעיל — ידני
+    await _saveSites(); notifyListeners(); // שמירה + ציור מחדש
+  }
+
+  /// FR-D-308: הצגת גזרות הכיסוי של המכ"מים המוצבים על המפה (ברירת מחדל: מוצג, כמו בדסקטופ).
+  bool showSiteSectors = true;
+  void setShowSiteSectors(bool v) { showSiteSectors = v; notifyListeners(); } // הצגה/הסתרה + ציור מחדש
+
   /// לחיצה על המפה במצב "📍 מקם".
   void placeSiteAt(LatLng ll) {
     sitePick = false; final s = site; if (s == null || _map == null) { notifyListeners(); return; } // אין פעיל

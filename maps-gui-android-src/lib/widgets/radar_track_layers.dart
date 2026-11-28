@@ -110,6 +110,63 @@ List<Widget> buildRadarTrackLayers(RadarTrackController c, LayerHitNotifier<int>
   return layers; // הכל
 }
 
+// ═══════════════════════ FR-D-308: המכ"מים המוצבים על המפה ═══════════════════════
+
+/// רוחב הגזרה במעלות (0 = מעגל מלא) — זהה ל-_rsSectorSpan בדסקטופ.
+double rsSectorSpan(double start, double end) => ((end - start) % 360 + 360) % 360;
+
+/// נקודת יעד מנקודה, כיוון ומרחק (כדור, רדיוס 6371 ק"מ).
+LatLng _dest(LatLng a, double brgDeg, double distM) {
+  const r = 6371000.0; final d = distM / r, b = brgDeg * pi / 180; // מרחק זוויתי וכיוון ברדיאנים
+  final la = a.latitude * pi / 180, lo = a.longitude * pi / 180; // נקודת המוצא ברדיאנים
+  final la2 = asin(sin(la) * cos(d) + cos(la) * sin(d) * cos(b)); // רוחב היעד
+  final lo2 = lo + atan2(sin(b) * sin(d) * cos(la), cos(d) - sin(la) * sin(la2)); // אורך היעד
+  return LatLng(la2 * 180 / pi, ((lo2 * 180 / pi) + 540) % 360 - 180); // במעלות, אורך מנורמל ל-±180
+}
+
+/// נקודות פוליגון הגזרה: פרוסה מהמכ"ם, או מעגל מלא כשהגזרה 360° / לא הוגדרה — כמו _rsSectorPoly בדסקטופ.
+List<LatLng>? rsSectorPoly(LatLng ll, double? start, double? end, double? rangeKm) {
+  if (rangeKm == null || !(rangeKm > 0)) return null; // בלי טווח — אין מה לצייר
+  final full = start == null || end == null || rsSectorSpan(start, end) == 0; // מעגל מלא?
+  final span = full ? 360.0 : rsSectorSpan(start, end), s0 = full ? 0.0 : start; // רוחב והתחלה
+  final n = max(8, (span / 5).ceil()); // נקודה כל 5°
+  final pts = <LatLng>[if (!full) ll]; // פרוסה מתחילה במכ"ם
+  for (int i = 0; i <= n; i++) { pts.add(_dest(ll, s0 + span * i / n, rangeKm * 1000)); } // הקשת
+  return pts; // הפוליגון
+}
+
+double? _nd(dynamic v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null); // מספר או null
+
+/// שכבות המכ"מים המוצבים: גזרה חלשה (לפי המתג) + סמן עם שם לכל מכ"ם; הפעיל בירוק ומודגש, השאר בסגול.
+/// כמה מכ"מים באותו מיקום — השמות נערמים זה מתחת לזה (העיגול מצויר רק לראשון). לחיצה — onTap(המכ"ם).
+List<Widget> buildRadarSitesLayers(RadarTrackController c, void Function(Map<String, dynamic>) onTap) {
+  const act = Color(0xFF16A34A), oth = Color(0xFF7C3AED); // ירוק לפעיל, סגול לשאר — כמו בדסקטופ
+  final polys = <Polygon>[], marks = <Marker>[]; // הגזרות והסמנים
+  final dup = <String, int>{}; // כמה מכ"מים כבר צוירו באותו מיקום
+  for (final s in c.sites) { // כל מכ"ם מוצב
+    final p = (s['params'] as Map?) ?? const {}; // הפרמטרים
+    final lat = _nd(p['lat']), lon = _nd(p['lon']); if (lat == null || lon == null) continue; // בלי מיקום — לא מצויר
+    final ll = LatLng(lat, lon), a = s['name'] == c.activeSite; // מיקום; האם פעיל
+    if (c.showSiteSectors) { // הגזרה
+      final poly = rsSectorPoly(ll, _nd(p['start_bearing_deg']), _nd(p['end_bearing_deg']), _nd(p['range_km'])); // הנקודות
+      if (poly != null) polys.add(Polygon(points: poly, color: (a ? act : oth).withAlpha(a ? 18 : 8), // מילוי חלש — לא מסתיר את המפה
+          borderColor: (a ? act : oth).withAlpha(140), borderStrokeWidth: a ? 1.5 : 1)); // מסגרת
+    }
+    final pk = '${lat.toStringAsFixed(4)},${lon.toStringAsFixed(4)}', k = dup[pk] ?? 0; dup[pk] = k + 1; // מספר המכ"ם במיקום הזה
+    marks.add(Marker(point: ll, width: 180, height: 18, alignment: Alignment(1 - 14 / 180, k * 17 / 9), // מרכז העיגול (7 פיקסלים מהקצה) על הנקודה, השם מימינו; נוסף באותו מיקום — 17 פיקסלים למטה
+      child: GestureDetector(onTap: () => onTap(s), child: Directionality(textDirection: TextDirection.ltr, child: Row(mainAxisSize: MainAxisSize.max, children: [ // לחיצה פותחת חלון פעולות
+        Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: k == 0 ? (a ? act : oth) : Colors.transparent, // העיגול — רק לראשון במיקום
+            border: k == 0 ? Border.all(color: Colors.white, width: 2) : null, boxShadow: k == 0 ? const [BoxShadow(color: Colors.black54, blurRadius: 2)] : null)),
+        const SizedBox(width: 2), // רווח
+        Flexible(child: Container(padding: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(color: Colors.white.withAlpha(217), borderRadius: BorderRadius.circular(3)), // רקע לבן חצי-שקוף
+            child: Text('${s['name']}', textDirection: TextDirection.rtl, overflow: TextOverflow.ellipsis, maxLines: 1, // השם עצמו מימין לשמאל
+                style: TextStyle(fontSize: 11, color: Colors.black87, fontWeight: a ? FontWeight.bold : FontWeight.normal)))), // הפעיל מודגש
+      ]))),
+    ));
+  }
+  return [if (polys.isNotEmpty) PolygonLayer(polygons: polys), if (marks.isNotEmpty) MarkerLayer(markers: marks)]; // גזרות מתחת לסמנים
+}
+
 // ═══════════════════════ גרפים ═══════════════════════
 
 TextPainter _tp(String s, double size, {Color color = const Color(0xFF333333)}) =>

@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:maps_gui_android/screens/user_guide_screen.dart';
 import 'package:maps_gui_android/state/area_fire_controller.dart';
 import 'package:maps_gui_android/state/map_state.dart';
+import 'package:maps_gui_android/widgets/radar_track_layers.dart'; // FR-D-308: גזרות המכ"מים המוצבים
 import 'package:maps_gui_android/models/route_point.dart'; // FR-D-304: מסלול מתוכנן בבדיקות
 import 'package:shared_preferences/shared_preferences.dart'; // FR-D-304: MapState טוען היסטוריה — אחסון מדומה
 
@@ -150,6 +151,22 @@ void main() {
       s.customRoutePoints = [const RoutePoint(lat: 31.0, lng: 35.0), const RoutePoint(lat: 31.5, lng: 35.2), const RoutePoint(lat: 31.0001, lng: 35.0001)]; // סגור
       expect(s.radarHeadingFromSource(), isNull); // אין כיוון כללי
       expect(s.radarError, contains('סגור')); // הסבר
+    });
+  });
+
+  group('גזרות המכ"מים המוצבים (FR-D-308)', () {
+    test('רוחב הגזרה: מעבר דרך 0°, ו-0 = מעגל מלא', () {
+      expect(rsSectorSpan(300, 60), 120); // 300°→60° דרך הצפון
+      expect(rsSectorSpan(0, 360), 0); // 360° = מעגל מלא
+    });
+    test('פוליגון: פרוסה מתחילה במכ"ם, מעגל מלא בלי מרכז, ובלי טווח — כלום', () {
+      const c = LatLng(31.732, 37.0514); // נקודת המכ"ם מהבחינה
+      final slice = rsSectorPoly(c, 300, 60, 100)!; // פרוסה של 120°
+      expect(slice.first, c); // מתחילה במכ"ם
+      expect(const Distance().as(LengthUnit.Kilometer, c, slice[1]), closeTo(100, 1)); // הקשת ברדיוס הטווח
+      final full = rsSectorPoly(c, 0, 360, 50)!; // מעגל מלא
+      expect(full.contains(c), isFalse); // בלי המרכז
+      expect(rsSectorPoly(c, 0, 90, 0), isNull); // בלי טווח
     });
   });
 }

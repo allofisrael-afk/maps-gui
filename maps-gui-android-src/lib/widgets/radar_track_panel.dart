@@ -420,8 +420,9 @@ class _ActiveProfileBarState extends State<ActiveProfileBar> {
 /// הבורר הגלובלי (FR-D-288) — תמיד גלוי בראש המפה: המכ"ם הפעיל, וניהול הרשימה (חדש / עריכה / מיקום / שכפול / מחיקה /
 /// ייצוא / ייבוא). אותה רשימה ואותו פורמט JSON כמו בדסקטופ.
 class GlobalRadarBar extends StatefulWidget {
-  const GlobalRadarBar({super.key, required this.cs});
+  const GlobalRadarBar({super.key, required this.cs, this.onZoom});
   final ColorScheme cs; // ערכת הצבעים
+  final void Function(double lat, double lon)? onZoom; // FR-D-308: מרכוז המפה על מכ"ם מרשימת הניהול (מסך המפה מספק)
 
   @override
   State<GlobalRadarBar> createState() => _GlobalRadarBarState();
@@ -476,15 +477,46 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
     if (mounted) setState(() => _msg = e ?? '✔ הסוג שוכפל — השדות פתוחים לעריכה');
   }
 
-  Future<void> _confirmDelete(RadarTrackController c) async {
-    // אישור מחיקת המכ"ם הפעיל
-    final s = c.site; if (s == null) return; // אין
+  Future<void> _confirmDelete(RadarTrackController c, [String? name]) async {
+    // אישור מחיקת מכ"ם: לפי שם (FR-D-308, מרשימת הניהול), או הפעיל כשלא נמסר שם
+    final n = name ?? (c.site?['name'] as String?); if (n == null) return; // אין
     final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
-      content: Text('למחוק את "${s['name']}"?'),
+      content: Text('למחוק את "$n"?'),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('ביטול')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('מחק'))],
     )));
-    if (ok == true) { await c.deleteActiveSite(); if (mounted) setState(() => _msg = 'נמחק'); }
+    if (ok == true) { await c.deleteSite(n); if (mounted) setState(() => _msg = 'נמחק'); } // FR-D-308: מחיקה לפי שם
+  }
+
+  /// FR-D-308: רשימת הניהול — כל המכ"מים המוצבים: לחיצה על השם מפעילה, 🔍 זום, 🗑 מחיקה; ומתג הצגת הגזרות.
+  Widget _manageList(RadarTrackController c) {
+    final cs = widget.cs; // צבעים
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text('📋 מכ"מים מוצבים (${c.sites.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))), // כותרת עם מספר
+        Semantics(label: 'הצג גזרות כיסוי על המפה', child: Checkbox(value: c.showSiteSectors, visualDensity: VisualDensity.compact, // מתג הגזרות
+            onChanged: (v) => c.setShowSiteSectors(v ?? true))),
+        const Text('גזרות', style: TextStyle(fontSize: 10)), // תווית המתג
+      ]),
+      if (c.sites.isEmpty) Text('אין מכ"מים מוצבים. "+" מוסיף.', style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)), // ריק
+      if (c.sites.isNotEmpty) ConstrainedBox(constraints: const BoxConstraints(maxHeight: 160), child: ListView(shrinkWrap: true, children: [ // גלילה כשהרשימה ארוכה
+        for (final s in c.sites) Builder(builder: (_) {
+          final p = (s['params'] as Map?) ?? const {}, n = '${s['name']}', act = n == c.activeSite; // פרמטרים, שם, פעיל?
+          final lat = (p['lat'] as num?)?.toDouble(), lon = (p['lon'] as num?)?.toDouble(); // מיקום
+          return Container(color: act ? const Color(0xFFE8F5E9) : null, child: Row(children: [ // שורה; הפעיל ברקע ירוק בהיר
+            Expanded(child: Semantics(button: true, label: act ? 'המכ"ם הפעיל: $n' : 'הפעלת $n', child: InkWell( // שם — לחיצה מפעילה
+              onTap: act ? null : () => c.activateSite(n),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text('${act ? '✔ ' : ''}$n', maxLines: 1, overflow: TextOverflow.ellipsis, // שטח לחיצה ≥44
+                  style: TextStyle(fontSize: 11, fontWeight: act ? FontWeight.bold : FontWeight.normal, color: Colors.black87))),
+            ))),
+            if (lat != null && lon != null && widget.onZoom != null) IconButton(tooltip: 'זום ל-$n', icon: const Icon(Icons.zoom_in, size: 18), // זום
+                padding: const EdgeInsets.all(12), constraints: const BoxConstraints(), onPressed: () => widget.onZoom!(lat, lon)),
+            IconButton(tooltip: 'מחיקת $n', icon: const Icon(Icons.delete_outline, size: 18), // מחיקה, באישור
+                padding: const EdgeInsets.all(12), constraints: const BoxConstraints(), onPressed: () => _confirmDelete(c, n)),
+          ]));
+        }),
+      ])),
+    ]);
   }
 
   @override
@@ -522,6 +554,7 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
               btn(Icons.file_download, 'ייצוא JSON (גם לדסקטופ)', () async { final m = await c.exportSites(); if (mounted) setState(() => _msg = m); }), // ייצוא
               btn(Icons.file_upload, 'ייבוא JSON', () async { final m = await c.importSites(); if (mounted) setState(() => _msg = m); }), // ייבוא
             ]),
+            if (_open) _manageList(c), // FR-D-308: רשימת הניהול
             if (_open && _msg.isNotEmpty) Text(_msg, style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant), textAlign: TextAlign.center), // הודעה
           ]),
         ),

@@ -114,6 +114,41 @@ class _MapScreenState extends State<MapScreen> {
     )));
   }
 
+  /// FR-D-308: חלון מכ"ם מוצב — פרטים + הפעל / זום / מחק, כמו החלון בדסקטופ.
+  void _showSiteSheet(Map<String, dynamic> s) {
+    final c = context.read<RadarTrackController>(); // הבקר
+    final p = (s['params'] as Map?) ?? const {}, name = '${s['name']}'; // הפרמטרים והשם
+    final lat = (p['lat'] as num?)?.toDouble(), lon = (p['lon'] as num?)?.toDouble(); // מיקום
+    final st = (p['start_bearing_deg'] as num?)?.toDouble(), en = (p['end_bearing_deg'] as num?)?.toDouble(); // הגזרה
+    final sec = st != null && en != null && rsSectorSpan(st, en) != 0 ? '${st.round()}°–${en.round()}°' : '360°'; // טקסט הגזרה
+    showModalBottomSheet(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl, child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)), // שם
+        Text('סוג: ${c.siteTypeName(s)}'), // סוג
+        if (lat != null && lon != null) Text('מיקום: ${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)}'), // מיקום
+        Text('טווח ${p['range_km'] ?? '?'} ק"מ · גזרה $sec · אנטנה ${p['h_antenna'] ?? '?'} מטר'), // טווח, גזרה וגובה אנטנה
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 4, children: [ // כפתורים
+          if (name != c.activeSite) FilledButton.tonal(onPressed: () { Navigator.pop(ctx); c.activateSite(name); }, child: const Text('▶ הפעל')), // הפיכה למכ"ם הפעיל
+          if (lat != null && lon != null) OutlinedButton(onPressed: () { Navigator.pop(ctx); // מרכוז המפה על המכ"ם
+            _mapController.move(LatLng(lat, lon), max(_mapController.camera.zoom, 10)); }, child: const Text('🔍 זום')),
+          OutlinedButton(onPressed: () { Navigator.pop(ctx); _confirmDeleteSite(name); }, child: const Text('🗑 מחק')), // מחיקה, באישור
+        ]),
+      ]),
+    )));
+  }
+
+  /// FR-D-308: מחיקת מכ"ם מוצב לפי שם, באישור (משותף לחלון במפה ולרשימת הניהול).
+  Future<void> _confirmDeleteSite(String name) async {
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+      content: Text('למחוק את "$name"?'), // השאלה
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('ביטול')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('מחק'))],
+    )));
+    if (ok == true && mounted) await context.read<RadarTrackController>().deleteSite(name); // מחיקה
+  }
+
   void _onRtPlaceHit() {
     final hit = _rtPlaceHit.value; // הלחיצה
     if (hit == null || hit.hitValues.isEmpty || !mounted) return; // לא שלנו
@@ -597,6 +632,8 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                   ),
                 )).toList()),
+              // ── FR-D-308: המכ"מים המוצבים — גזרות כיסוי וסמנים עם שם; לחיצה פותחת חלון פעולות ──
+              ...buildRadarSitesLayers(context.watch<RadarTrackController>(), _showSiteSheet),
               // ── שכבות קו ראייה: קטעי פוליגון ירוק/אדום וסמני תצפית/יעד ──
               ..._buildLosLayers(state), // כל הסשנים הפעילים
               // ── שכבות רדיוס-ראייה רדיאלי — תצוגה מקדימה או תוצאה מחושבת ──
@@ -1046,7 +1083,7 @@ class _MapScreenState extends State<MapScreen> {
           Positioned(
             top: MediaQuery.of(context).padding.top + 56,
             left: 64, right: 104, // בין תג הגרסה (שמאל) לבין Undo/Redo (ימין)
-            child: Align(alignment: Alignment.topCenter, child: GlobalRadarBar(cs: cs)),
+            child: Align(alignment: Alignment.topCenter, child: GlobalRadarBar(cs: cs, onZoom: (la, lo) => _mapController.move(LatLng(la, lo), max(_mapController.camera.zoom, 10)))), // FR-D-308: זום מרשימת הניהול
           ),
 
           // ── FR-D-288: פס המכ"ם בכלי קו הראייה (אין לכלי פאנל פרמטרים) — מיקום הצופה + "צופה נפרד" ──
