@@ -165,8 +165,8 @@ def elevation(lat, lon, allow_download=True):  # גובה בנקודה (בילי
     v10, v11 = _sample(mm, n, r0 + 1, c0), _sample(mm, n, r0 + 1, c0 + 1)  # שתי התחתונות
     if None in (v00, v01, v10, v11):  # חור באחת הפינות — לא מנחשים
         return None  # Open-Meteo ישלים
-    if min(v00, v01, v10, v11) < 0 and not _real_depression(lat, lon, min(v00, v01, v10, v11)):  # ערך שלילי מחוץ לבקעה = עומק ים (skadi ממלא ים בבטימטריה), לא פני שטח
-        return None  # Open-Meteo ישלים (פני הים = 0); אחרת הים "נעלם" ולא חוסם קווי ראייה
+    if min(v00, v01, v10, v11) < 0 and not _real_depression(lat, lon, min(v00, v01, v10, v11)):  # ערך שלילי מחוץ לבקעה = עומק ים (skadi ממלא ים בבטימטריה)
+        v00, v01, v10, v11 = (max(0.0, v) for v in (v00, v01, v10, v11))  # 28/11: פני הים = 0 מקומית (מה ש-Open-Meteo מחזיר בים) — בלי פנייה לרשת; קודם None נשלח ל-Open-Meteo ושלושה חישובים במקביל חרגו ממגבלת הדקה (נמצא בבחינה חיה)
     top = v00 + fx * (v01 - v00)  # אינטרפולציה בשורה העליונה
     bot = v10 + fx * (v11 - v10)  # בשורה התחתונה
     return round(top + fy * (bot - top), 1)  # בין השורות, בעשירית מטר

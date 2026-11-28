@@ -3231,7 +3231,7 @@ def create_map(target='desktop', api_base='', output_path=None):
                 L.DomEvent.on(runBtn, 'click', function(e) {{ L.DomEvent.stopPropagation(e); _runRadialLos(); }});
 
                 _radialRunsEl = L.DomUtil.create('div', '', panelBody);  // 28/11: רשימת החישובים — כמה במקביל, לכל אחד ביטול/הסרה משלו
-                _radialRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;';  // 28/11: עיצוב
+                _radialRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;flex-shrink:0;';  // 28/11: עיצוב (flex-shrink:0 — לא מתכווצת לאפס בפאנל שנגלל)
 
                 var info = L.DomUtil.create('div', '', panelBody);
                 info.style.cssText = 'font-size:10px;color:#555;text-align:center;direction:rtl;min-height:12px;';
@@ -3869,7 +3869,7 @@ def create_map(target='desktop', api_base='', output_path=None):
         function _rtEnsureList(infoEl) {{  // 28/11: רשימת הבדיקות — נוצרת פעם אחת, ממש מעל שורת הסיכום של הטאב
             if (_rtRunsEl || !infoEl || !infoEl.parentNode) return;  // כבר קיימת / אין איפה
             _rtRunsEl = L.DomUtil.create('div', '');  // 28/11: המיכל
-            _rtRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;';  // 28/11: עיצוב
+            _rtRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;flex-shrink:0;';  // 28/11: עיצוב (flex-shrink:0 — לא מתכווצת לאפס בפאנל שנגלל)
             infoEl.parentNode.insertBefore(_rtRunsEl, infoEl);  // 28/11: מעל הסיכום
         }}
         function _rtCancelRun(rn) {{  // 28/11: ביטול בדיקה אחת — האחרות ממשיכות
@@ -4760,7 +4760,7 @@ def create_map(target='desktop', api_base='', output_path=None):
             _rs.els.covChk = L.DomUtil.create('input', '', covLbl); _rs.els.covChk.type = 'checkbox'; _rs.els.covChk.checked = true;  // 28/11: מוצג כברירת מחדל
             L.DomUtil.create('span', '', covLbl).textContent = 'גזרות כיסוי';  // 28/11: תווית
             L.DomEvent.on(_rs.els.covChk, 'change', _rsDrawSites);  // 28/11: הצגה/הסתרה
-            _rs.els.list = L.DomUtil.create('div', '', box); _rs.els.list.style.cssText = 'display:none;flex-direction:column;max-height:160px;overflow:auto;border:1px solid #eee;border-radius:3px;';  // 28/11: הרשימה
+            _rs.els.list = L.DomUtil.create('div', '', box); _rs.els.list.style.cssText = 'display:none;flex-direction:column;max-height:160px;overflow:auto;border:1px solid #eee;border-radius:3px;flex-shrink:0;';  // 28/11: הרשימה
             _rsRenderManageList();  // 28/11: מצב התחלתי
             var ed = L.DomUtil.create('div', '', box); ed.style.cssText = 'display:none;flex-direction:column;gap:3px;border-top:1px solid #ddd;padding-top:3px;';  // עורך
             var nameIn = L.DomUtil.create('input', '', ed); nameIn.type = 'text'; nameIn.placeholder = 'שם המכ"ם המוצב'; nameIn.setAttribute('aria-label', 'שם המכ"ם המוצב');  // שם
@@ -5422,7 +5422,7 @@ def create_map(target='desktop', api_base='', output_path=None):
                 L.DomEvent.on(runBtn, 'click', function(e) {{ L.DomEvent.stopPropagation(e); _runRadarDoppler(); }});
 
                 _radarRunsEl = L.DomUtil.create('div', '', panelBody);  // 28/11: רשימת החישובים — כמה במקביל, לכל אחד ביטול/הסרה משלו
-                _radarRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;';  // 28/11: עיצוב
+                _radarRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;flex-shrink:0;';  // 28/11: עיצוב (flex-shrink:0 — בפאנל ארוך שנגלל הרשימה התכווצה לגובה 0 ולא נראתה; נמצא בבחינה חיה)
 
                 _radarRouteSrcSel = _mkSelect('מסלול להערכה', [['טיסת FR24 שנטענה', 'fr24'], ['המסלול המתוכנן ("מסלול טיסה מותאם")', 'custom']], 0,
                     'FR-D-304 שלב 2: איזה מסלול לבדוק. "גבהי בחינה" ריק או 0 — בגובה המסלול עצמו; ערך אחד או כמה — בדיקה בכל גובה, עם הכיוון האמיתי של כל קטע');  // FR-D-304: מקור המסלול
@@ -6243,7 +6243,7 @@ def create_map(target='desktop', api_base='', output_path=None):
             _af.els.est = _afMk(box, 'div', 'סמן לפחות אזור שיגור אחד ואזור מטרה אחד.', 'font-size:9px;color:#555;');  // הערכה
             var runRow = _afMk(box, 'div', '', 'display:flex;gap:3px;');  // הרצה
             _af.els.run = _afBtn(runRow, '▶ חשב מסלולים', 'חישוב כל המסלולים האפשריים מכל נקודת שיגור לכל נקודת מטרה', _afRun, 'flex:1;background:#f9e2af;font-weight:bold;');  // הרצה
-            _af.els.runs = _afMk(box, 'div', '', 'display:flex;flex-direction:column;gap:2px;max-height:130px;overflow:auto;');  // 28/11: רשימת החישובים — כמה במקביל, לכל אחד ביטול/הסרה משלו
+            _af.els.runs = _afMk(box, 'div', '', 'display:flex;flex-direction:column;gap:2px;max-height:130px;overflow:auto;flex-shrink:0;');  // 28/11: רשימת החישובים — כמה במקביל, לכל אחד ביטול/הסרה משלו
             _af.els.info = _afMk(box, 'div', '', 'font-size:9.5px;color:#222;white-space:pre-line;line-height:1.35;');  // התקדמות וסיכום
             _af.els.info.setAttribute('role', 'status');  // קוראי מסך מכריזים
             var res = _afMk(box, 'div', '', 'display:none;flex-direction:column;gap:3px;border-top:1px solid #eee;padding-top:3px;');  // אזור התוצאות

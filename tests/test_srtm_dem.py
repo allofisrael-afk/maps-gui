@@ -47,7 +47,7 @@ check("מרכז משבצת: 850", abs(v - 850.0) < 0.6, str(v))  # אינטרפ�
 lat = 31.0 + (N - 1 - 100.5) / (N - 1)  # בין שורה 100 ל-101
 v = d.elevation(lat, 34.0)  # עמודה 0: 950 ו-950 (101//2 = 50) — בדיקת חצי תא
 check("אינטרפולציה בילינארית בין שורות", abs(v - 950.0) < 0.6, str(v))  # 1000-50
-check("ים (ערך שלילי מחוץ לבקעה) → None", d.elevation(32.5, 34.05) is None)  # בטימטריה לא נחשבת פני שטח
+check("ים (ערך שלילי מחוץ לבקעה) → 0 (פני הים), מקומית", d.elevation(32.5, 34.05) == 0.0)  # 28/11: בטימטריה = פני הים, בלי Open-Meteo
 check("חור (‎-32768) באחת הפינות → None", d.elevation(32.0 + (N - 1 - 600) / (N - 1), 34.0 + 600 / (N - 1)) is None)  # חור
 check("יבשה ליד החור → ערך", d.elevation(32.3, 34.8) == 50.0)  # יבשה
 check("בקעת ים המלח: ‎-415 נשמר", d.elevation(31.5, 35.45) == -415.0)  # שלילי אמיתי
@@ -58,7 +58,7 @@ check("NaN → None", d.elevation(float("nan"), 34.5) is None)  # לא סופי
 
 calls = []  # מה נשלח ל"Open-Meteo"
 res = d.merge([(31.5, 34.5), (32.5, 34.05), (30.5, 34.5)], lambda pts: (calls.append(list(pts)) or [11.0] * len(pts)))  # מקומי + השלמה
-check("merge: מקומי לנקודה המכוסה, השלמה רק לחסרות", abs(res[0] - 850.0) < 0.6 and res[1] == 11.0 and res[2] == 11.0 and calls == [[(32.5, 34.05), (30.5, 34.5)]], str(calls))  # רק 2 נשלחו
+check("merge: מקומי לנקודה המכוסה ולים (0), השלמה רק לחסרה", abs(res[0] - 850.0) < 0.6 and res[1] == 0.0 and res[2] == 11.0 and calls == [[(30.5, 34.5)]], str(calls))  # 28/11: רק המשבצת החסרה נשלחה
 calls.clear()  # ניקוי
 res = d.merge([(31.5, 34.5), (31.2, 34.2)], lambda pts: (calls.append(pts) or []))  # הכול מקומי
 check("merge: הכול מקומי → בלי בקשה ל-Open-Meteo", calls == [] and None not in res)  # בלי רשת
@@ -71,13 +71,13 @@ import weather_server as ws  # noqa: E402  # השרת — _fetch_elevations עם
 
 remote = []  # קריאות ל-Open-Meteo
 ws._fetch_elevations_remote = lambda locs: (remote.append(len(locs)) or [7.0] * len(locs), None)  # Open-Meteo מזויף
-got, err = ws._fetch_elevations([{"lat": 31.5, "lon": 34.5}, {"lat": 32.5, "lon": 34.05}])  # אחת מקומית, אחת ים
+got, err = ws._fetch_elevations([{"lat": 31.5, "lon": 34.5}, {"lat": 30.5, "lon": 34.5}])  # אחת מקומית, אחת במשבצת חסרה (28/11: ים כבר מקומי)
 check("weather_server: SRTM קודם, Open-Meteo רק לנקודה החסרה", err is None and abs(got[0] - 850.0) < 0.6 and got[1] == 7.0 and remote == [1], f"{got} {remote}")  # נקודה אחת נשלחה
 remote.clear()  # ניקוי
 ws._fetch_elevations_remote = lambda locs: (None, {"error": "quota", "rate_limited": True})  # מכסה נגמרה
 got, err = ws._fetch_elevations([{"lat": 31.5, "lon": 34.5}, {"lat": 31.2, "lon": 34.3}])  # הכול מקומי
 check("weather_server: מכסה נגמרה אבל הכול מקומי → מצליח", err is None and None not in got)  # המכסה לא עוצרת
-got, err = ws._fetch_elevations([{"lat": 32.5, "lon": 34.05}])  # ים — צריך את Open-Meteo
+got, err = ws._fetch_elevations([{"lat": 30.5, "lon": 34.5}])  # משבצת חסרה — צריך את Open-Meteo (28/11: ים כבר מקומי)
 check("weather_server: נקודה שצריכה Open-Meteo + מכסה → אותה שגיאה כמו קודם", got is None and err.get("rate_limited") is True)  # התנהגות קודמת נשמרת
 c = ws.app.test_client()  # לקוח בדיקה
 r = c.post("/elevation", json={"locations": [{"latitude": 31.5, "longitude": 34.5}]})  # נקודה מקומית
