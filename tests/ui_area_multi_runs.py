@@ -240,7 +240,17 @@ def run_doppler_heights():  # FR-D-304: כמה גבהים בלחיצה אחת, �
     check("מסלול סגור: הודעה, בלי חישוב", js("__alerts.length === 1 && __alerts[0].indexOf('סגור') >= 0 && _radarRuns.length === 1") is True, str(js("__alerts.join(' | ')")))  # סגור
     js("_radarHdgSrcSel.value = 'field'; _radarTgtHInput.value = '32, abc'; __alerts = []; _runRadarDoppler(); 'ok'")  # קלט שגוי
     check("גובה לא תקין: הודעה, בלי חישוב", js("__alerts.length === 1 && __alerts[0].indexOf('abc') >= 0 && _radarRuns.length === 1") is True)  # קלט שגוי
-    js("_radarTgtHInput.value = ''; customRoutePoints = []; clearRadarDopplerResult(); toggleRadarDoppler(); 'ok'")  # ניקוי
+    js("""_radarRuns.slice().forEach(_removeRadarRun); window.__lastRouteBodies = []; var of2 = window.fetch;
+          window.fetch = function(u, o){ if (String(u).indexOf('/evaluate_route/start') >= 0) window.__lastRouteBodies.push(JSON.parse(o.body)); return of2(u, o); };
+          customRoutePoints = [{lat: 31.20, lng: 34.70}, {lat: 31.25, lng: 34.80}, {lat: 31.30, lng: 34.90}];
+          _radarRouteSrcSel.value = 'custom'; _radarTgtHInput.value = '32, 12'; _radarTgtUnitSel.value = 'kft'; _radarTgtRefSel.value = 'msl'; _runRouteEvaluation(); 'ok'""")  # FR-D-304 שלב 2: מסלול מתוכנן בשני גבהים
+    check("מסלול מתוכנן בגבהים: שתי הערכות במקביל, הגובה בשם", wait("_radarRuns.length === 2 && _radarRuns.every(function(r){ return r.kind === 'route_eval' && r.routeSrc === 'custom'; })") and js("_radarRuns[0].label.indexOf('מסלול מתוכנן · 32 א\"ר MSL') >= 0 && _radarRuns[1].label.indexOf('12 א\"ר MSL') >= 0") is True, str(js("_radarRuns.map(function(r){ return r.label; }).join(' | ')")))  # שתיים
+    check("מסלול מתוכנן: הבקשה עם alt_override_m, מסלול מצופף (נקודה כל ק\"מ) עם כיוון לכל קטע", js("var b = __lastRouteBodies[0]; b && b.alt_override_m === 9753.6 && b.alt_ref === 'msl' && b.trail.length > 20 && b.trail.every(function(q){ return q.hd >= 0 && q.spd > 0; })") is True, str(js("JSON.stringify((__lastRouteBodies[0] || {}).trail ? {n: __lastRouteBodies[0].trail.length, ovr: __lastRouteBodies[0].alt_override_m} : {})")))  # הבקשה
+    js("_radarTgtHInput.value = ''; _runRouteEvaluation(); 'ok'")  # בלי גבהים — גובה המסלול
+    check("גבהי בחינה ריק → הערכה בגובה המסלול עצמו (בלי alt_override_m)", wait("_radarRuns.length === 3") and js("__lastRouteBodies[2].alt_override_m === undefined && _radarRuns[2].label.indexOf('גובה המסלול') >= 0") is True)  # גובה המסלול
+    js("_clearRouteEvaluation(); 'ok'")  # ניקוי מסלול FR24
+    check("ניקוי מסלול FR24 לא מוחק הערכות של המסלול המתוכנן", js("_radarRuns.length === 3") is True)  # נשארות
+    js("_radarTgtHInput.value = ''; _radarRouteSrcSel.value = 'fr24'; customRoutePoints = []; clearRadarDopplerResult(); toggleRadarDoppler(); 'ok'")  # ניקוי
     js("toggleRadialLos(); map.fire('click', {latlng: L.latLng(31.25, 34.79), originalEvent: {}}); _radialTgtInput.value = 12; _radialTgtUnitSel.value = 'kft'; _radialTgtRefSel.value = 'msl'; _runRadialLos(); 'ok'")  # רדיאלי
     check("רדיוס ראייה: גובה הבחינה בשם החישוב (ממצא 3)", wait("_radialRuns.length === 1 && _radialRuns[0].label.indexOf('12 א\"ר MSL') >= 0"), str(js("(_radialRuns[0] || {}).label")))  # שם רדיאלי
     js("toggleRadialLos(); 'ok'")  # ניקוי

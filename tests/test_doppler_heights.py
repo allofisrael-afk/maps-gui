@@ -62,5 +62,29 @@ check("MSL: יעד מעל השטח → יש גילוי", all(x["radar_dist_km"] 
 ground["h"] = 100.0  # חזרה
 r4 = run(tgt_h=999999, tgt_ref="weird")  # ערכים קיצוניים
 check("צמידה: גובה עד 30,000 מ', ייחוס לא מוכר = AGL", r4["tgt_h"] == 30000.0 and r4["tgt_ref"] == "agl", f"{r4['tgt_h']} {r4['tgt_ref']}")  # צמידה
+# ── שלב 2: בדיקת מסלול בגובה שנבחר (/radar_doppler/evaluate_route/start, alt_override_m/alt_ref) ──
+def route(**extra):  # הערכת מסלול והמתנה
+    trail = [{"lat": 31.25 + 0.002 * k, "lng": 34.79 + 0.05 + 0.002 * k, "alt": 1000, "spd": 250, "hd": 45} for k in range(20)]  # מסלול קצר צפון-מזרחה, 1,000 רגל
+    body = dict({k: v for k, v in BASE.items() if k not in ("start_bearing_deg", "end_bearing_deg", "angle_step_deg")}, trail=trail, **extra)  # הגוף
+    jid = c.post("/radar_doppler/evaluate_route/start", json=body).get_json()["job_id"]  # התחלה
+    for _ in range(400):  # המתנה
+        st = c.get(f"/radar_doppler/status?job_id={jid}").get_json()  # מצב
+        if st["status"] != "running":  # הסתיים
+            return st["result"]  # התוצאה
+        time.sleep(0.25)  # המתנה
+    return None  # timeout
+
+
+ground["h"] = 100.0  # שטח 100 מ'
+q0 = route()  # בלי דריסה — גובה המסלול עצמו (1,000 רגל)
+check("מסלול בלי דריסה: גובה המסלול עצמו, alt_override_m=None", q0["alt_override_m"] is None and q0["counts"]["detected"] > 0, str(q0["counts"]))  # כמו קודם
+ground["h"] = 3000.0  # שטח גבוה
+q1 = route(alt_override_m=2000, alt_ref="msl")  # 2,000 מ' MSL — מתחת לקרקע
+check("מסלול בדריסה MSL מתחת לקרקע → חסום שטח", q1["counts"]["detected"] == 0 and q1["counts"]["blocked"] > 0 and q1["alt_override_m"] == 2000.0, str(q1["counts"]))  # חסום
+q2 = route(alt_override_m=1000, alt_ref="agl")  # 1,000 מ' מעל הקרקע בכל נקודה
+check("מסלול בדריסה AGL → מעל השטח, מזוהה", q2["counts"]["detected"] > 0 and q2["alt_ref"] == "agl", str(q2["counts"]))  # מעל השטח
+q3 = route(alt_override_m="abc")  # ערך לא מספרי
+check("דריסה לא מספרית → מתעלמים (גובה המסלול)", q3["alt_override_m"] is None)  # קלט שגוי
+ground["h"] = 100.0  # חזרה
 print(f"\n{ok}/{ok + fail} passed")  # סיכום
 sys.exit(1 if fail else 0)  # קוד יציאה

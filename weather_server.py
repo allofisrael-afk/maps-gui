@@ -1410,7 +1410,7 @@ def radar_doppler_profile():
 # משתמש חוזר ב-_radar_jobs/_radar_jobs_lock הקיימים (job_id הוא UUID ייחודי, אין קונפליקט
 # עם _radar_worker) — כך ש-/radar_doppler/status ו-/radar_doppler/cancel הקיימים ממשיכים
 # לעבוד בלי שום שינוי, בלי צורך ב-endpoints נוספים.
-def _radar_route_eval_worker(job_id, obs_lat, obs_lon, p, trail):
+def _radar_route_eval_worker(job_id, obs_lat, obs_lon, p, trail, alt_override_m=None, alt_ref='msl'):  # FR-D-304 שלב 2: דריסת גובה (מ') וייחוסה — None = גובה המסלול עצמו, כמו קודם
     """רץ ב-thread נפרד (daemon). p: dict מ-_parse_radar_common_params (מתעלם מ-target_speed_kt/
     target_heading_deg — לא רלוונטיים כאן, לכל נקודת-מסלול יש מהירות/כיוון משלה). trail: רשימת
     dict מקורית מה-JS, כל אחד {'lat','lng','alt' (רגל), 'spd' (קשר), 'hd' (מעלות, אופציונלי)}."""
@@ -1535,11 +1535,16 @@ def _radar_route_eval_worker(job_id, obs_lat, obs_lon, p, trail):
             surviving = [(pt, e) for pt, e in zip(r['ray_points'], ray_elevs) if e is not None]  # מסנן נקודות-ביניים חסרות-גובה בלבד
             dists = [pt['dist_m'] for pt, _ in surviving]
             elevs_only = [e for _, e in surviving]
-            alt_m = (tp.get('alt') or 0) * _FT_TO_M  # גובה MSL אמיתי של המטוס — רגל -> מטר
             target_terrain_elev = elevs_only[-1]  # גובה קרקע בנקודת המטוס עצמה (אושר לא-None למעלה)
+            if alt_override_m is None:  # FR-D-304: גובה המסלול עצמו — כמו קודם
+                alt_m = (tp.get('alt') or 0) * _FT_TO_M  # גובה MSL אמיתי של המטוס — רגל -> מטר
+            else:  # FR-D-304 שלב 2: בדיקת המסלול בגובה שנבחר
+                alt_m = alt_override_m if alt_ref == 'msl' else target_terrain_elev + alt_override_m  # FR-D-304: MSL קבוע, או מעל הקרקע בכל נקודה
             h_offsets = [0.0] * (len(surviving) - 1) + [alt_m - target_terrain_elev]  # יעד יחיד בקצה — בדיוק כמו /los
             ratchet = _horizon_ratchet(dists, elevs_only, h_obs, h_offsets, margin_slope)
             visible = ratchet[-1]['visible']  # רק נקודת המטוס עצמה קובעת — לא מנרטש כל ביניים בנפרד כמו בסריקה
+            if alt_override_m is not None and alt_m < target_terrain_elev:  # FR-D-304: בדריסת גובה — יעד מתחת לקרקע בנקודה עצמה ("בתוך ההר") לא גלוי, גם בלי דגימות ביניים (כמו ברדיוס הראייה)
+                visible = False  # FR-D-304: חסום שטח
 
             bearing_to_point = _bearing_deg(obs_lat, obs_lon, tp['lat'], tp['lng'])
             heading_deg = tp.get('hd')
@@ -1561,9 +1566,13 @@ def _radar_route_eval_worker(job_id, obs_lat, obs_lon, p, trail):
                 ceiling = radar_ceiling_m
             ceiling *= ray_scan_loss
 
+            if alt_override_m is None:  # FR-D-304: כמו קודם — מרחק קרקעי
+                rng_m = dist_m  # המרחק
+            else:  # FR-D-304 שלב 2: טווח אלכסוני (כמו בסריקה עם גובה יעד)
+                rng_m = math.hypot(dist_m, alt_m - dist_m * dist_m / (2 * 6371000.0) * (1 - 0.13) - h_obs)  # FR-D-304: עם עקמומיות+שבירה
             if not visible:
                 status, reason = 'blocked', 'terrain'
-            elif dist_m > ceiling:
+            elif rng_m > ceiling:  # FR-D-304: טווח אלכסוני בדריסת גובה, מרחק קרקעי כמו קודם בלעדיה
                 status, reason = 'blocked', 'radar_range'
             elif not doppler_ok:
                 status, reason = 'doppler_blind', 'doppler'
@@ -1591,6 +1600,7 @@ def _radar_route_eval_worker(job_id, obs_lat, obs_lon, p, trail):
             'observer_h': round(h_obs, 1), 'range_km': p['range_km'],
             'points': eval_results, 'counts': counts, 'points_evaluated': len(eval_points),
             'points_total': len(trail),
+            'alt_override_m': alt_override_m, 'alt_ref': alt_ref,  # FR-D-304 שלב 2: באיזה גובה נבדק (None = גובה המסלול)
         }
         with _radar_jobs_lock:
             _radar_jobs[job_id]['status'] = 'done'
@@ -1630,7 +1640,15 @@ def start_radar_route_eval():
             'status': 'running', 'batches_done': 0, 'batches_total': None,
             'result': None, 'error': None, 'cancelled': False, 'created': time.time(),
         }
-    _start_job(_radar_route_eval_worker, (lat, lon, p, trail), _radar_jobs, _radar_jobs_lock, job_id)  # T9 (F-043): דרך התור
+    alt_override_m = body.get('alt_override_m')  # FR-D-304 שלב 2: בדיקת המסלול בגובה שנבחר (None = גובה המסלול)
+    try:
+        alt_override_m = None if alt_override_m is None else min(max(float(alt_override_m), -500.0), 30000.0)  # FR-D-304: מספר סופי בטווח
+        if alt_override_m is not None and not math.isfinite(alt_override_m):  # FR-D-304: NaN/אינסוף
+            alt_override_m = None  # FR-D-304: מתעלמים
+    except (TypeError, ValueError):  # FR-D-304: לא מספר
+        alt_override_m = None  # FR-D-304: מתעלמים
+    alt_ref = 'agl' if body.get('alt_ref') == 'agl' else 'msl'  # FR-D-304: ייחוס הדריסה (ברירת מחדל MSL)
+    _start_job(_radar_route_eval_worker, (lat, lon, p, trail, alt_override_m, alt_ref), _radar_jobs, _radar_jobs_lock, job_id)  # T9 (F-043): דרך התור (FR-D-304: + דריסת גובה)
     return jsonify({'job_id': job_id})
 
 

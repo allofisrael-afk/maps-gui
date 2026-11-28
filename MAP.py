@@ -761,7 +761,7 @@ def create_map(target='desktop', api_base='', output_path=None):
         var _radarMdvInput      = null; // מהירות רדיאלית מינימלית לגילוי (קשר)
         var _radarSpeedInput    = null; // מהירות המטרה המשוערת (קשר)
         var _radarHeadingInput  = null; // כיוון תנועת המטרה המשוער (מעלות)
-        var _radarHdgSrcSel = null, _radarTgtHInput = null, _radarTgtUnitSel = null, _radarTgtRefSel = null;  // FR-D-304: מקור כיוון המטרה; גבהי היעד (אחד או כמה), יחידות וייחוס
+        var _radarHdgSrcSel = null, _radarTgtHInput = null, _radarTgtUnitSel = null, _radarTgtRefSel = null, _radarRouteSrcSel = null;  // FR-D-304: + איזה מסלול להעריך (שלב 2)  // FR-D-304: מקור כיוון המטרה; גבהי היעד (אחד או כמה), יחידות וייחוס
         // קבוצת שדות תפוצה — חדשים, אפקט "ריבוד" מהשתקפות קרקע/ים
         var _radarLobingCheck   = null; // toggle: האם להציג את אפקט הריבוד
         var _radarReflSelect    = null; // סוג משטח מחזיר — dropdown (יבשה/ים)
@@ -3515,15 +3515,27 @@ def create_map(target='desktop', api_base='', output_path=None):
             // וגם מסלול טיסה טעון. 28/11: כל הערכה היא חישוב נפרד ברשימה (_radarNewRun), ויכולה לרוץ במקביל לסריקה
             // ולהערכות אחרות; rn.kind מבדיל בין סריקה להערכה בסיום.
             if (!radarObs) {{ alert('יש להציב תחילה משקיף מכ"ם על המפה'); return; }}
-            if (!_lastFlightRouteData || !_lastFlightRouteData.trail || !_lastFlightRouteData.trail.length) {{
-                alert('יש לחפש תחילה מסלול טיסה (FR24)'); return;
-            }}
+            var src = _radarRouteSrcSel ? _radarRouteSrcSel.value : 'fr24';  // FR-D-304 שלב 2: איזה מסלול
             function num(el, def) {{ var v = el ? parseFloat(el.value) : NaN; return isNaN(v) ? def : v; }}
-            // RCS נגזר אוטומטית מסוג כלי-הטיס בפועל (FR24) — לא משדה הקלט הידני, שרלוונטי רק לסריקה
-            // הרגילה (שם אין מטרה אמיתית לגזור ממנה). מוצג גם ב-radarInfoEl בסיום, לשקיפות.
-            var _rcsUsed = _rcsForAircraftType(_lastFlightRouteData.aircraft_icao);
+            var trail, _rcsUsed, aircraft, routeName;  // FR-D-304: המסלול, ה-RCS, תיאור המטרה ושם המסלול
+            if (src === 'custom') {{  // FR-D-304: המסלול המתוכנן — מצופף לנקודה כל ק"מ, עם הכיוון של כל קטע ומהירות המטרה מהשדה
+                if (customRoutePoints.length < 2) {{ alert('צייר קודם מסלול (לפחות 2 נקודות) בכלי "מסלול טיסה מותאם"'); return; }}  // אין מסלול
+                trail = _radarDensifyRoute(customRoutePoints, num(_radarSpeedInput, 250));  // FR-D-304: נקודות מצופפות
+                _rcsUsed = num(_radarRcsInput, 2); aircraft = 'RCS מהשדה'; routeName = 'מסלול מתוכנן';  // FR-D-304: אין סוג מטוס — ה-RCS מהשדה
+            }} else {{  // FR24 — כמו קודם
+                if (!_lastFlightRouteData || !_lastFlightRouteData.trail || !_lastFlightRouteData.trail.length) {{
+                    alert('יש לחפש תחילה מסלול טיסה (FR24)'); return;
+                }}
+                // RCS נגזר אוטומטית מסוג כלי-הטיס בפועל (FR24) — לא משדה הקלט הידני, שרלוונטי רק לסריקה
+                // הרגילה (שם אין מטרה אמיתית לגזור ממנה). מוצג גם ב-radarInfoEl בסיום, לשקיפות.
+                _rcsUsed = _rcsForAircraftType(_lastFlightRouteData.aircraft_icao);
+                aircraft = _lastFlightRouteData.aircraft; routeName = 'מסלול ' + (_lastFlightRouteData.flight || _lastFlightRouteData.aircraft || 'טיסה');  // FR-D-304: תיאור
+                trail = _lastFlightRouteData.trail.filter(function(p) {{ return p.lat != null && p.lng != null; }});  // מסנן נקודות חסרות-קואורדינטות — אותו סינון כמו drawFlightRoute
+            }}
             _routeEvalRcsUsed = _rcsUsed;  // נשמר גלובלית (28/11: גם בחישוב עצמו — rn.rcsUsed, כי כמה הערכות יכולות לרוץ יחד)
-            var body = {{
+            var rawH = (_radarTgtHInput ? _radarTgtHInput.value : '').trim();  // FR-D-304: גבהי הבחינה
+            var hs = (rawH === '' || rawH === '0') ? [null] : _radarTargetHeights(); if (!hs) return;  // FR-D-304: ריק/0 = גובה המסלול עצמו; אחרת בדיקה בכל גובה
+            var body0 = {{
                 lat: radarObs.lat, lon: radarObs.lng,
                 range_km: num(_radarRangeInput, 50), min_range_km: num(_radarMinRangeInput, 1),
                 h_antenna: num(_radarHAntInput, 15), ridge_margin_deg: num(_radarMarginInput, 0),
@@ -3536,28 +3548,47 @@ def create_map(target='desktop', api_base='', output_path=None):
                 reflectivity: (_radarReflSelect ? _radarReflSelect.value : 'land'),
                 antenna_type: (_radarAntennaSelect ? _radarAntennaSelect.value : 'generic'),
                 boresight_deg: num(_radarBoresightInput, 0), max_scan_deg: num(_radarMaxScanInput, 60),
-                // מסנן נקודות חסרות-קואורדינטות — אותו סינון בדיוק כמו drawFlightRoute עבור path
-                trail: _lastFlightRouteData.trail.filter(function(p) {{ return p.lat != null && p.lng != null; }}),
+                trail: trail,  // FR-D-304: FR24 או המסלול המתוכנן המצופף
             }};
-            var rn = _radarNewRun('route_eval', '#' + (_radarRunSeq + 1) + ' · ' + _jrHhmm() + ' · מסלול ' + (_lastFlightRouteData.flight || _lastFlightRouteData.aircraft || 'טיסה'));  // 28/11: חישוב חדש ברשימה
-            rn.rcsUsed = _rcsUsed; rn.aircraft = _lastFlightRouteData.aircraft;  // 28/11: לשורת הסיכום בסיום
             document.title = '__radar_doppler_loading__';  // איתות ל-Python — שורת לוג, אותו איתות כמו סריקה רגילה
-            if (radarInfoEl) radarInfoEl.textContent = 'מעריך מסלול טיסה מול המכ"ם…';
-            fetch('http://localhost:5002/radar_doppler/evaluate_route/start', {{
-                method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify(body)
-            }})
-            .then(function(r) {{ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }})
-            .then(function(data) {{
-                if (data.error) throw new Error(data.error);
-                rn.jobId = data.job_id; rn.status = 'running'; _radarRow(rn);  // 28/11: מזהה ה-job של ההערכה הזו
-                rn.timer = setInterval(function() {{ _pollRadarRun(rn); }}, 1000);  // אותו polling בדיוק כמו סריקה רגילה (28/11: לכל חישוב בנפרד)
-            }})
-            .catch(function(err) {{
-                rn.status = 'error'; rn.note = err.message; _radarRow(rn);  // 28/11: בשורת החישוב
-                document.title = '__radar_doppler_error__';
-                if (radarInfoEl) radarInfoEl.textContent = '';
-                alert('שגיאה בהערכת מסלול טיסה: ' + err.message);
-            }});
+            if (radarInfoEl) radarInfoEl.textContent = 'מעריך מסלול מול המכ"ם…';
+            hs.forEach(function(h) {{  // FR-D-304: הערכה לכל גובה — במקביל, כל אחת בשורה ובשכבה משלה
+                var body = Object.assign({{}}, body0);  // עותק
+                if (h) {{ body.alt_override_m = h.m; body.alt_ref = h.ref; }}  // FR-D-304: דריסת הגובה
+                var rn = _radarNewRun('route_eval', '#' + (_radarRunSeq + 1) + ' · ' + _jrHhmm() + ' · ' + routeName + ' · ' + (h ? h.txt : 'גובה המסלול'));  // FR-D-304: המסלול והגובה בשם
+                rn.rcsUsed = _rcsUsed; rn.aircraft = aircraft; rn.routeSrc = src;  // 28/11: לשורת הסיכום בסיום; FR-D-304: מקור המסלול
+                fetch('http://localhost:5002/radar_doppler/evaluate_route/start', {{
+                    method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify(body)
+                }})
+                .then(function(r) {{ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }})
+                .then(function(data) {{
+                    if (data.error) throw new Error(data.error);
+                    rn.jobId = data.job_id; rn.status = 'running'; _radarRow(rn);  // 28/11: מזהה ה-job של ההערכה הזו
+                    rn.timer = setInterval(function() {{ _pollRadarRun(rn); }}, 1000);  // אותו polling בדיוק כמו סריקה רגילה (28/11: לכל חישוב בנפרד)
+                }})
+                .catch(function(err) {{
+                    rn.status = 'error'; rn.note = err.message; _radarRow(rn);  // 28/11: בשורת החישוב
+                    document.title = '__radar_doppler_error__';
+                    if (radarInfoEl) radarInfoEl.textContent = '';
+                    alert('שגיאה בהערכת מסלול טיסה: ' + err.message);
+                }});
+            }});  // FR-D-304: סוף הלולאה על הגבהים
+        }}
+
+        function _radarDensifyRoute(pts, speedKt) {{  // FR-D-304 שלב 2: מסלול מתוכנן → נקודה כל ק"מ (לולאה סגורה, כמו שהכלי מצייר), כיוון כל קטע ומהירות קבועה
+            var defAlt = _rtSrc.customAlt ? (parseFloat(_rtSrc.customAlt.value) || 300) : 300;  // גובה (מ') לנקודה בלי גובה — אותו שדה כמו בבדיקת המעקב
+            var v = pts.map(function(q) {{ return {{ll: L.latLng(q.lat, q.lng), alt: q.alt != null ? q.alt : defAlt}}; }});  // הקודקודים
+            v.push(v[0]);  // סגירת הלולאה
+            var len = 0; for (var i = 1; i < v.length; i++) len += v[i - 1].ll.distanceTo(v[i].ll);  // אורך
+            var step = Math.max(1000, len / 3000), out = [];  // מרווח (לפחות ק"מ, עד ~3,000 נקודות)
+            for (var s = 1; s < v.length; s++) {{  // כל קטע
+                var a = v[s - 1], b = v[s], d = a.ll.distanceTo(b.ll), n = Math.max(1, Math.ceil(d / step));  // הקצוות, האורך, כמה נקודות
+                var hd = ((_bearingDeg(a.ll, b.ll) % 360) + 360) % 360;  // הכיוון האמיתי של הקטע
+                for (var k = 0; k < n; k++) {{ var f = k / n;  // נקודות לאורך הקטע
+                    out.push({{lat: a.ll.lat + f * (b.ll.lat - a.ll.lat), lng: a.ll.lng + f * (b.ll.lng - a.ll.lng), alt: (a.alt + f * (b.alt - a.alt)) / 0.3048, spd: speedKt, hd: hd}}); }}  // רגל וקשר — כמו FR24
+            }}
+            var last = v[v.length - 1]; out.push({{lat: last.ll.lat, lng: last.ll.lng, alt: last.alt / 0.3048, spd: speedKt, hd: out.length ? out[out.length - 1].hd : 0}});  // הנקודה האחרונה
+            return out;  // המסלול המצופף
         }}
 
         function _drawRouteEvalRun(rn, result) {{
@@ -3598,13 +3629,13 @@ def create_map(target='desktop', api_base='', output_path=None):
                     seg.bindPopup(popupFor(p1));
                 }}
             }}
-            if (flightPolyline && map.hasLayer(flightPolyline)) {{ map.removeLayer(flightPolyline); }}  // מסתיר את הקו הרגיל — לא מוחק אותו, רק חבוי מאחורי ההערכה
+            if (rn.routeSrc !== 'custom' && flightPolyline && map.hasLayer(flightPolyline)) {{ map.removeLayer(flightPolyline); }}  // FR-D-304: רק בהערכת FR24 — מסתירים את הקו הרגיל  // מסתיר את הקו הרגיל — לא מוחק אותו, רק חבוי מאחורי ההערכה
         }}
 
         function _clearRouteEvaluation() {{
             // מסיר את קטעי ההערכה הצבעוניים ומחזיר את flightPolyline הרגיל לתצוגה, אם קיים —
             // נקרא גם מ-clearFlightRoute (מסלול חדש/ניקוי) וגם לפני ציור הערכה חדשה
-            _radarRuns.filter(function(rn) {{ return rn.kind === 'route_eval'; }}).forEach(_removeRadarRun);  // 28/11: כל הערכות המסלול (הן שייכות למסלול שנוקה)
+            _radarRuns.filter(function(rn) {{ return rn.kind === 'route_eval' && rn.routeSrc !== 'custom'; }}).forEach(_removeRadarRun);  // 28/11: הערכות מסלול ה-FR24 (FR-D-304: הערכות המסלול המתוכנן נשארות)
             if (flightPolyline && !map.hasLayer(flightPolyline)) {{ flightPolyline.addTo(map); }}
         }}
 
@@ -5393,8 +5424,10 @@ def create_map(target='desktop', api_base='', output_path=None):
                 _radarRunsEl = L.DomUtil.create('div', '', panelBody);  // 28/11: רשימת החישובים — כמה במקביל, לכל אחד ביטול/הסרה משלו
                 _radarRunsEl.style.cssText = 'display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;';  // 28/11: עיצוב
 
+                _radarRouteSrcSel = _mkSelect('מסלול להערכה', [['טיסת FR24 שנטענה', 'fr24'], ['המסלול המתוכנן ("מסלול טיסה מותאם")', 'custom']], 0,
+                    'FR-D-304 שלב 2: איזה מסלול לבדוק. "גבהי בחינה" ריק או 0 — בגובה המסלול עצמו; ערך אחד או כמה — בדיקה בכל גובה, עם הכיוון האמיתי של כל קטע');  // FR-D-304: מקור המסלול
                 var routeEvalBtn = L.DomUtil.create('button', '', panelBody);
-                routeEvalBtn.textContent = 'הערך מסלול טיסה מול המכ"ם';
+                routeEvalBtn.textContent = 'הערך מסלול מול המכ"ם';  // FR-D-304: FR24 או מסלול מתוכנן
                 routeEvalBtn.title = 'דורש משקיף מוצב וגם מסלול טיסה טעון (חיפוש FR24) — מעריך כל נקודה לאורך המסלול לפי הנתונים האמיתיים שלה';
                 routeEvalBtn.style.cssText = 'font-size:11px;padding:3px;border-radius:3px;border:1px solid #ccc;background:#cba6f7;cursor:pointer;margin-top:3px;';
                 L.DomEvent.on(routeEvalBtn, 'click', function(e) {{ L.DomEvent.stopPropagation(e); _runRouteEvaluation(); }});
