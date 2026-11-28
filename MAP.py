@@ -4510,9 +4510,9 @@ def create_map(target='desktop', api_base='', output_path=None):
                 if (cov) {{ var poly = _rsSectorPoly(ll, parseFloat(p.start_bearing_deg), parseFloat(p.end_bearing_deg), parseFloat(p.range_km));  // הגזרה
                     if (poly) L.polygon(poly, {{color: act ? '#16a34a' : '#7c3aed', weight: act ? 1.5 : 1, opacity: 0.55, fillOpacity: act ? 0.07 : 0.03, interactive: false}}).addTo(_rs.siteLayer); }}  // חלשה — לא מסתירה את המפה
                 var pk = Number(p.lat).toFixed(4) + ',' + Number(p.lon).toFixed(4), k = dup[pk] || 0; dup[pk] = k + 1;  // 28/11: מספר המכ"ם במיקום הזה
-                var icon = L.divIcon({{className: '', iconSize: null, iconAnchor: [9, 9 - 17 * k], html: '<div style="display:flex;align-items:center;gap:2px;white-space:nowrap;font:11px Arial;direction:rtl;">' +  // 28/11: מכ"ם נוסף באותו מיקום — 17 פיקסלים מתחת לקודם
+                var icon = L.divIcon({{className: '', iconSize: null, iconAnchor: [9, 9 - 17 * k], html: '<div style="display:flex;align-items:center;gap:2px;white-space:nowrap;font:11px Arial;direction:ltr;">' +  // 28/11: מכ"ם נוסף באותו מיקום — 17 פיקסלים מתחת לקודם. ltr: העיגול תמיד משמאל, על נקודת העיגון (ב-rtl הוא נדחף לקצה הימני של השם — נמצא בבחינה חיה)
                     '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;' + (k ? 'visibility:hidden;' : '') + 'background:' + (act ? '#16a34a' : '#7c3aed') + ';border:2px solid #fff;box-shadow:0 0 2px #000;"></span>' +  // 28/11: העיגול רק לראשון; לשאר רק השם
-                    '<span style="background:rgba(255,255,255,0.85);border-radius:3px;padding:0 3px;' + (act ? 'font-weight:bold;' : '') + '">' + _escapeHtmlRt(s.name) + '</span></div>'}});  // סמל + שם (השם מנוטרל — טקסט חופשי)
+                    '<span dir="rtl" style="background:rgba(255,255,255,0.85);border-radius:3px;padding:0 3px;' + (act ? 'font-weight:bold;' : '') + '">' + _escapeHtmlRt(s.name) + '</span></div>'}});  // השם עצמו נשאר מימין לשמאל  // סמל + שם (השם מנוטרל — טקסט חופשי)
                 L.marker(ll, {{icon: icon, zIndexOffset: act ? 900 : 400, title: s.name}}).bindPopup(function() {{ return _rsSitePopup(s); }}).addTo(_rs.siteLayer);  // לחיצה — חלון פעולות
             }});
         }}
