@@ -734,12 +734,18 @@ class MapState extends ChangeNotifier {
   double radarBoresightDeg = 0.0;
   double radarMaxScanDeg = 60.0;
   // מצב ריצה/תוצאה
-  bool radarLoading = false;
-  int radarBatchesDone = 0;
-  int radarBatchesTotal = 0;
   String? radarError;
-  RadarDopplerResult? radarResult;
-  RadialLosCancelToken? _radarCancelToken; // אותו טוקן גנרי כמו רדיוס-הראייה — אין בו שום דבר ספציפי לכלי מסוים
+  RadarDopplerResult? radarResult; // FR-D-304 (אנדרואיד): התוצאה של חישוב הסריקה הנבחר ברשימה (לפרופיל, לידיות ולשורת הסיכום)
+  // FR-D-304 (אנדרואיד): כמה חישובים במקביל — סריקות (גובה לכל חישוב) והערכות מסלול, כל אחד בשורה ובשכבה משלו
+  final List<DopplerRun> dopplerRuns = []; // הרשימה
+  int _dopplerSeq = 0; // מספר רץ לשמות
+  DopplerRun? dopplerSel; // החישוב הנבחר (הסיכום, הפרופיל, הלחיצה על קרן/קטע)
+  String radarTgtHeightsText = ''; // FR-D-304: גבהי בחינה — אחד או כמה מופרדים בפסיק; ריק = 0 (מטרה על הקרקע)
+  String radarTgtUnit = 'm'; // FR-D-304: יחידות — 'm' / 'ft' / 'kft'
+  String radarTgtRef = 'agl'; // FR-D-304: ייחוס — 'agl' / 'msl'
+  String radarHdgSrc = 'field'; // FR-D-304: מקור כיוון המטרה — 'field' / 'custom' (מסלול מתוכנן) / 'fr24'
+  String routeEvalSrc = 'fr24'; // FR-D-304 שלב 2: מסלול להערכה — 'fr24' / 'custom'
+  bool get radarLoading => dopplerRuns.any((r) => r.kind == 'scan' && r.running); // FR-D-304: יש סריקה שרצה (תאימות לקוד קיים)
 
   void toggleRadarMode() {
     radarMode = !radarMode;
@@ -776,9 +782,7 @@ class MapState extends ChangeNotifier {
 
   void setRadarObserver(LatLng p) {
     final prevObs = radarObs; // מיקום קודם (או null) — נשמר להיסטוריית Undo לפני הניקוי
-    cancelRadarDoppler();
-    radarResult = null;
-    radarError = null;
+    radarError = null; // FR-D-304: הצבת צופה חדש לא מבטלת חישובים שרצים ולא מוחקת תוצאות (כמה חישובים במקביל)
     radarObs = p;
     notifyListeners();
     if (!_isRestoringUndo) {
@@ -803,17 +807,61 @@ class MapState extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _unitM = {'m': 1.0, 'ft': 0.3048, 'kft': 304.8}; // FR-D-304: המרה למטרים
+  static const _unitLbl = {'m': " מ'", 'ft': ' רגל', 'kft': ' א"ר'}; // FR-D-304: שם היחידה
+
+  /// FR-D-304: גבהי היעד מהשדה — [(מטרים, MSL?, תיאור)]; ריק = [0 מעל הקרקע]; ערך שגוי = null (הודעה ב-radarError)
+  List<({double m, bool msl, String txt})>? radarTargetHeights() {
+    final raw = radarTgtHeightsText.trim(); // הטקסט
+    final parts = raw.isEmpty ? ['0'] : raw.split(RegExp(r'[\s,;]+')).where((x) => x.isNotEmpty).toList(); // הערכים
+    final out = <({double m, bool msl, String txt})>[]; // התוצאה
+    for (final x in parts) { // כל ערך
+      final v = double.tryParse(x); // מספר
+      if (v == null) { radarError = 'גובה בחינה לא תקין: "$x". כתוב מספר אחד או כמה מופרדים בפסיק, למשל 32, 12, 10'; return null; } // שגיאה
+      out.add((m: v * (_unitM[radarTgtUnit] ?? 1.0), msl: radarTgtRef == 'msl', txt: '${_fmtNum(v)}${_unitLbl[radarTgtUnit] ?? ''} ${radarTgtRef == 'msl' ? 'MSL' : 'AGL'}')); // מטרים + תיאור
+    }
+    if (out.length > 10) { radarError = 'עד 10 גבהים בהרצה אחת'; return null; } // תקרה
+    return out; // הגבהים
+  }
+
+  static String _fmtNum(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString(); // 32 ולא 32.0
+
+  /// FR-D-304: כיוון המטרה מהשדה, או הכיוון הכללי (התחלה→סיום) של המסלול המתוכנן / טיסת FR24 — נכתב לשדה. null + הודעה אם אין.
+  ({double deg, String src})? radarHeadingFromSource() {
+    if (radarHdgSrc == 'field') return (deg: radarTargetHeadingDeg, src: ''); // כמו קודם
+    final pts = radarHdgSrc == 'custom' ? [for (final q in customRoutePoints) LatLng(q.lat, q.lng)] // המסלול המתוכנן
+        : [for (final q in (flightData?.trail ?? const <FlightTrailPoint>[])) LatLng(q.lat, q.lng)]; // טיסת FR24
+    if (pts.length < 2) { radarError = radarHdgSrc == 'custom' ? 'צייר קודם מסלול (לפחות 2 נקודות) בכלי "מסלול טיסה מותאם"' : 'חפש קודם טיסה (FR24)'; return null; } // אין מסלול
+    const dc = Distance(); // חישובי מרחק וכיוון
+    double len = 0; for (var i = 1; i < pts.length; i++) { len += dc.distance(pts[i - 1], pts[i]); } // אורך
+    if (dc.distance(pts.first, pts.last) < 0.1 * len) { radarError = 'המסלול כמעט סגור (ההתחלה והסיום קרובים) — אין לו כיוון כללי. בחר כיוון קבוע, או בדוק את המסלול עצמו בכל גובה ("הערך מסלול").'; return null; } // מעגלי
+    final deg = ((dc.bearing(pts.first, pts.last) % 360) + 360) % 360; // הכיוון הכללי
+    radarTargetHeadingDeg = deg.roundToDouble(); radarParamsEpoch++; // נכתב לשדה (הפאנל מסתנכרן לפי המונה)
+    return (deg: radarTargetHeadingDeg, src: radarHdgSrc == 'custom' ? ' (מסלול מתוכנן)' : ' (FR24)'); // הכיוון ומקורו
+  }
+
+  String _hhmm() { final d = DateTime.now(); return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}'; } // שעה לשם החישוב
+
   Future<void> runRadarDoppler() async {
-    if (radarObs == null || radarLoading) return;
-    final prevResult = radarResult; // תוצאה קודמת (או null) — נשמרת להיסטוריית Undo
-    final token = RadialLosCancelToken();
-    _radarCancelToken = token;
-    radarLoading = true; radarError = null;
-    radarBatchesDone = 0; radarBatchesTotal = 0;
-    notifyListeners();
+    if (radarObs == null) return; // FR-D-304: בלי חסימה בזמן חישוב — כל "הפעל חישוב" מוסיף חישובים לרשימה
+    radarError = null; // ניקוי הודעה קודמת
+    final hs = radarTargetHeights(); // גבהי היעד
+    final hdg = hs == null ? null : radarHeadingFromSource(); // כיוון המטרה
+    if (hs == null || hdg == null) { notifyListeners(); return; } // הודעה כבר ב-radarError
+    final obs = radarObs!; // הצופה ברגע ההרצה
+    for (final h in hs) { // חישוב לכל גובה — במקביל
+      final run = DopplerRun(n: ++_dopplerSeq, kind: 'scan',
+          label: '#$_dopplerSeq · ${_hhmm()} · סריקה ${_fmtNum(radarRangeKm)} ק"מ · ${_fmtNum(radarStartBearingDeg)}°–${_fmtNum(radarEndBearingDeg)}° · ${h.txt} · כיוון ${hdg.deg.round()}°${hdg.src}'); // שם עם הגובה והכיוון
+      dopplerRuns.add(run); // לרשימה
+      _runDopplerScan(run, obs, h.m, h.msl); // ברקע (Future לא ממתין)
+    }
+    notifyListeners(); // ציור הרשימה
+  }
+
+  Future<void> _runDopplerScan(DopplerRun run, LatLng obs, double tgtH, bool tgtMsl) async { // FR-D-304: חישוב סריקה אחד
     try {
       final result = await ApiService.fetchRadarDoppler(
-        observer: radarObs!,
+        observer: obs,
         rangeKm: radarRangeKm, minRangeKm: radarMinRangeKm, angleStepDeg: radarAngleStepDeg,
         startBearingDeg: radarStartBearingDeg, endBearingDeg: radarEndBearingDeg,
         hAntenna: radarHAntenna, ridgeMarginDeg: radarRidgeMarginDeg,
@@ -824,35 +872,60 @@ class MapState extends ChangeNotifier {
         targetHeadingDeg: radarTargetHeadingDeg,
         lobingEnabled: radarLobingEnabled, reflectivityKey: radarReflectivity,
         antennaType: radarAntennaType, boresightDeg: radarBoresightDeg, maxScanDeg: radarMaxScanDeg,
-        onProgress: (done, total) {
-          radarBatchesDone = done; radarBatchesTotal = total;
-          notifyListeners();
-        },
-        cancelToken: token,
+        tgtH: tgtH, tgtMsl: tgtMsl, // FR-D-304: גובה היעד
+        onProgress: (done, total) { run.done = done; run.total = total; notifyListeners(); }, // התקדמות בשורה
+        cancelToken: run.token,
       );
-      if (token.isCancelled) return;
-      radarResult = result;
-      if (!_isRestoringUndo) {
-        pushUndo('מכ"ם דופלר: הפעלת חישוב', makePlacementRestore<RadarDopplerResult>(
-            (r) { radarResult = r; notifyListeners(); },
-            () { radarResult = null; notifyListeners(); },
-            () => radarResult, prevResult));
+      if (run.token.isCancelled || !dopplerRuns.contains(run)) { run.status = 'cancelled'; notifyListeners(); return; } // בוטל/הוסר
+      run.scan = result; run.status = result == null ? 'cancelled' : 'done'; // התוצאה
+      if (result != null) {
+        selectDopplerRun(run); // הנבחר — הסיכום והפרופיל עוברים אליו
+        if (!_isRestoringUndo) pushUndo('מכ"ם דופלר: הפעלת חישוב', _dopplerRunUndo(run, true)); // Undo מסתיר רק את החישוב הזה
       }
     } catch (e) {
-      radarError = e.toString().replaceFirst('Exception: ', '');
-    } finally {
-      radarLoading = false; notifyListeners();
+      run.status = 'error'; run.error = e.toString().replaceFirst('Exception: ', ''); // השגיאה בשורה
     }
+    notifyListeners(); // ציור
   }
 
-  void cancelRadarDoppler() {
-    _radarCancelToken?.cancel();
-    radarLoading = false;
+  Function() _dopplerRunUndo(DopplerRun run, bool present) => () { // FR-D-304: Undo/Redo — מסתיר/מחזיר חישוב אחד
+    run.undone = present; // present=true → מסתירים
+    if (present && dopplerSel == run) { dopplerSel = null; radarResult = null; routeEvalResult = null; } // לא נבחר יותר
+    notifyListeners(); // ציור
+    return _dopplerRunUndo(run, !present); // הכיוון ההפוך
+  };
+
+  void selectDopplerRun(DopplerRun run) { // FR-D-304: בחירת חישוב — הסיכום, הפרופיל והלחיצה על קרן/קטע
+    dopplerSel = run; // הנבחר
+    if (run.scan != null) radarResult = run.scan; // סריקה
+    if (run.route != null) routeEvalResult = run.route; // הערכת מסלול
+    notifyListeners(); // ציור
+  }
+
+  void cancelDopplerRun(DopplerRun run) { // FR-D-304: ביטול חישוב אחד — האחרים ממשיכים
+    run.token.cancel(); // עצירה
+    if (run.running) run.status = 'cancelled'; // מצב
+    notifyListeners(); // ציור
+  }
+
+  void removeDopplerRun(DopplerRun run) { // FR-D-304: הסרה מהרשימה ומהמפה
+    run.token.cancel(); dopplerRuns.remove(run); // ביטול והסרה
+    if (dopplerSel == run) { // הוסר הנבחר
+      dopplerSel = null; radarResult = null; routeEvalResult = null; // ניקוי
+      final next = dopplerRuns.where((r) => r.status == 'done' && !r.undone).toList(); // האחרון שהסתיים
+      if (next.isNotEmpty) selectDopplerRun(next.last); // נבחר במקומו
+    }
+    notifyListeners(); // ציור
+  }
+
+  void cancelRadarDoppler() { // סגירת הפאנל — עוצר את כל החישובים שעוד רצים (FR-D-304: בלי למחוק תוצאות)
+    for (final r in dopplerRuns) { if (r.running) { r.token.cancel(); r.status = 'cancelled'; } } // רק מה שרץ
     notifyListeners();
   }
 
   void clearRadarDopplerResult() {
-    cancelRadarDoppler();
+    for (final r in dopplerRuns) { r.token.cancel(); } // FR-D-304: ניקוי מלא — כל החישובים
+    dopplerRuns.clear(); dopplerSel = null; // הרשימה
     radarObs = null;
     radarResult = null;
     radarError = null;
@@ -865,28 +938,54 @@ class MapState extends ChangeNotifier {
   // מקביל ל-runRadarDoppler/cancelRadarDoppler/clearRadarDopplerResult למעלה, אך עם state נפרד
   // (לא radarLoading/_radarCancelToken המשותפים) — כאן אין job-registry משותף כמו ב-Desktop (JS)
   // שהצריך _radarJobKind להבחין בין סוגי חישוב; כל Future עצמאי, פשוט יותר לשמור state נפרד.
-  bool routeEvalLoading = false;
-  int routeEvalBatchesDone = 0;
-  int routeEvalBatchesTotal = 0;
   String? routeEvalError;
-  RouteEvaluationResult? routeEvalResult;
-  RadialLosCancelToken? _routeEvalCancelToken;
+  RouteEvaluationResult? routeEvalResult; // FR-D-304: של הערכת המסלול הנבחרת ברשימה
+  bool get routeEvalLoading => dopplerRuns.any((r) => r.kind == 'route' && r.running); // FR-D-304: יש הערכה שרצה (תאימות)
+
+  /// FR-D-304 שלב 2: מסלול מתוכנן → נקודות כל ק"מ (לולאה סגורה, כמו שהכלי מצייר), כיוון כל קטע, מהירות המטרה מהשדה
+  List<FlightTrailPoint> _densifyCustomRoute() {
+    const dc = Distance(); // מרחקים וכיוונים
+    final v = [for (final q in customRoutePoints) (ll: LatLng(q.lat, q.lng), alt: q.altM ?? 300.0)]; // הקודקודים (גובה ברירת מחדל 300 מ')
+    v.add(v.first); // סגירת הלולאה
+    double len = 0; for (var i = 1; i < v.length; i++) { len += dc.distance(v[i - 1].ll, v[i].ll); } // אורך
+    final step = max(1000.0, len / 3000), out = <FlightTrailPoint>[]; // מרווח (לפחות ק"מ, עד ‏~3,000 נקודות)
+    for (var s = 1; s < v.length; s++) { // כל קטע
+      final a = v[s - 1], b = v[s], d = dc.distance(a.ll, b.ll), n = max(1, (d / step).ceil()); // קצוות, אורך, מספר נקודות
+      final hd = ((dc.bearing(a.ll, b.ll) % 360) + 360) % 360; // הכיוון האמיתי של הקטע
+      for (var k = 0; k < n; k++) { final f = k / n; // נקודות לאורך הקטע
+        out.add(FlightTrailPoint(lat: a.ll.latitude + f * (b.ll.latitude - a.ll.latitude), lng: a.ll.longitude + f * (b.ll.longitude - a.ll.longitude),
+            altFt: (a.alt + f * (b.alt - a.alt)) / 0.3048, spdKt: radarTargetSpeedKt, hdDeg: hd)); } // רגל וקשר — כמו FR24
+    }
+    out.add(FlightTrailPoint(lat: v.last.ll.latitude, lng: v.last.ll.longitude, altFt: v.last.alt / 0.3048, spdKt: radarTargetSpeedKt, hdDeg: out.isNotEmpty ? out.last.hdDeg : 0)); // האחרונה
+    return out; // המסלול המצופף
+  }
 
   Future<void> evaluateFlightRoute() async {
-    if (radarObs == null || radarLoading || routeEvalLoading) return;
-    final trail = flightData?.trail ?? const [];
-    if (trail.isEmpty) return; // אין מסלול טעון — הכפתור בממשק כבר נועל את זה, זו הגנה כפולה בלבד
-    final token = RadialLosCancelToken();
-    _routeEvalCancelToken = token;
-    routeEvalLoading = true; routeEvalError = null;
-    routeEvalBatchesDone = 0; routeEvalBatchesTotal = 0;
-    notifyListeners();
+    if (radarObs == null) return; // FR-D-304: בלי חסימה — כל לחיצה מוסיפה הערכות לרשימה
+    routeEvalError = null; // ניקוי
+    final custom = routeEvalSrc == 'custom'; // מקור המסלול
+    if (custom && customRoutePoints.length < 2) { routeEvalError = 'צייר קודם מסלול (לפחות 2 נקודות) בכלי "מסלול טיסה מותאם"'; notifyListeners(); return; } // אין מסלול מתוכנן
+    final trail = custom ? _densifyCustomRoute() : (flightData?.trail ?? const <FlightTrailPoint>[]); // המסלול
+    if (trail.isEmpty) { routeEvalError = 'חפש קודם טיסה (FR24)'; notifyListeners(); return; } // אין טיסה
+    // RCS: טיסת FR24 — לפי סוג כלי הטיס (ApiService.rcsForAircraftType); מסלול מתוכנן — מהשדה (אין סוג מטוס)
+    final rcsUsed = custom ? radarRcsM2 : ApiService.rcsForAircraftType(flightData?.aircraftIcao);
+    final raw = radarTgtHeightsText.trim(); // גבהי הבחינה
+    final hs = (raw.isEmpty || raw == '0') ? <({double m, bool msl, String txt})?>[null] : radarTargetHeights(); // ריק/0 = גובה המסלול עצמו
+    if (hs == null) { routeEvalError = radarError; radarError = null; notifyListeners(); return; } // ערך שגוי
+    final name = custom ? 'מסלול מתוכנן' : 'מסלול ${flightData?.callsign ?? flightData?.aircraftIcao ?? 'טיסה'}'; // שם המסלול
+    final obs = radarObs!; // הצופה
+    for (final h in hs) { // הערכה לכל גובה — במקביל
+      final run = DopplerRun(n: ++_dopplerSeq, kind: 'route', routeSrc: routeEvalSrc, label: '#$_dopplerSeq · ${_hhmm()} · $name · ${h?.txt ?? 'גובה המסלול'}'); // שם עם הגובה
+      dopplerRuns.add(run); // לרשימה
+      _runRouteEval(run, obs, trail, rcsUsed, custom ? 'RCS מהשדה' : (flightData?.aircraftIcao ?? flightData?.callsign ?? ''), h?.m, h?.msl ?? true); // ברקע
+    }
+    notifyListeners(); // ציור
+  }
+
+  Future<void> _runRouteEval(DopplerRun run, LatLng obs, List<FlightTrailPoint> trail, double rcsUsed, String label, double? altM, bool altMsl) async { // FR-D-304: הערכה אחת
     try {
-      // RCS נגזר אוטומטית מסוג כלי-הטיס האמיתי (FR24) — לא מהשדה הידני radarRcsM2, שרלוונטי
-      // רק לסריקה הרגילה (שם אין מטרה אמיתית לגזור ממנה). ר' ApiService.rcsForAircraftType.
-      final rcsUsed = ApiService.rcsForAircraftType(flightData?.aircraftIcao);
       final result = await ApiService.fetchRouteEvaluation(
-        observer: radarObs!,
+        observer: obs,
         rangeKm: radarRangeKm, minRangeKm: radarMinRangeKm,
         hAntenna: radarHAntenna, ridgeMarginDeg: radarRidgeMarginDeg,
         powerKw: radarPowerKw, gainDbi: radarGainDbi, freqMhz: radarFreqMhz,
@@ -894,31 +993,27 @@ class MapState extends ChangeNotifier {
         prfHz: radarPrfHz, mdvKt: radarMdvKt,
         lobingEnabled: radarLobingEnabled, reflectivityKey: radarReflectivity,
         antennaType: radarAntennaType, boresightDeg: radarBoresightDeg, maxScanDeg: radarMaxScanDeg,
-        trail: trail, aircraftLabel: flightData?.aircraftIcao ?? flightData?.callsign ?? '',
-        onProgress: (done, total) {
-          routeEvalBatchesDone = done; routeEvalBatchesTotal = total;
-          notifyListeners();
-        },
-        cancelToken: token,
+        trail: trail, aircraftLabel: label,
+        altOverrideM: altM, altMsl: altMsl, // FR-D-304: דריסת הגובה (null = גובה המסלול)
+        onProgress: (done, total) { run.done = done; run.total = total; notifyListeners(); }, // התקדמות בשורה
+        cancelToken: run.token,
       );
-      if (token.isCancelled) return;
-      routeEvalResult = result;
+      if (run.token.isCancelled || !dopplerRuns.contains(run)) { run.status = 'cancelled'; notifyListeners(); return; } // בוטל/הוסר
+      run.route = result; run.status = result == null ? 'cancelled' : 'done'; // התוצאה
+      if (result != null) selectDopplerRun(run); // הנבחרת
     } catch (e) {
-      routeEvalError = e.toString().replaceFirst('Exception: ', '');
-    } finally {
-      routeEvalLoading = false; notifyListeners();
+      run.status = 'error'; run.error = e.toString().replaceFirst('Exception: ', ''); // השגיאה בשורה
     }
+    notifyListeners(); // ציור
   }
 
-  void cancelRouteEval() {
-    _routeEvalCancelToken?.cancel();
-    routeEvalLoading = false;
+  void cancelRouteEval() { // ביטול כל הערכות המסלול שרצות (תאימות)
+    for (final r in dopplerRuns) { if (r.kind == 'route' && r.running) { r.token.cancel(); r.status = 'cancelled'; } } // FR-D-304
     notifyListeners();
   }
 
-  void clearRouteEval() {
-    cancelRouteEval();
-    routeEvalResult = null;
+  void clearRouteEval() { // מסלול FR24 חדש/נוקה — הערכות ה-FR24 שלו לא רלוונטיות יותר (FR-D-304: הערכות המסלול המתוכנן נשארות)
+    for (final r in dopplerRuns.where((r) => r.kind == 'route' && r.routeSrc == 'fr24').toList()) { removeDopplerRun(r); } // הסרה
     routeEvalError = null;
   }
 
@@ -1164,9 +1259,10 @@ class MapState extends ChangeNotifier {
     _radialLosCancelToken?.cancel(); // ביטול job רדיוס-ראייה רץ, אם יש — לפני איפוס שאר השדות
     radialLosMode = false; radialLosObs = null; radialLosResult = null; // איפוס מצב/משקיף/תוצאה רדיוס-ראייה
     radialLosLoading = false; radialLosError = null;
-    _radarCancelToken?.cancel(); // ביטול job מכ"ם דופלר רץ, אם יש
+    for (final r in dopplerRuns) { r.token.cancel(); } // ביטול כל חישובי הדופלר שרצים (FR-D-304: כמה במקביל)
+    dopplerRuns.clear(); dopplerSel = null; routeEvalResult = null; // FR-D-304: ניקוי הרשימה
     radarMode = false; radarObs = null; radarResult = null; // איפוס מצב/משקיף/תוצאה מכ"ם דופלר
-    radarLoading = false; radarError = null;
+    radarError = null; // (radarLoading נגזר מהרשימה — FR-D-304)
     flightData = null; flightError = null; flightFocusPoint = null; // ניקוי מסלול טיסה מוצג, אם קיים
     pinnedPoints = []; lastPinnedPoint = null; lastSelfLocation = null; // מחיקת כל הסיכות שנוספו ידנית/ע"י GPS
     customRouteMode = false; customRoutePoints = []; customRouteFitPending = false; // איפוס מלא של מסלול הטיסה המותאם
@@ -1174,4 +1270,24 @@ class MapState extends ChangeNotifier {
     resetFocusPoint = const LatLng(31.5, 34.9); // אותה נקודת פתיחה כמו initialCenter ב-map_screen.dart — מחזיר את המצלמה למרכז
     notifyListeners(); // עדכון כל ה-widgets שמאזינים ל-state בבת אחת
   }
+}
+
+
+/// FR-D-304 (אנדרואיד): חישוב דופלר אחד ברשימה — סריקה בגובה מסוים, או הערכת מסלול בגובה מסוים
+class DopplerRun {
+  DopplerRun({required this.n, required this.kind, required this.label, this.routeSrc = ''}); // יצירה
+  final int n; // מספר רץ
+  final String kind; // 'scan' / 'route'
+  final String label; // שם (כולל הגובה)
+  final String routeSrc; // 'fr24' / 'custom' (רק להערכת מסלול)
+  final RadialLosCancelToken token = RadialLosCancelToken(); // ביטול של החישוב הזה בלבד
+  String status = 'running'; // 'running' / 'done' / 'error' / 'cancelled'
+  String? error; // הודעת שגיאה
+  int done = 0, total = 0; // התקדמות
+  bool show = true; // מוצג במפה
+  bool undone = false; // הוסתר ב-Undo
+  RadarDopplerResult? scan; // תוצאת סריקה
+  RouteEvaluationResult? route; // תוצאת הערכת מסלול
+  bool get running => status == 'running'; // עדיין רץ
+  bool get visible => show && !undone && status == 'done'; // מצויר במפה
 }

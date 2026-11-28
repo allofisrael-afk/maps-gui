@@ -853,9 +853,12 @@ class ApiService {
     required String antennaType,
     required double boresightDeg,
     required double maxScanDeg,
+    double tgtH = 0.0, // FR-D-304 (אנדרואיד): גובה היעד (מ') — 0 מעל הקרקע = מטרה על הקרקע, בדיוק כמו קודם
+    bool tgtMsl = false, // FR-D-304: true = מעל פני הים
     void Function(int done, int total)? onProgress,
     RadialLosCancelToken? cancelToken,
   }) async {
+    tgtH = _clampD(tgtH, -500.0, 30000.0); // FR-D-304: צמידה לטווח, כמו בשרת
     rangeKm = _clampD(rangeKm, _radialRangeKmMin, _radialRangeKmMax); // גבולות גיאומטריים גנריים משותפים עם רדיוס-הראייה
     minRangeKm = _clampD(minRangeKm, 0.0, rangeKm);
     angleStepDeg = _clampD(angleStepDeg, _radialAngleStepMin, _radialAngleStepMax);
@@ -966,25 +969,31 @@ class ApiService {
       }
       final dists = survivingIdx.map((i) => rayDists[i]).toList();
       final elevsOnly = survivingIdx.map((i) => rayElevs[i]!).toList();
-      final hOffsets = List<double>.filled(survivingIdx.length, 0.0); // אין "גובה יעד" נפרד — הזיהוי נגזר ממשוואת המכ"ם
+      final hOffsets = tgtMsl // FR-D-304: MSL — היסט בכל נקודה = גובה היעד פחות הקרקע שם; AGL — tgtH בכל נקודה (0 = על הקרקע, כמו קודם)
+          ? [for (final e in elevsOnly) tgtH - e]
+          : List<double>.filled(survivingIdx.length, tgtH);
       final ratchet = _horizonRatchet(dists, elevsOnly, hObs, hOffsets,
           marginSlope: marginSlope, minAngleSlope: minAngleSlope, maxAngleSlope: maxAngleSlope);
+      final legacy = !tgtMsl && tgtH == 0.0; // FR-D-304: מטרה על הקרקע — החישוב הקודם בדיוק (מרחק קרקעי, זווית אל הקרקע)
 
       // הנקודה הרחוקה ביותר שעדיין בטווח המכ"ם ולא חסומה שטח — נבדקות כל הנקודות, לא נעצר בכישלון הראשון
       double radarDistM = 0.0;
       LatLng radarPoint = observer;
       for (int i = 0; i < ratchet.length; i++) {
         if (!ratchet[i].visible) continue;
+        if (tgtMsl && elevsOnly[i] > tgtH) continue; // FR-D-304: הקרקע מעל היעד — "בתוך ההר", לא גלוי
         final d = dists[i];
+        final dz = legacy ? elevsOnly[i] - hObs : elevsOnly[i] + hOffsets[i] - d * d / (2 * 6371000.0) * (1 - 0.13) - hObs; // FR-D-304: הפרש הגובה אל היעד (עם עקמומיות+שבירה)
+        final rng = legacy ? d : sqrt(d * d + dz * dz); // FR-D-304: טווח אלכסוני ליעד בגובה; מרחק קרקעי למטרה על הקרקע
         double ceiling;
         if (lobingEnabled) {
-          final elevAngleDeg = d > 0 ? atan2(elevsOnly[i] - hObs, d) * 180 / pi : 90.0;
+          final elevAngleDeg = d > 0 ? atan2(dz, d) * 180 / pi : 90.0; // FR-D-304: זווית העילוי אל היעד
           ceiling = radarCeilingM * _lobingFactor(elevAngleDeg, hAntenna, wavelengthM, reflectivity);
         } else {
           ceiling = radarCeilingM;
         }
         ceiling *= rayScanLoss;
-        if (d <= ceiling) {
+        if (rng <= ceiling) { // FR-D-304: טווח אלכסוני (או מרחק קרקעי, כמו קודם)
           radarDistM = d;
           radarPoint = rayPoints[survivingIdx[i]];
         }
@@ -1352,9 +1361,12 @@ class ApiService {
     required double maxScanDeg,
     required List<FlightTrailPoint> trail,
     required String aircraftLabel,
+    double? altOverrideM, // FR-D-304 שלב 2 (אנדרואיד): בדיקת המסלול בגובה שנבחר (מ') — null = גובה המסלול עצמו, כמו קודם
+    bool altMsl = true, // FR-D-304: ייחוס הדריסה — true = מעל פני הים, false = מעל הקרקע בכל נקודה
     void Function(int done, int total)? onProgress,
     RadialLosCancelToken? cancelToken,
   }) async {
+    if (altOverrideM != null) altOverrideM = _clampD(altOverrideM, -500.0, 30000.0); // FR-D-304: צמידה, כמו בשרת
     rangeKm = _clampD(rangeKm, _radialRangeKmMin, _radialRangeKmMax);
     minRangeKm = _clampD(minRangeKm, 0.0, rangeKm);
     ridgeMarginDeg = _clampD(ridgeMarginDeg, _radialRidgeMarginMin, _radialRidgeMarginMax);
@@ -1472,11 +1484,12 @@ class ApiService {
       final survivingIdx = <int>[for (int i = 0; i < rayElevs.length; i++) if (rayElevs[i] != null) i];
       final dists = survivingIdx.map((i) => r.rayDistsM[i]).toList();
       final elevsOnly = survivingIdx.map((i) => rayElevs[i]!).toList();
-      final altM = (tp.altFt ?? 0) * 0.3048; // גובה MSL אמיתי של המטוס — רגל -> מטר
       final targetTerrainElev = elevsOnly.last; // גובה קרקע בנקודת המטוס עצמה (אושר לא-null למעלה)
+      final altM = altOverrideM == null ? (tp.altFt ?? 0) * 0.3048 // גובה MSL אמיתי של המטוס — רגל -> מטר (כמו קודם)
+          : (altMsl ? altOverrideM : targetTerrainElev + altOverrideM); // FR-D-304: הגובה שנבחר — MSL קבוע או מעל הקרקע
       final hOffsets = [for (int i = 0; i < survivingIdx.length - 1; i++) 0.0, altM - targetTerrainElev];
       final ratchet = _horizonRatchet(dists, elevsOnly, hObs, hOffsets, marginSlope: marginSlope);
-      final visible = ratchet.last.visible; // רק נקודת המטוס עצמה קובעת — לא מנרטש כל ביניים בנפרד כמו בסריקה
+      final visible = ratchet.last.visible && !(altOverrideM != null && altM < targetTerrainElev); // רק נקודת המטוס עצמה קובעת; FR-D-304: בדריסה — יעד מתחת לקרקע לא גלוי
 
       final bearingToPoint = _bearingDeg(observer.latitude, observer.longitude, tp.lat, tp.lng);
       double? headingDeg = tp.hdDeg;
@@ -1505,7 +1518,7 @@ class ApiService {
       String status, reason;
       if (!visible) {
         status = 'blocked'; reason = 'terrain';
-      } else if (distM > ceiling) {
+      } else if ((altOverrideM == null ? distM : sqrt(distM * distM + pow(altM - distM * distM / (2 * 6371000.0) * (1 - 0.13) - hObs, 2))) > ceiling) { // FR-D-304: בדריסה — טווח אלכסוני, כמו בשרת
         status = 'blocked'; reason = 'radar_range';
       } else if (!dopplerOk) {
         status = 'doppler_blind'; reason = 'doppler';

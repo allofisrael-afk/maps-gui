@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:maps_gui_android/screens/user_guide_screen.dart';
 import 'package:maps_gui_android/state/area_fire_controller.dart';
 import 'package:maps_gui_android/state/map_state.dart';
+import 'package:maps_gui_android/models/route_point.dart'; // FR-D-304: מסלול מתוכנן בבדיקות
+import 'package:shared_preferences/shared_preferences.dart'; // FR-D-304: MapState טוען היסטוריה — אחסון מדומה
 
 void main() {
   group('MarkdownLite — מפענח המדריך המוטמע', () {
@@ -117,6 +119,37 @@ void main() {
       expect(AreaFireController.fmtTime(30), "30 שנ'"); // שניות
       expect(AreaFireController.fmtTime(600), "10 דק'"); // דקות
       expect(AreaFireController.fmtTime(7200), '2.0 שעות'); // שעות
+    });
+  });
+
+  group('MapState — דופלר בגבהים (FR-D-304, אנדרואיד)', () {
+    TestWidgetsFlutterBinding.ensureInitialized(); // נדרש ל-SharedPreferences
+    SharedPreferences.setMockInitialValues({}); // אחסון מדומה
+    test('גבהים: כמה ערכים, יחידות א"ר, MSL; ריק = 0 AGL; ערך שגוי = שגיאה', () {
+      final s = MapState(); // המצב
+      s.radarTgtHeightsText = '32, 12 10'; s.radarTgtUnit = 'kft'; s.radarTgtRef = 'msl'; // שלושה גבהים
+      final hs = s.radarTargetHeights()!; // הפענוח
+      expect(hs.length, 3); // שלושה
+      expect(hs[0].m, closeTo(9753.6, 0.01)); // מטרים
+      expect(hs[0].msl, isTrue); // MSL
+      expect(hs[0].txt, '32 א"ר MSL'); // תיאור לשם החישוב
+      s.radarTgtHeightsText = ''; s.radarTgtUnit = 'm'; s.radarTgtRef = 'agl'; // ריק
+      expect(s.radarTargetHeights()!.single.m, 0.0); // מטרה על הקרקע — כמו קודם
+      s.radarTgtHeightsText = '32, abc'; // שגוי
+      expect(s.radarTargetHeights(), isNull); // שגיאה
+      expect(s.radarError, contains('abc')); // עם הסבר
+    });
+    test('כיוון מהמסלול המתוכנן: הכיוון הכללי נכתב לשדה; מסלול סגור — הודעה', () {
+      final s = MapState(); // המצב
+      s.customRoutePoints = [const RoutePoint(lat: 31.0, lng: 35.0), const RoutePoint(lat: 31.5, lng: 35.0)]; // צפונה
+      s.radarHdgSrc = 'custom'; // מהמסלול
+      final h = s.radarHeadingFromSource()!; // הכיוון
+      expect(h.deg, anyOf(0.0, 360.0)); // צפון
+      expect(s.radarTargetHeadingDeg, h.deg); // נכתב לשדה
+      expect(h.src, contains('מסלול מתוכנן')); // המקור בשם
+      s.customRoutePoints = [const RoutePoint(lat: 31.0, lng: 35.0), const RoutePoint(lat: 31.5, lng: 35.2), const RoutePoint(lat: 31.0001, lng: 35.0001)]; // סגור
+      expect(s.radarHeadingFromSource(), isNull); // אין כיוון כללי
+      expect(s.radarError, contains('סגור')); // הסבר
     });
   });
 }
