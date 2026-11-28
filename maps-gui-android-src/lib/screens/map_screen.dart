@@ -1082,7 +1082,7 @@ class _MapScreenState extends State<MapScreen> {
           // ── FR-D-288: בורר המכ"ם הגלובלי — תמיד גלוי, בין תג הגרסה לכפתורי Undo/Redo; אחרי עמודת הכלים כדי להיות מעליה ──
           Positioned(
             top: MediaQuery.of(context).padding.top + 56,
-            left: 64, right: 104, // בין תג הגרסה (שמאל) לבין Undo/Redo (ימין)
+            left: 8, right: 8, // FR-D-312: כמעט כל הרוחב — השמות נראים. מכווץ — כפתור קטן במרכז (לא מכסה את תג הגרסה ואת Undo/Redo); פתוח — זמנית מעליהם
             child: Align(alignment: Alignment.topCenter, child: GlobalRadarBar(cs: cs, onZoom: (la, lo) => _mapController.move(LatLng(la, lo), max(_mapController.camera.zoom, 10)))), // FR-D-308: זום מרשימת הניהול
           ),
 

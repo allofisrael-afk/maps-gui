@@ -369,13 +369,13 @@ class _ActiveProfileBarState extends State<ActiveProfileBar> {
     final items = <DropdownMenuItem<String>>[
       const DropdownMenuItem(value: '', child: Text('— ללא מכ"ם (ידני) —', style: st)), // ידני
       for (final s in c.sites)
-        DropdownMenuItem(value: '${s['name']}', child: Text('📡 ${s['name']} — ${c.siteTypeName(s)}', style: st, overflow: TextOverflow.ellipsis)), // כל מכ"ם
+        DropdownMenuItem(value: '${s['name']}', child: Text('📡 ${s['name']} — ${c.siteTypeName(s)}', style: st, maxLines: 2, overflow: TextOverflow.ellipsis)), // כל מכ"ם (FR-D-312: עד 2 שורות — השם המלא נראה)
       if (c.library.isNotEmpty || c.myProfileNames.isNotEmpty) // כותרת: כל הסוגים — בחירה יוצרת מכ"ם מוצב בלחיצה אחת
         DropdownMenuItem(value: '#new', enabled: false, child: Text('➕ מכ"ם חדש מסוג:', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: cs.onSurfaceVariant))),
       for (final p in c.library)
-        DropdownMenuItem(value: 'new:lib:${p['file']}', child: Text('➕ 📚 ${p['name']}', style: st, overflow: TextOverflow.ellipsis)), // סוג מהספרייה
+        DropdownMenuItem(value: 'new:lib:${p['file']}', child: Text('➕ 📚 ${p['name']}', style: st, maxLines: 2, overflow: TextOverflow.ellipsis)), // סוג מהספרייה (FR-D-312: עד 2 שורות)
       for (final n in c.myProfileNames)
-        DropdownMenuItem(value: 'new:my:$n', child: Text('➕ 👤 $n', style: st, overflow: TextOverflow.ellipsis)), // סוג שלי
+        DropdownMenuItem(value: 'new:my:$n', child: Text('➕ 👤 $n', style: st, maxLines: 2, overflow: TextOverflow.ellipsis)), // סוג שלי (FR-D-312: עד 2 שורות)
       if (c.library.isEmpty) DropdownMenuItem(value: '#loading', enabled: false, child: Text('(ספריית הסוגים נטענת…)', style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant))),
     ];
     final value = items.any((it) => it.value == c.activeSite) ? c.activeSite : ''; // ערך שלא ברשימה — "ידני" (מונע קריסת DropdownButton)
@@ -398,11 +398,10 @@ class _ActiveProfileBarState extends State<ActiveProfileBar> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(border: Border.all(color: _green), borderRadius: BorderRadius.circular(5), color: _green.withAlpha(22)), // מסגרת בולטת
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text('📡 מכ"ם פעיל', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: cs.onSurface)), // תווית
-          const SizedBox(width: 6),
+        Text('📡 מכ"ם פעיל (הצופה)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: cs.onSurface)), // תווית — FR-D-312: בשורה משלה
+        Row(children: [ // FR-D-312: הבורר בשורה נפרדת, ברוחב מלא — שם המכ"ם הנבחר נראה
           Expanded(child: Semantics(label: 'מכ"ם פעיל לכל הכלים', child: DropdownButton<String>( // הבורר
-            value: value, isExpanded: true, isDense: true, items: items,
+            value: value, isExpanded: true, isDense: true, items: items, menuMaxHeight: 420, // FR-D-312: רשימה גלילה בגובה סביר
             onChanged: (v) async { // בחירה = בכל הכלים
               if (v == null || v.startsWith('#')) return; // כותרות
               if (v.startsWith('new:')) { // סוג — יצירת מכ"ם מוצב ממנו
@@ -531,7 +530,7 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
           return Container(color: act ? const Color(0xFFE8F5E9) : null, child: Row(children: [ // שורה; הפעיל ברקע ירוק בהיר
             Expanded(child: Semantics(button: true, label: act ? 'המכ"ם הפעיל: $n' : 'הפעלת $n', child: InkWell( // שם — לחיצה מפעילה
               onTap: act ? null : () => c.activateSite(n),
-              child: Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text('${act ? '✔ ' : ''}$n', maxLines: 1, overflow: TextOverflow.ellipsis, // שטח לחיצה ≥44
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text('${act ? '✔ ' : ''}$n', maxLines: 2, overflow: TextOverflow.ellipsis, // שטח לחיצה ≥44; FR-D-312: עד 2 שורות
                   style: TextStyle(fontSize: 11, fontWeight: act ? FontWeight.bold : FontWeight.normal, color: Colors.black87))),
             ))),
             if (lat != null && lon != null && widget.onZoom != null) IconButton(tooltip: 'זום ל-$n', icon: const Icon(Icons.zoom_in, size: 18), // זום
@@ -576,7 +575,7 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
       child: Semantics(container: true, label: 'בורר מכ"ם פעיל וניהול המכ"מים המוצבים', child: Material( // T12 (F-041): שם נגיש לבורר הגלובלי
         color: cs.surface.withAlpha(240), borderRadius: BorderRadius.circular(10), elevation: 4,
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 300), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), // רוחב גמיש — מתאים לטלפון צר
+          constraints: const BoxConstraints(maxWidth: 420), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), // רוחב גמיש — מתאים לטלפון צר; FR-D-312: רחב יותר, כדי שהשמות ייראו
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: ActiveProfileBar(cs: cs, notes: false)), // אותו פס כמו בכלים
