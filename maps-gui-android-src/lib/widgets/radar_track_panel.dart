@@ -121,6 +121,25 @@ class _RadarTrackPanelState extends State<RadarTrackPanel> {
     }
     return f; // השדות
   }
+  /// FR-D-309: שורת בדיקה — ☑ הצגה, שם עד 2 שורות (לחיצה בוחרת), מצב, ⏹ ביטול או 🗑 הסרה.
+  Widget _runRow(RadarTrackController c, TrackRun rn) {
+    final cs = widget.cs, selected = rn == c.sel; // צבעים; הנבחרת?
+    final st = rn.running ? '⏳' : (rn.status == 'done' ? '✅' : (rn.status == 'error' ? '⚠️' : 'בוטל')); // מצב קצר
+    return Container(
+      margin: const EdgeInsets.only(bottom: 2),
+      decoration: BoxDecoration(color: selected ? cs.primaryContainer.withAlpha(90) : null, border: Border.all(color: cs.outlineVariant), borderRadius: BorderRadius.circular(3)), // הדגשת הנבחרת
+      child: Row(children: [
+        SizedBox(width: 30, height: 30, child: Checkbox(value: rn.show, visualDensity: VisualDensity.compact, onChanged: (v) => c.update(() => rn.show = v ?? true))), // הצג במפה
+        Expanded(child: InkWell(onTap: rn.result != null ? () => c.selectRun(rn) : null, // בחירה
+            child: Text(rn.running && rn.note.isNotEmpty ? '${rn.label}\n${rn.note}' : rn.label, maxLines: 2, overflow: TextOverflow.ellipsis, // שם (ובזמן ריצה — ההתקדמות)
+                style: TextStyle(fontSize: 9, fontWeight: selected ? FontWeight.bold : FontWeight.normal)))),
+        Tooltip(message: rn.error ?? '', child: Text(st, style: const TextStyle(fontSize: 9))), // מצב (שגיאה במעבר)
+        IconButton(visualDensity: VisualDensity.compact, iconSize: 16, tooltip: rn.running ? 'ביטול' : 'הסרה',
+            icon: Icon(rn.running ? Icons.stop : Icons.delete_outline), onPressed: () => rn.running ? c.cancelRun(rn) : c.removeRun(rn)), // ביטול/הסרה
+      ]),
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -227,10 +246,14 @@ class _RadarTrackPanelState extends State<RadarTrackPanel> {
             ]),
             const SizedBox(height: 4),
             Row(children: [ // הפעלה
-              Expanded(child: _btn('🎯 בדוק מעקב מכ"ם', c.running ? null : () => c.run(), primary: true)),
-              _btn('בטל', c.running ? () => c.cancel() : null), _btn('נקה', r == null && c.rocketPath == null ? null : c.clear),
+              Expanded(child: _btn('🎯 בדוק מעקב מכ"ם', () => c.run(), primary: true)), // FR-D-309: גם בזמן שבדיקה רצה — מוסיפה בדיקה
+              _btn('בטל', c.running ? () => c.cancel() : null), _btn('נקה', c.runs.isEmpty && c.rocketPath == null ? null : c.clear), // בטל = כל מה שרץ; נקה = הכול
             ]),
             if (c.running) const LinearProgressIndicator(minHeight: 2), // התקדמות
+            if (c.runs.isNotEmpty) ...[ // FR-D-309: רשימת הבדיקות — החדשה למעלה
+              _small('בדיקות (${c.runs.length}) — לחיצה על שם בוחרת:'),
+              for (final rn in c.runs.reversed) _runRow(c, rn),
+            ],
             if (c.status.isNotEmpty) Padding(key: _summaryKey, padding: const EdgeInsets.only(top: 4), // T23: עוגן הגלילה
                 child: SelectableText(c.status, style: TextStyle(fontSize: 9.5, color: cs.onSurface))), // הסיכום
             if (r != null && r['track'] != null) SizedBox(width: 269, height: 42, child: CustomPaint(painter: RtTimelinePainter(r['track'] as Map))), // ציר זמן

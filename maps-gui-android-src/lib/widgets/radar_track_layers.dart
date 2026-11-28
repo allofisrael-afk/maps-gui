@@ -89,7 +89,17 @@ List<Widget> buildRadarTrackLayers(RadarTrackController c, LayerHitNotifier<int>
     layers.add(PolylineLayer(polylines: [Polyline(points: c.rocketPath!.map((p) => LatLng(_d(p['lat']), _d(p['lon']))).toList(),
         color: const Color(0xFFCBA6F7), strokeWidth: 3, pattern: StrokePattern.dashed(segments: const [8, 5]))]));
   }
-  final r = c.result; // תוצאת הבדיקה
+  final others = <Polyline>[]; // FR-D-309: הבדיקות המוצגות שאינן הנבחרת — מסלול צבוע דק יותר, לא לחיץ
+  for (final run in c.runs) {
+    if (!run.visible || run == c.sel) continue; // רק מוצגות, בלי הנבחרת
+    final pts = (run.result!['points'] as List).cast<Map>(); // הנקודות
+    for (int i = 1; i < pts.length; i++) { // המסלול הצבוע
+      others.add(Polyline(points: [LatLng(_d(pts[i - 1]['lat']), _d(pts[i - 1]['lon'])), LatLng(_d(pts[i]['lat']), _d(pts[i]['lon']))],
+          color: _keyColor(pts[i]).withAlpha(200), strokeWidth: 3));
+    }
+  }
+  if (others.isNotEmpty) layers.add(PolylineLayer(polylines: others)); // מתחת לנבחרת
+  final r = c.sel?.show == false ? null : c.result; // תוצאת הבדיקה הנבחרת (FR-D-309: אם מוצגת)
   if (r != null) {
     final pts = (r['points'] as List).cast<Map>(); // הנקודות
     final radar = r['radar'] as Map; // המכ"ם

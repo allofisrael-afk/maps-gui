@@ -583,12 +583,12 @@ class MapState extends ChangeNotifier {
   double radialVWidthDeg = 4.0;        // רוחב שדה-הראייה האנכי הכולל (±2° מהמרכז)
   String radialTgtUnit = 'm';          // FR-D-290: יחידות גובה הבחינה — 'm' / 'ft' / 'kft'
   String radialTgtRef = 'agl';         // FR-D-290: ייחוס — 'agl' (כמו קודם) / 'msl'
-  bool radialLosLoading = false;       // חישוב רץ כרגע (batches נשלפים ברקע)
-  int radialLosBatchesDone = 0;
-  int radialLosBatchesTotal = 0;
   String? radialLosError;
-  RadialLosResult? radialLosResult;    // התוצאה האחרונה שחושבה — מוצגת כפוליגון+חישורים על המפה
-  RadialLosCancelToken? _radialLosCancelToken; // הפניה לטוקן הביטול של החישוב הנוכחי, לביטול מהיר
+  RadialLosResult? radialLosResult;    // FR-D-309: תוצאת החישוב הנבחר — הסיכום והידיות (כל החישובים המוצגים מצוירים במפה)
+  final List<DopplerRun> radialRuns = []; // FR-D-309: חישובי רדיוס הראייה — כמה במקביל, כמו בדסקטופ
+  int _radialSeq = 0; // FR-D-309: מספר רץ לשם החישוב
+  DopplerRun? radialSel; // FR-D-309: החישוב הנבחר
+  bool get radialLosLoading => radialRuns.any((r) => r.running); // FR-D-309: יש חישוב שרץ
 
   // הפעל/כבה מצב רדיוס-ראייה — לא מחשב שום דבר, רק מכין את המפה ללחיצה הבאה
   void toggleRadialLosMode() {
@@ -617,9 +617,7 @@ class MapState extends ChangeNotifier {
   // הצבת/הזזת נקודת המשקיף (לחיצה על המפה) — לא מפעילה חישוב, רק תצוגה מקדימה (מטופלת ב-UI לפי השדות)
   void setRadialLosObserver(LatLng p) {
     final prevObs = radialLosObs; // מיקום קודם (או null) — נשמר להיסטוריית Undo לפני הניקוי
-    cancelRadialLos();          // ביטול חישוב קודם שעדיין רץ, אם יש
-    radialLosResult = null;     // תוצאה קודמת לא רלוונטית למשקיף חדש
-    radialLosError = null;
+    radialLosError = null;      // FR-D-309: הצבת משקיף חדש לא מבטלת חישובים שרצים ולא מוחקת תוצאות
     radialLosObs = p;
     notifyListeners();
     if (!_isRestoringUndo) {
@@ -646,55 +644,68 @@ class MapState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // מפעיל את החישוב האמיתי — נקרא רק בלחיצה מפורשת על "הפעל חישוב", לא אוטומטית בהצבת משקיף/גרירה
+  // מפעיל את החישוב האמיתי — נקרא רק בלחיצה מפורשת על "הפעל חישוב", לא אוטומטית בהצבת משקיף/גרירה.
+  // FR-D-309: בלי חסימה בזמן חישוב — כל לחיצה מוסיפה חישוב לרשימה, והקודמים ממשיכים לרוץ
   Future<void> runRadialLos() async {
-    if (radialLosObs == null || radialLosLoading) return;
-    final prevResult = radialLosResult; // תוצאה קודמת (או null) — נשמרת להיסטוריית Undo
-    final token = RadialLosCancelToken();
-    _radialLosCancelToken = token;
-    radialLosLoading = true; radialLosError = null;
-    radialLosBatchesDone = 0; radialLosBatchesTotal = 0;
-    notifyListeners();
+    if (radialLosObs == null) return; // אין משקיף
+    radialLosError = null; // ניקוי הודעה קודמת
+    final obs = radialLosObs!; // המשקיף ברגע ההרצה
+    final h = '${_fmtNum(radialTgtH)}${_unitLbl[radialTgtUnit] ?? ''} ${radialTgtRef == 'msl' ? 'MSL' : 'AGL'}'; // גובה הבחינה לשם החישוב
+    final run = DopplerRun(n: ++_radialSeq, kind: 'radial', // חישוב חדש
+        label: '#$_radialSeq · ${_hhmm()} · ${_fmtNum(radialRangeKm)} ק"מ · ${_fmtNum(radialStartBearingDeg)}°–${_fmtNum(radialEndBearingDeg)}° · $h'); // שם עם הגובה, כמו בדסקטופ
+    radialRuns.add(run); notifyListeners(); // לרשימה
     try {
       final result = await ApiService.fetchRadialLos(
-        observer: radialLosObs!,
+        observer: obs,
         rangeKm: radialRangeKm, minRangeKm: radialMinRangeKm, angleStepDeg: radialAngleStepDeg,
         startBearingDeg: radialStartBearingDeg, endBearingDeg: radialEndBearingDeg,
         obsH: radialObsH, tgtH: heightM(radialTgtH, radialTgtUnit), ridgeMarginDeg: radialRidgeMarginDeg, // FR-D-290: גובה הבחינה במטרים
         verticalCenterDeg: radialVCenterDeg, verticalWidthDeg: radialVWidthDeg,
         tgtMsl: radialTgtRef == 'msl', // FR-D-290: ייחוס הגובה
-        onProgress: (done, total) { // נקרא אחרי כל batch — מציג התקדמות חיה בממשק
-          radialLosBatchesDone = done; radialLosBatchesTotal = total;
-          notifyListeners();
-        },
-        cancelToken: token,
+        onProgress: (done, total) { run.done = done; run.total = total; notifyListeners(); }, // FR-D-309: התקדמות בשורה של החישוב
+        cancelToken: run.token,
       );
-      if (token.isCancelled) return; // בוטל תוך כדי ריצה — לא מציג תוצאה (עשויה להיות חלקית/לא רלוונטית)
-      radialLosResult = result;
-      if (!_isRestoringUndo) {
-        // Redo משתמש בתוצאה השמורה כאן — בלי לשלוח שוב בקשת רשת (מקביל ל-_radialLosLastResult ב-JS)
-        pushUndo('רדיוס ראייה: הפעלת חישוב', makePlacementRestore<RadialLosResult>(
-            (r) { radialLosResult = r; notifyListeners(); },
-            () { radialLosResult = null; notifyListeners(); },
-            () => radialLosResult, prevResult));
-      }
+      if (run.token.isCancelled || !radialRuns.contains(run)) { run.status = 'cancelled'; notifyListeners(); return; } // בוטל/הוסר — לא מציג תוצאה
+      run.radial = result; run.status = 'done'; // התוצאה
+      selectRadialRun(run); // הנבחר — הסיכום והידיות עוברים אליו
+      if (!_isRestoringUndo) pushUndo('רדיוס ראייה: הפעלת חישוב', _radialRunUndo(run, true)); // Undo מסתיר רק את החישוב הזה
     } catch (e) {
-      radialLosError = e.toString().replaceFirst('Exception: ', ''); // כשל (429/גובה משקיף לא זמין) — הצג למשתמש
-    } finally {
-      radialLosLoading = false; notifyListeners(); // מובטח תמיד לאפס — גם במקרה חריג לא-צפוי
+      run.status = 'error'; run.error = e.toString().replaceFirst('Exception: ', ''); // FR-D-309: השגיאה בשורה של החישוב
     }
+    notifyListeners(); // ציור
   }
 
-  // כפתור "בטל" — מסמן את הטוקן לביטול (ה-worker בודק בין כל batch) ומאפס מיד את מצב הטעינה בממשק
+  Function() _radialRunUndo(DopplerRun run, bool present) => () { // FR-D-309: Undo/Redo — מסתיר/מחזיר חישוב אחד
+    run.undone = present; // present=true → מסתירים
+    if (present && radialSel == run) { radialSel = null; radialLosResult = null; } // לא נבחר יותר
+    notifyListeners(); // ציור
+    return _radialRunUndo(run, !present); // הכיוון ההפוך
+  };
+
+  void selectRadialRun(DopplerRun run) { radialSel = run; radialLosResult = run.radial; notifyListeners(); } // FR-D-309: בחירת חישוב — הסיכום והידיות
+
+  void cancelRadialRun(DopplerRun run) { run.token.cancel(); if (run.running) run.status = 'cancelled'; notifyListeners(); } // FR-D-309: ביטול אחד — האחרים ממשיכים
+
+  void removeRadialRun(DopplerRun run) { // FR-D-309: הסרה מהרשימה ומהמפה
+    run.token.cancel(); radialRuns.remove(run); // ביטול והסרה
+    if (radialSel == run) { // הוסר הנבחר
+      radialSel = null; radialLosResult = null; // ניקוי
+      final next = radialRuns.where((r) => r.status == 'done' && !r.undone).toList(); // האחרון שהסתיים
+      if (next.isNotEmpty) selectRadialRun(next.last); // נבחר במקומו
+    }
+    notifyListeners(); // ציור
+  }
+
+  // FR-D-309: עוצר את כל החישובים שעוד רצים (בלי למחוק תוצאות)
   void cancelRadialLos() {
-    _radialLosCancelToken?.cancel();
-    radialLosLoading = false;
+    for (final r in radialRuns) { if (r.running) { r.token.cancel(); r.status = 'cancelled'; } } // רק מה שרץ
     notifyListeners();
   }
 
   // ניקוי מלא — נקרא מ-resetMap וגם בהצבת משקיף חדש/כיבוי הכלי (לא נערמות תוצאות ישנות)
   void clearRadialLosResult() {
-    cancelRadialLos();
+    for (final r in radialRuns) { r.token.cancel(); } // FR-D-309: ניקוי מלא — כל החישובים
+    radialRuns.clear(); radialSel = null; // הרשימה
     radialLosObs = null;
     radialLosResult = null;
     radialLosError = null;
@@ -1256,9 +1267,8 @@ class MapState extends ChangeNotifier {
     activeNotamCategories = {}; // ביטול סימון קטגוריות NOTAM — המטמון (uasNotamZones) נשאר כדי שלא יידרש fetch חוזר בהפעלה הבאה
     uasCoordActive = false; // כיבוי שכבת אזורי התיאום
     airportCtrActive = false; // כיבוי שכבת גבולות ה-CTR
-    _radialLosCancelToken?.cancel(); // ביטול job רדיוס-ראייה רץ, אם יש — לפני איפוס שאר השדות
     radialLosMode = false; radialLosObs = null; radialLosResult = null; // איפוס מצב/משקיף/תוצאה רדיוס-ראייה
-    radialLosLoading = false; radialLosError = null;
+    for (final r in radialRuns) { r.token.cancel(); } radialRuns.clear(); radialSel = null; radialLosError = null; // FR-D-309: כל החישובים
     for (final r in dopplerRuns) { r.token.cancel(); } // ביטול כל חישובי הדופלר שרצים (FR-D-304: כמה במקביל)
     dopplerRuns.clear(); dopplerSel = null; routeEvalResult = null; // FR-D-304: ניקוי הרשימה
     radarMode = false; radarObs = null; radarResult = null; // איפוס מצב/משקיף/תוצאה מכ"ם דופלר
@@ -1277,7 +1287,7 @@ class MapState extends ChangeNotifier {
 class DopplerRun {
   DopplerRun({required this.n, required this.kind, required this.label, this.routeSrc = ''}); // יצירה
   final int n; // מספר רץ
-  final String kind; // 'scan' / 'route'
+  final String kind; // 'scan' / 'route' / 'radial' (FR-D-309)
   final String label; // שם (כולל הגובה)
   final String routeSrc; // 'fr24' / 'custom' (רק להערכת מסלול)
   final RadialLosCancelToken token = RadialLosCancelToken(); // ביטול של החישוב הזה בלבד
@@ -1288,6 +1298,7 @@ class DopplerRun {
   bool undone = false; // הוסתר ב-Undo
   RadarDopplerResult? scan; // תוצאת סריקה
   RouteEvaluationResult? route; // תוצאת הערכת מסלול
+  RadialLosResult? radial; // FR-D-309: תוצאת רדיוס ראייה (kind == 'radial')
   bool get running => status == 'running'; // עדיין רץ
   bool get visible => show && !undone && status == 'done'; // מצויר במפה
 }

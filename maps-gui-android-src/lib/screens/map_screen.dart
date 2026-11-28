@@ -295,7 +295,7 @@ class _MapScreenState extends State<MapScreen> {
     const distCalc = Distance();
     final result = state.radialLosResult;
     final LatLng startPt, endPt;
-    if (result != null && result.rays.isNotEmpty) {
+    if (result != null && result.rays.isNotEmpty && result.observer == obs) { // FR-D-309: רק תוצאה של המשקיף הנוכחי
       startPt = result.rays.first.point;
       endPt = result.rays.last.point;
     } else {
@@ -1228,9 +1228,9 @@ class _MapScreenState extends State<MapScreen> {
     final obs = state.radialLosObs;
     if (obs == null) return layers; // אין עדיין נקודת תצפית — אין מה לצייר
     const distCalc = Distance();
-    final result = state.radialLosResult;
+    final shown = state.radialRuns.where((r) => r.visible && r.radial != null).toList(); // FR-D-309: כל החישובים המוצגים
 
-    if (result == null) {
+    if (!shown.any((r) => r.radial!.observer == obs)) { // FR-D-309: אין תוצאה מוצגת למשקיף הנוכחי
       // תצוגה מקדימה בלבד — שני קווים מקווקווים מהמשקיף, לפי השדות הנוכחיים, לא מחושבת
       final rangeM = state.radialRangeKm * 1000;
       final startPt = distCalc.offset(obs, rangeM, state.radialStartBearingDeg);
@@ -1241,14 +1241,16 @@ class _MapScreenState extends State<MapScreen> {
         Polyline(points: [obs, endPt], color: const Color(0xFFF9E2AF), strokeWidth: 1.5,
             pattern: StrokePattern.dashed(segments: [8, 6])), // אותו תיקון — קו הסיום של המגזר
       ]));
-    } else {
+    }
+    for (final run in shown) { // FR-D-309: כל חישוב מוצג — פוליגון וחישורים משלו
+      final result = run.radial!; // התוצאה של החישוב הזה
       // תוצאה מחושבת — פוליגון רקע צהוב מעומעם (הצבע העיקרי בחישורים) + קו חישור לכל אזימוט
       final polygonPoints = result.rays.map((r) => r.point).toList();
       if (result.spanDeg < 360) polygonPoints.insert(0, result.observer); // פרוסת-פיצה למגזר חלקי
       if (polygonPoints.length >= 3) {
         layers.add(PolygonLayer(polygons: [
           Polygon(points: polygonPoints, color: const Color(0xFFF9E2AF).withAlpha(30),
-              borderColor: const Color(0xFFF9E2AF), borderStrokeWidth: 1.5),
+              borderColor: const Color(0xFFF9E2AF), borderStrokeWidth: run == state.radialSel ? 2.5 : 1.5), // FR-D-309: הנבחר בגבול עבה יותר
         ]));
       }
       final minRangeM = result.minRangeKm * 1000;
@@ -1934,8 +1936,7 @@ class _MapScreenState extends State<MapScreen> {
     // מצב רדיוס-ראייה רדיאלי — לחיצה בודדת (לא זוג כמו LOS) ממקמת/מזיזה משקיף בלבד;
     // לא מפעילה חישוב (רק תצוגה מקדימה, מטופלת ב-_buildRadialLosLayers לפי השדות הנוכחיים)
     if (state.radialLosMode) {
-      if (state.radialLosLoading) return; // מתעלם מלחיצות חדשות בזמן שחישוב קודם עדיין רץ
-      state.setRadialLosObserver(point);
+      state.setRadialLosObserver(point); // FR-D-309: גם בזמן שחישוב רץ — הצבה חדשה לא מבטלת אותו
       return;
     }
     // מצב תצפית מכ"ם דופלר — אותה זרימה בדיוק כמו רדיוס-ראייה רדיאלי
@@ -3261,26 +3262,13 @@ class _RadialLosPanelState extends State<_RadialLosPanel> {
               _settingsPresetUI(),
 
               const SizedBox(height: 4),
-              if (s.radialLosLoading) ...[
-                // ריצה פעילה — שורת התקדמות (מספר batches שהושלמו) + כפתור ביטול בלבד
-                Text(
-                  s.radialLosBatchesTotal > 0
-                      ? 'מחשב... ${s.radialLosBatchesDone}/${s.radialLosBatchesTotal}'
-                      : 'מתחיל חישוב...',
-                  style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonal(
-                    onPressed: s.cancelRadialLos, // מבטל את החישוב הרץ מיידית בצד הלקוח
-                    style: FilledButton.styleFrom(
-                        backgroundColor: cs.errorContainer, foregroundColor: cs.onErrorContainer, visualDensity: VisualDensity.compact),
-                    child: const Text('בטל', style: TextStyle(fontSize: 11)),
-                  ),
-                ),
-              ] else ...[
+              if (s.radialRuns.isNotEmpty) ...[ // FR-D-309: רשימת החישובים — כמה במקביל
+                _header('חישובים (${s.radialRuns.length})'),
+                for (final r in s.radialRuns.reversed) toolRunRow(r, cs, selected: r == s.radialSel, // החדש למעלה
+                    onShow: (v) { r.show = v; s.updateRadialLosParam(() {}); }, onSelect: () => s.selectRadialRun(r),
+                    onCancel: () => s.cancelRadialRun(r), onRemove: () => s.removeRadialRun(r)),
+              ],
+              ...[
                 if (s.radialLosError != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
@@ -3290,7 +3278,7 @@ class _RadialLosPanelState extends State<_RadialLosPanel> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
-                      '${s.radialLosResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radialLosResult!.nBearings} כיוונים, ${s.radialLosResult!.clearCount} פנויים לגמרי',
+                      '${s.radialSel != null ? '#${s.radialSel!.n}: ' : ''}${s.radialLosResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radialLosResult!.nBearings} כיוונים, ${s.radialLosResult!.clearCount} פנויים לגמרי', // FR-D-309: סיכום החישוב הנבחר
                       style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant),
                       textAlign: TextAlign.center,
                     ),
@@ -3520,21 +3508,9 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
     );
   }
 
-  Widget _dopplerRunRow(MapState s, DopplerRun r, ColorScheme cs) { // FR-D-304: שורת חישוב — הצג/הסתר, שם (לחיצה בוחרת), מצב, ביטול/הסרה
-    final st = r.running ? '⏳ ${r.total > 0 ? '${r.done}/${r.total}' : '…'}' : (r.status == 'done' ? '✅' : (r.status == 'error' ? '⚠️' : 'בוטל')); // מצב קצר
-    return Container(
-      margin: const EdgeInsets.only(bottom: 2),
-      decoration: BoxDecoration(color: r == s.dopplerSel ? cs.primaryContainer.withAlpha(90) : null, border: Border.all(color: cs.outlineVariant), borderRadius: BorderRadius.circular(3)), // הדגשת הנבחר
-      child: Row(children: [
-        SizedBox(width: 30, height: 30, child: Checkbox(value: r.show, visualDensity: VisualDensity.compact, onChanged: (v) { r.show = v ?? true; s.updateRadarParam(() {}); })), // הצג במפה
-        Expanded(child: InkWell(onTap: r.status == 'done' ? () => s.selectDopplerRun(r) : null, // בחירה
-            child: Text(r.label, style: TextStyle(fontSize: 9, fontWeight: r == s.dopplerSel ? FontWeight.bold : FontWeight.normal), maxLines: 2, overflow: TextOverflow.ellipsis))), // השם (עד 2 שורות — בלי גלילה אופקית)
-        Tooltip(message: r.error ?? '', child: Text(st, style: const TextStyle(fontSize: 9))), // מצב (שגיאה במעבר)
-        IconButton(visualDensity: VisualDensity.compact, iconSize: 16, tooltip: r.running ? 'ביטול' : 'הסרה',
-            icon: Icon(r.running ? Icons.stop : Icons.delete_outline), onPressed: () => r.running ? s.cancelDopplerRun(r) : s.removeDopplerRun(r)), // ביטול/הסרה
-      ]),
-    );
-  }
+  Widget _dopplerRunRow(MapState s, DopplerRun r, ColorScheme cs) => toolRunRow(r, cs, selected: r == s.dopplerSel, // FR-D-304: שורת חישוב (משותפת, FR-D-309)
+      onShow: (v) { r.show = v; s.updateRadarParam(() {}); }, onSelect: () => s.selectDopplerRun(r),
+      onCancel: () => s.cancelDopplerRun(r), onRemove: () => s.removeDopplerRun(r));
 
   Widget _dropdownRow<T>(String label, T value, List<T> options, List<String> labels, void Function(T) onChanged, {bool enabled = true}) { // enabled=false: נעול (FR-D-288)
     final cs = widget.cs;
@@ -4589,4 +4565,23 @@ class _ScaleBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// FR-D-309: שורת חישוב ברשימה — משותפת לדופלר, להערכת המסלול ולרדיוס הראייה:
+/// ☑ הצגה במפה, שם עד 2 שורות (לחיצה בוחרת), מצב קצר (שגיאה בריחוף), ⏹ ביטול או 🗑 הסרה.
+Widget toolRunRow(DopplerRun r, ColorScheme cs, {required bool selected, required void Function(bool) onShow,
+    required VoidCallback onSelect, required VoidCallback onCancel, required VoidCallback onRemove}) {
+  final st = r.running ? '⏳ ${r.total > 0 ? '${r.done}/${r.total}' : '…'}' : (r.status == 'done' ? '✅' : (r.status == 'error' ? '⚠️' : 'בוטל')); // מצב קצר
+  return Container(
+    margin: const EdgeInsets.only(bottom: 2),
+    decoration: BoxDecoration(color: selected ? cs.primaryContainer.withAlpha(90) : null, border: Border.all(color: cs.outlineVariant), borderRadius: BorderRadius.circular(3)), // הדגשת הנבחר
+    child: Row(children: [
+      SizedBox(width: 30, height: 30, child: Checkbox(value: r.show, visualDensity: VisualDensity.compact, onChanged: (v) => onShow(v ?? true))), // הצג במפה
+      Expanded(child: InkWell(onTap: r.status == 'done' ? onSelect : null, // בחירה
+          child: Text(r.label, style: TextStyle(fontSize: 9, fontWeight: selected ? FontWeight.bold : FontWeight.normal), maxLines: 2, overflow: TextOverflow.ellipsis))), // השם (עד 2 שורות — בלי גלילה אופקית)
+      Tooltip(message: r.error ?? '', child: Text(st, style: const TextStyle(fontSize: 9))), // מצב (שגיאה במעבר)
+      IconButton(visualDensity: VisualDensity.compact, iconSize: 16, tooltip: r.running ? 'ביטול' : 'הסרה',
+          icon: Icon(r.running ? Icons.stop : Icons.delete_outline), onPressed: r.running ? onCancel : onRemove), // ביטול/הסרה
+    ]),
+  );
 }

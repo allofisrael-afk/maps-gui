@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:maps_gui_android/screens/user_guide_screen.dart';
 import 'package:maps_gui_android/state/area_fire_controller.dart';
 import 'package:maps_gui_android/state/map_state.dart';
+import 'package:maps_gui_android/state/radar_track_controller.dart'; // FR-D-309: בדיקות מעקב במקביל
 import 'package:maps_gui_android/widgets/radar_track_layers.dart'; // FR-D-308: גזרות המכ"מים המוצבים
 import 'package:maps_gui_android/models/route_point.dart'; // FR-D-304: מסלול מתוכנן בבדיקות
 import 'package:shared_preferences/shared_preferences.dart'; // FR-D-304: MapState טוען היסטוריה — אחסון מדומה
@@ -151,6 +152,43 @@ void main() {
       s.customRoutePoints = [const RoutePoint(lat: 31.0, lng: 35.0), const RoutePoint(lat: 31.5, lng: 35.2), const RoutePoint(lat: 31.0001, lng: 35.0001)]; // סגור
       expect(s.radarHeadingFromSource(), isNull); // אין כיוון כללי
       expect(s.radarError, contains('סגור')); // הסבר
+    });
+  });
+
+  group('רדיוס ראייה — כמה חישובים במקביל (FR-D-309)', () {
+    test('ביטול אחד לא נוגע באחרים; הסרת הנבחר בוחרת את האחרון שהסתיים', () {
+      SharedPreferences.setMockInitialValues({}); // אחסון מדומה
+      final s = MapState(); // המצב
+      final a = DopplerRun(n: 1, kind: 'radial', label: 'a')..status = 'done'; // הסתיים
+      final b = DopplerRun(n: 2, kind: 'radial', label: 'b'); // רץ
+      final c = DopplerRun(n: 3, kind: 'radial', label: 'c')..status = 'done'; // הסתיים
+      s.radialRuns.addAll([a, b, c]); // לרשימה
+      expect(s.radialLosLoading, isTrue); // b רץ
+      s.cancelRadialRun(b); // ביטול b בלבד
+      expect(b.status, 'cancelled'); expect(a.status, 'done'); expect(s.radialLosLoading, isFalse); // האחרים לא נפגעו
+      s.selectRadialRun(c); s.removeRadialRun(c); // הסרת הנבחר
+      expect(s.radialSel, a); // האחרון שהסתיים נבחר במקומו
+      s.setRadialLosObserver(const LatLng(31.7, 35.0)); // הצבת משקיף חדש
+      expect(s.radialRuns.length, 2); // לא מחקה חישובים
+    });
+  });
+
+  group('בדיקת מעקב — כמה בדיקות במקביל (FR-D-309)', () {
+    test('ביטול אחת לא נוגע באחרות; הסרת הנבחרת בוחרת את האחרונה עם תוצאה', () {
+      final c = RadarTrackController(); // הבקר
+      Map<String, dynamic> res() => {'points': [], 'summary': {'detected_any': true, 'coverage_pct': 50, 'duration_s': 10, 'reason_seconds': {'ok': 5}}, // תוצאה מינימלית לסיכום
+          'terrain': {'cells': 1, 'missing': 0}};
+      final a = TrackRun(1)..status = 'done'..result = res()..opts = {'source': 'fr24'}; // הסתיימה
+      final b = TrackRun(2); // רצה
+      final d = TrackRun(3)..status = 'done'..result = res()..opts = {'source': 'ballistic'}; // הסתיימה
+      c.runs.addAll([a, b, d]); // לרשימה
+      expect(c.running, isTrue); // b רצה
+      c.cancelRun(b); // ביטול b בלבד
+      expect(b.status, 'cancelled'); expect(c.running, isFalse); // האחרות לא נפגעו
+      c.sel = d; c.removeRun(d); // הסרת הנבחרת
+      expect(c.sel, a); expect(c.result, same(a.result)); // האחרונה עם תוצאה נבחרה במקומה
+      c.setBallistic(path: [{'t': 0, 'lat': 31.0, 'lon': 35.0}]); // מסלול בליסטי חדש
+      expect(c.runs.contains(a), isTrue); // בדיקה ממקור אחר נשארת
     });
   });
 
