@@ -121,6 +121,25 @@ class _RadarTrackPanelState extends State<RadarTrackPanel> {
     }
     return f; // השדות
   }
+  /// FR-D-309: שורת בדיקה — ☑ הצגה, שם עד 2 שורות (לחיצה בוחרת), מצב, ⏹ ביטול או 🗑 הסרה.
+  Widget _runRow(RadarTrackController c, TrackRun rn) {
+    final cs = widget.cs, selected = rn == c.sel; // צבעים; הנבחרת?
+    final st = rn.running ? '⏳' : (rn.status == 'done' ? '✅' : (rn.status == 'error' ? '⚠️' : 'בוטל')); // מצב קצר
+    return Container(
+      margin: const EdgeInsets.only(bottom: 2),
+      decoration: BoxDecoration(color: selected ? cs.primaryContainer.withAlpha(90) : null, border: Border.all(color: cs.outlineVariant), borderRadius: BorderRadius.circular(3)), // הדגשת הנבחרת
+      child: Row(children: [
+        SizedBox(width: 30, height: 30, child: Checkbox(value: rn.show, visualDensity: VisualDensity.compact, onChanged: (v) => c.update(() => rn.show = v ?? true))), // הצג במפה
+        Expanded(child: InkWell(onTap: rn.result != null ? () => c.selectRun(rn) : null, // בחירה
+            child: Text(rn.running && rn.note.isNotEmpty ? '${rn.label}\n${rn.note}' : rn.label, maxLines: 2, overflow: TextOverflow.ellipsis, // שם (ובזמן ריצה — ההתקדמות)
+                style: TextStyle(fontSize: 9, fontWeight: selected ? FontWeight.bold : FontWeight.normal)))),
+        Tooltip(message: rn.error ?? '', child: Text(st, style: const TextStyle(fontSize: 9))), // מצב (שגיאה במעבר)
+        IconButton(visualDensity: VisualDensity.compact, iconSize: 16, tooltip: rn.running ? 'ביטול' : 'הסרה',
+            icon: Icon(rn.running ? Icons.stop : Icons.delete_outline), onPressed: () => rn.running ? c.cancelRun(rn) : c.removeRun(rn)), // ביטול/הסרה
+      ]),
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -227,10 +246,14 @@ class _RadarTrackPanelState extends State<RadarTrackPanel> {
             ]),
             const SizedBox(height: 4),
             Row(children: [ // הפעלה
-              Expanded(child: _btn('🎯 בדוק מעקב מכ"ם', c.running ? null : () => c.run(), primary: true)),
-              _btn('בטל', c.running ? () => c.cancel() : null), _btn('נקה', r == null && c.rocketPath == null ? null : c.clear),
+              Expanded(child: _btn('🎯 בדוק מעקב מכ"ם', () => c.run(), primary: true)), // FR-D-309: גם בזמן שבדיקה רצה — מוסיפה בדיקה
+              _btn('בטל', c.running ? () => c.cancel() : null), _btn('נקה', c.runs.isEmpty && c.rocketPath == null ? null : c.clear), // בטל = כל מה שרץ; נקה = הכול
             ]),
             if (c.running) const LinearProgressIndicator(minHeight: 2), // התקדמות
+            if (c.runs.isNotEmpty) ...[ // FR-D-309: רשימת הבדיקות — החדשה למעלה
+              _small('בדיקות (${c.runs.length}) — לחיצה על שם בוחרת:'),
+              for (final rn in c.runs.reversed) _runRow(c, rn),
+            ],
             if (c.status.isNotEmpty) Padding(key: _summaryKey, padding: const EdgeInsets.only(top: 4), // T23: עוגן הגלילה
                 child: SelectableText(c.status, style: TextStyle(fontSize: 9.5, color: cs.onSurface))), // הסיכום
             if (r != null && r['track'] != null) SizedBox(width: 269, height: 42, child: CustomPaint(painter: RtTimelinePainter(r['track'] as Map))), // ציר זמן
@@ -346,13 +369,13 @@ class _ActiveProfileBarState extends State<ActiveProfileBar> {
     final items = <DropdownMenuItem<String>>[
       const DropdownMenuItem(value: '', child: Text('— ללא מכ"ם (ידני) —', style: st)), // ידני
       for (final s in c.sites)
-        DropdownMenuItem(value: '${s['name']}', child: Text('📡 ${s['name']} — ${c.siteTypeName(s)}', style: st, overflow: TextOverflow.ellipsis)), // כל מכ"ם
+        DropdownMenuItem(value: '${s['name']}', child: Text('📡 ${s['name']} — ${c.siteTypeName(s)}', style: st, maxLines: 2, overflow: TextOverflow.ellipsis)), // כל מכ"ם (FR-D-312: עד 2 שורות — השם המלא נראה)
       if (c.library.isNotEmpty || c.myProfileNames.isNotEmpty) // כותרת: כל הסוגים — בחירה יוצרת מכ"ם מוצב בלחיצה אחת
         DropdownMenuItem(value: '#new', enabled: false, child: Text('➕ מכ"ם חדש מסוג:', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: cs.onSurfaceVariant))),
       for (final p in c.library)
-        DropdownMenuItem(value: 'new:lib:${p['file']}', child: Text('➕ 📚 ${p['name']}', style: st, overflow: TextOverflow.ellipsis)), // סוג מהספרייה
+        DropdownMenuItem(value: 'new:lib:${p['file']}', child: Text('➕ 📚 ${p['name']}', style: st, maxLines: 2, overflow: TextOverflow.ellipsis)), // סוג מהספרייה (FR-D-312: עד 2 שורות)
       for (final n in c.myProfileNames)
-        DropdownMenuItem(value: 'new:my:$n', child: Text('➕ 👤 $n', style: st, overflow: TextOverflow.ellipsis)), // סוג שלי
+        DropdownMenuItem(value: 'new:my:$n', child: Text('➕ 👤 $n', style: st, maxLines: 2, overflow: TextOverflow.ellipsis)), // סוג שלי (FR-D-312: עד 2 שורות)
       if (c.library.isEmpty) DropdownMenuItem(value: '#loading', enabled: false, child: Text('(ספריית הסוגים נטענת…)', style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant))),
     ];
     final value = items.any((it) => it.value == c.activeSite) ? c.activeSite : ''; // ערך שלא ברשימה — "ידני" (מונע קריסת DropdownButton)
@@ -375,11 +398,10 @@ class _ActiveProfileBarState extends State<ActiveProfileBar> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(border: Border.all(color: _green), borderRadius: BorderRadius.circular(5), color: _green.withAlpha(22)), // מסגרת בולטת
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text('📡 מכ"ם פעיל', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: cs.onSurface)), // תווית
-          const SizedBox(width: 6),
+        Text('📡 מכ"ם פעיל (הצופה)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: cs.onSurface)), // תווית — FR-D-312: בשורה משלה
+        Row(children: [ // FR-D-312: הבורר בשורה נפרדת, ברוחב מלא — שם המכ"ם הנבחר נראה
           Expanded(child: Semantics(label: 'מכ"ם פעיל לכל הכלים', child: DropdownButton<String>( // הבורר
-            value: value, isExpanded: true, isDense: true, items: items,
+            value: value, isExpanded: true, isDense: true, items: items, menuMaxHeight: 420, // FR-D-312: רשימה גלילה בגובה סביר
             onChanged: (v) async { // בחירה = בכל הכלים
               if (v == null || v.startsWith('#')) return; // כותרות
               if (v.startsWith('new:')) { // סוג — יצירת מכ"ם מוצב ממנו
@@ -420,8 +442,9 @@ class _ActiveProfileBarState extends State<ActiveProfileBar> {
 /// הבורר הגלובלי (FR-D-288) — תמיד גלוי בראש המפה: המכ"ם הפעיל, וניהול הרשימה (חדש / עריכה / מיקום / שכפול / מחיקה /
 /// ייצוא / ייבוא). אותה רשימה ואותו פורמט JSON כמו בדסקטופ.
 class GlobalRadarBar extends StatefulWidget {
-  const GlobalRadarBar({super.key, required this.cs});
+  const GlobalRadarBar({super.key, required this.cs, this.onZoom});
   final ColorScheme cs; // ערכת הצבעים
+  final void Function(double lat, double lon)? onZoom; // FR-D-308: מרכוז המפה על מכ"ם מרשימת הניהול (מסך המפה מספק)
 
   @override
   State<GlobalRadarBar> createState() => _GlobalRadarBarState();
@@ -430,6 +453,8 @@ class GlobalRadarBar extends StatefulWidget {
 class _GlobalRadarBarState extends State<GlobalRadarBar> {
   bool _open = false; // כפתורי הניהול גלויים
   String _msg = ''; // הודעה אחרונה
+  bool _min = false; // FR-D-312: הפס מכווץ לכפתור קטן — מפנה את המפה
+  String? _lastActive; // FR-D-312: המכ"ם הפעיל בציור הקודם — לזיהוי בחירה חדשה
 
   Future<void> _editDialog(RadarTrackController c, {String? oldName}) async {
     // חלון: שם וסוג — מכ"ם חדש, או עריכת המכ"ם הפעיל
@@ -476,15 +501,46 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
     if (mounted) setState(() => _msg = e ?? '✔ הסוג שוכפל — השדות פתוחים לעריכה');
   }
 
-  Future<void> _confirmDelete(RadarTrackController c) async {
-    // אישור מחיקת המכ"ם הפעיל
-    final s = c.site; if (s == null) return; // אין
+  Future<void> _confirmDelete(RadarTrackController c, [String? name]) async {
+    // אישור מחיקת מכ"ם: לפי שם (FR-D-308, מרשימת הניהול), או הפעיל כשלא נמסר שם
+    final n = name ?? (c.site?['name'] as String?); if (n == null) return; // אין
     final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
-      content: Text('למחוק את "${s['name']}"?'),
+      content: Text('למחוק את "$n"?'),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('ביטול')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('מחק'))],
     )));
-    if (ok == true) { await c.deleteActiveSite(); if (mounted) setState(() => _msg = 'נמחק'); }
+    if (ok == true) { await c.deleteSite(n); if (mounted) setState(() => _msg = 'נמחק'); } // FR-D-308: מחיקה לפי שם
+  }
+
+  /// FR-D-308: רשימת הניהול — כל המכ"מים המוצבים: לחיצה על השם מפעילה, 🔍 זום, 🗑 מחיקה; ומתג הצגת הגזרות.
+  Widget _manageList(RadarTrackController c) {
+    final cs = widget.cs; // צבעים
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text('📋 מכ"מים מוצבים (${c.sites.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))), // כותרת עם מספר
+        Semantics(label: 'הצג גזרות כיסוי על המפה', child: Checkbox(value: c.showSiteSectors, visualDensity: VisualDensity.compact, // מתג הגזרות
+            onChanged: (v) => c.setShowSiteSectors(v ?? true))),
+        const Text('גזרות', style: TextStyle(fontSize: 10)), // תווית המתג
+      ]),
+      if (c.sites.isEmpty) Text('אין מכ"מים מוצבים. "+" מוסיף.', style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)), // ריק
+      if (c.sites.isNotEmpty) ConstrainedBox(constraints: const BoxConstraints(maxHeight: 160), child: ListView(shrinkWrap: true, children: [ // גלילה כשהרשימה ארוכה
+        for (final s in c.sites) Builder(builder: (_) {
+          final p = (s['params'] as Map?) ?? const {}, n = '${s['name']}', act = n == c.activeSite; // פרמטרים, שם, פעיל?
+          final lat = (p['lat'] as num?)?.toDouble(), lon = (p['lon'] as num?)?.toDouble(); // מיקום
+          return Container(color: act ? const Color(0xFFE8F5E9) : null, child: Row(children: [ // שורה; הפעיל ברקע ירוק בהיר
+            Expanded(child: Semantics(button: true, label: act ? 'המכ"ם הפעיל: $n' : 'הפעלת $n', child: InkWell( // שם — לחיצה מפעילה
+              onTap: act ? null : () => c.activateSite(n),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text('${act ? '✔ ' : ''}$n', maxLines: 2, overflow: TextOverflow.ellipsis, // שטח לחיצה ≥44; FR-D-312: עד 2 שורות
+                  style: TextStyle(fontSize: 11, fontWeight: act ? FontWeight.bold : FontWeight.normal, color: Colors.black87))),
+            ))),
+            if (lat != null && lon != null && widget.onZoom != null) IconButton(tooltip: 'זום ל-$n', icon: const Icon(Icons.zoom_in, size: 18), // זום
+                padding: const EdgeInsets.all(12), constraints: const BoxConstraints(), onPressed: () => widget.onZoom!(lat, lon)),
+            IconButton(tooltip: 'מחיקת $n', icon: const Icon(Icons.delete_outline, size: 18), // מחיקה, באישור
+                padding: const EdgeInsets.all(12), constraints: const BoxConstraints(), onPressed: () => _confirmDelete(c, n)),
+          ]));
+        }),
+      ])),
+    ]);
   }
 
   @override
@@ -494,16 +550,37 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
     final hasSite = c.site != null, locked = c.activeType?['lib'] == true; // מצב
     Widget btn(IconData ic, String tip, VoidCallback? fn) => Semantics(label: tip, button: true, child: IconButton( // כפתור ≥44×44
         tooltip: tip, onPressed: fn, icon: Icon(ic, size: 18), padding: const EdgeInsets.all(12), constraints: const BoxConstraints()));
+    if (c.activeSite != _lastActive) { // FR-D-312: המכ"ם הפעיל השתנה
+      final chosen = _lastActive != null && c.activeSite.isNotEmpty; // נבחר צופה (לא בציור הראשון, ולא מעבר לידני)
+      _lastActive = c.activeSite; // לפעם הבאה
+      if (chosen && !_open) WidgetsBinding.instance.addPostFrameCallback((_) { // אחרי הציור — לא בתוך build
+        if (mounted && !context.read<RadarTrackController>().sitePick) setState(() => _min = true); // מתכווץ — אלא אם ממתינים להקשה למיקום המכ"ם
+      });
+    }
+    if (_min && !c.sitePick) { // FR-D-312: כפתור קטן בלבד — שם הצופה; הקשה פותחת את הפס להחלפה
+      final s = c.site; // המכ"ם הפעיל
+      final lbl = s == null ? '📡 ידני — בחר צופה' : '📡 ${s['name']}'; // הטקסט
+      return Directionality(textDirection: TextDirection.rtl, child: Semantics(button: true, label: 'שינוי צופה. הצופה הנוכחי: ${s == null ? 'ידני' : s['name']}', // שם נגיש
+        child: Material(color: cs.surface.withAlpha(235), borderRadius: BorderRadius.circular(18), elevation: 3, // גלולה קטנה
+          child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => setState(() => _min = false), // פתיחת הפס
+            child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 36, maxWidth: 200), // גובה מגע סביר, רוחב מוגבל
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(child: Text(lbl, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: s == null ? cs.onSurfaceVariant : const Color(0xFF16A34A)))), // שם הצופה (ירוק = פעיל)
+                const SizedBox(width: 4),
+                Icon(Icons.swap_horiz, size: 16, color: cs.onSurfaceVariant), // סימן "החלפה"
+              ])))))));
+    }
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Semantics(container: true, label: 'בורר מכ"ם פעיל וניהול המכ"מים המוצבים', child: Material( // T12 (F-041): שם נגיש לבורר הגלובלי
         color: cs.surface.withAlpha(240), borderRadius: BorderRadius.circular(10), elevation: 4,
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 300), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), // רוחב גמיש — מתאים לטלפון צר
+          constraints: const BoxConstraints(maxWidth: 420), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), // רוחב גמיש — מתאים לטלפון צר; FR-D-312: רחב יותר, כדי שהשמות ייראו
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: ActiveProfileBar(cs: cs, notes: false)), // אותו פס כמו בכלים
               btn(_open ? Icons.expand_less : Icons.tune, _open ? 'הסתר ניהול מכ"מים' : 'ניהול מכ"מים מוצבים', () => setState(() => _open = !_open)), // הרחבה
+              btn(Icons.close_fullscreen, 'הסתר את הפס (נשאר כפתור קטן לשינוי צופה)', () => setState(() { _min = true; _open = false; })), // FR-D-312: פינוי המפה
             ]),
             if (c.sitePick) Text('הקש על המפה למיקום המכ"ם הפעיל', style: TextStyle(fontSize: 10, color: cs.primary)), // מצב מיקום
             if (_open || hasSite) // T1 (F-036, Q-R5-2): הבהרה בולטת כשמוצג שם מוצר או כשהניהול פתוח
@@ -522,6 +599,7 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
               btn(Icons.file_download, 'ייצוא JSON (גם לדסקטופ)', () async { final m = await c.exportSites(); if (mounted) setState(() => _msg = m); }), // ייצוא
               btn(Icons.file_upload, 'ייבוא JSON', () async { final m = await c.importSites(); if (mounted) setState(() => _msg = m); }), // ייבוא
             ]),
+            if (_open) _manageList(c), // FR-D-308: רשימת הניהול
             if (_open && _msg.isNotEmpty) Text(_msg, style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant), textAlign: TextAlign.center), // הודעה
           ]),
         ),

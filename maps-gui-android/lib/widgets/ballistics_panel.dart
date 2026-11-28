@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../services/mpm_bridge.dart';
 import '../state/radar_track_controller.dart'; // כלי בדיקת מעקב המכ"ם מקבל מכאן את המסלול, המשגר והמטאו (שלב ג', FR-D-283)
 import 'area_fire_panel.dart'; // A6: מצב "מאזור לאזור"
+import 'scroll_pane.dart'; // FR-D-313: אזור גלילה עם פס גלוי
 
 /// כלי מסלול בליסטי (MPM) — Stage 3 (FR-D-237), Android. גרסה ראשונה, בכוונה מצומצמת-היקף
 /// יחסית ל-Desktop/Web (ר' MAPS-GUI_SRS.md §3.27): הזנת תותח/מטרה ידנית (lat/lon/alt), לא
@@ -247,14 +248,14 @@ class _BallisticsPanelState extends State<BallisticsPanel> with SingleTickerProv
     if (text.isEmpty) return const SizedBox.shrink();
     return Container(
       constraints: const BoxConstraints(maxHeight: 140),
-      child: SingleChildScrollView(
+      child: ScrollPane( // FR-D-313: פס גלילה גלוי לתוצאה ארוכה
         child: Text(text, style: TextStyle(fontSize: 10, color: cs.onSurface)),
       ),
     );
   }
 
   Widget _trajTab() {
-    return SingleChildScrollView(
+    return ScrollPane( // FR-D-313: פס גלילה גלוי — הטאב בגובה קבוע
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _num('אזימוט ירי', _trajAz),
         _num('גובה פגיעה (ריק=גובה תותח)', _trajTalt),
@@ -274,7 +275,7 @@ class _BallisticsPanelState extends State<BallisticsPanel> with SingleTickerProv
 
   Widget _solveTab() {
     final cs = widget.cs;
-    return SingleChildScrollView(
+    return ScrollPane( // FR-D-313: פס גלילה גלוי — הטאב בגובה קבוע
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('משתמש בשדות "מטרה" שהוזנו למעלה', style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
         Row(children: [
@@ -294,7 +295,7 @@ class _BallisticsPanelState extends State<BallisticsPanel> with SingleTickerProv
   }
 
   Widget _tableTab() {
-    return SingleChildScrollView(
+    return ScrollPane( // FR-D-313: פס גלילה גלוי — הטאב בגובה קבוע
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _num('הגבהה מ-', _tblStart),
         _num('עד', _tblEnd),

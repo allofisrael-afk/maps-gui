@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../services/file_bridge.dart'; // שמירת CSV
 import '../state/area_fire_controller.dart'; // הבקר
 import '../state/radar_track_controller.dart'; // המכ"מים המוצבים (החלטה 14)
+import 'radar_track_layers.dart' show rtColors; // FR-D-310: צבעי המצבים של בדיקת המעקב — לצביעה המלאה
 
 const _green = Color(0xFF1E9E3A), _red = Color(0xFFD93025); // נצפה / לא נצפה — כמו בדסקטופ
 const _launchC = Color(0xFFE8710A), _targetC = Color(0xFF8E44AD); // שיגור / מטרה — כמו בדסקטופ
@@ -32,7 +33,33 @@ List<Widget> buildAreaFireLayers(AreaFireController c) {
     layers.add(PolylineLayer(polylines: [Polyline(points: c.drawPts, color: col, strokeWidth: 2, pattern: const StrokePattern.dotted())])); // קו זמני
     layers.add(CircleLayer(circles: [for (final p in c.drawPts) CircleMarker(point: p, radius: 4, color: col)])); // הנקודות
   }
-  final r = c.result; // התוצאה
+  if (c.showPaths) { // מסלולים — FR-D-310: של כל החישובים המוצגים
+    final lines = <Polyline>[]; // הקטעים
+    for (final rn in c.runs) {
+      if (!rn.show || rn.result == null) continue; // מוסתר / בלי תוצאה
+      final rows = rn.result!['rows'] as List; // השורות
+      final full = rn.vis?['mode'] == 'full', trk = rn.vis?['track_mode'] == 'track'; // סוג הצביעה
+      final idx = rn == c.cur ? c.filtered() : [for (var i = 0; i < rows.length; i++) i]; // הנבחר — אחרי סינון; האחרים — הכול
+      for (final i in c.thinned(idx)) { // אחרי דילול
+        final path = ((rows[i] as Map)['path'] as List).cast<List>(); // 21 נקודות
+        final m = AreaFireController.maskOf(rn, i); // מסיכת הנראות (null = לא חושבה → הכול אדום)
+        final st = full ? ((rn.vis!['states'] as List)[i] as List) : null; // FR-D-310: מצבי הנקודות בבדיקה המלאה
+        Color col(int k) => st != null ? (rtColors[AreaFireController.codeKey((st[k] as num).toInt(), trk)] ?? const Color(0xFF6C7086)) // אותם צבעים כמו בבדיקת המעקב
+            : (m != null && m[k] != 0 ? _green : _red); // קו ראייה
+        var seg = <LatLng>[LatLng(_d(path[0][0]), _d(path[0][1]))]; // קטע נוכחי
+        var cur = col(0); // צבעו
+        for (var k = 1; k < path.length; k++) { // כל נקודה
+          final pt = LatLng(_d(path[k][0]), _d(path[k][1])); // הנקודה
+          final cc = col(k); // צבע הנקודה
+          seg.add(pt); // ממשיכים את הקטע
+          if (cc != cur) { lines.add(Polyline(points: seg, color: cur.withAlpha(190), strokeWidth: 2)); seg = [pt]; cur = cc; } // מעבר צבע
+        }
+        if (seg.length > 1) lines.add(Polyline(points: seg, color: cur.withAlpha(190), strokeWidth: 2)); // הקטע האחרון
+      }
+    }
+    layers.add(PolylineLayer(polylines: lines)); // שכבה אחת
+  }
+  final r = c.cur?.show == false ? null : c.result; // FR-D-310: מפות החום והבחירה — של החישוב הנבחר, אם מוצג
   if (r == null) return layers; // אין עוד תוצאה
   for (final x in [if (c.heatL) ['launch', (r['resolution_m'] as Map)['launch'], const Color(0xFFDEEBF7), const Color(0xFF08519C)],  // שיגור בכחול
                    if (c.heatT) ['target', (r['resolution_m'] as Map)['target'], const Color(0xFFF2F0F7), const Color(0xFF54278F)]]) { // מטרה בסגול
@@ -45,24 +72,6 @@ List<Widget> buildAreaFireLayers(AreaFireController c) {
                   return [LatLng(la - half, lo - dl), LatLng(la - half, lo + dl), LatLng(la + half, lo + dl), LatLng(la + half, lo - dl)]; }(),
             color: Color.lerp(x[2] as Color, x[3] as Color, (p['count'] as num) / mx)!.withAlpha((p['count'] as num) > 0 ? 180 : 60)), // צבע בסולם רציף
     ]));
-  }
-  if (c.showPaths) { // מסלולים
-    final rows = r['rows'] as List; // השורות
-    final lines = <Polyline>[]; // הקטעים
-    for (final i in c.thinned(c.filtered())) { // אחרי סינון ודילול
-      final path = ((rows[i] as Map)['path'] as List).cast<List>(); // 21 נקודות
-      final m = c.masks?[i]; // מסיכת הנראות (null = לא חושבה → הכול אדום)
-      var seg = <LatLng>[LatLng(_d(path[0][0]), _d(path[0][1]))]; // קטע נוכחי
-      var cur = m != null && m[0] != 0; // צבעו
-      for (var k = 1; k < path.length; k++) { // כל נקודה
-        final pt = LatLng(_d(path[k][0]), _d(path[k][1])); // הנקודה
-        final vis = m != null && m[k] != 0; // נראית?
-        seg.add(pt); // ממשיכים את הקטע
-        if (vis != cur) { lines.add(Polyline(points: seg, color: (cur ? _green : _red).withAlpha(190), strokeWidth: 2)); seg = [pt]; cur = vis; } // מעבר צבע
-      }
-      if (seg.length > 1) lines.add(Polyline(points: seg, color: (cur ? _green : _red).withAlpha(190), strokeWidth: 2)); // הקטע האחרון
-    }
-    layers.add(PolylineLayer(polylines: lines)); // שכבה אחת
   }
   final sel = c.selected; // מסלול נבחר
   if (sel != null && sel < (r['rows'] as List).length) {
@@ -86,6 +95,7 @@ class AreaFirePanel extends StatefulWidget {
 class _AreaFirePanelState extends State<AreaFirePanel> {
   final _qeMin = TextEditingController(), _qeMax = TextEditingController(), _minRange = TextEditingController(); // גבולות
   final _maxTof = TextEditingController(), _margin = TextEditingController(text: '0'); // זמן מעוף ומרווח
+  final _lRes = TextEditingController(), _tRes = TextEditingController(); // FR-D-310: רזולוציות (ריק = ברירת מחדל)
   String? _set; // סט נבחר
 
   @override
@@ -93,12 +103,15 @@ class _AreaFirePanelState extends State<AreaFirePanel> {
     super.initState(); // בסיס
     final c = context.read<AreaFireController>(); // הבקר
     c.commonParams = widget.commonParams; // חיבור לפרמטרי הירי
+    final rt = context.read<RadarTrackController>(); // FR-D-310: בקר המכ"מים — נלכד כאן, כי החישוב יכול להסתיים אחרי שהפאנל נסגר
+    c.sitesSrc = () => rt.sites; c.radarsSrc = rt.areaRadarBodies; // המכ"מים המוצבים, וגוף מלא לבדיקה המלאה
+    if (c.launchRes != null) _lRes.text = '${c.launchRes}'; if (c.targetRes != null) _tRes.text = '${c.targetRes}'; // ערכים קודמים
     WidgetsBinding.instance.addPostFrameCallback((_) => c.loadSetNames()); // הסטים השמורים
   }
 
   @override
   void dispose() {
-    for (final t in [_qeMin, _qeMax, _minRange, _maxTof, _margin]) { t.dispose(); } // ניקוי
+    for (final t in [_qeMin, _qeMax, _minRange, _maxTof, _margin, _lRes, _tRes]) { t.dispose(); } // ניקוי
     super.dispose(); // בסיס
   }
 
@@ -135,6 +148,34 @@ class _AreaFirePanelState extends State<AreaFirePanel> {
     t.dispose(); // ניקוי
   }
 
+  /// FR-D-310: שורת המעקב בפרטי מסלול שנבחר — רק בבדיקה המלאה, כמו _afTrackLine בדסקטופ.
+  String _trackLine(AreaFireController c, int i) {
+    if (!c.isFull) return ''; // רק בבדיקה מלאה
+    final pr = (c.vis!['rows'] as List)[i] as Map; // מדדי המסלול
+    final dt = (pr['dt'] ?? 0) != 0, tk = (pr['tk'] ?? 0) != 0; // זוהה / נפתח מעקב
+    if (c.vis!['track_mode'] != 'track') return '\n${dt ? 'זוהה${pr['ft'] != null ? ' לראשונה בשנ\' ${pr['ft']}' : ''}' : 'לא זוהה כלל'}'; // מצב גילוי
+    return '\n${tk ? '🎯 מעקב נפתח בשנ\' ${pr['ft']}${pr['ws'] != null ? ' — זמן התרעה ${pr['ws']} שנ\'' : ''}' : (dt ? 'זוהה, אבל מעקב לא נפתח' : 'לא זוהה כלל')}'; // מצב מעקב
+  }
+
+  /// FR-D-310: שורת חישוב — ☑ הצגה, שם (לחיצה בוחרת), מצב וזמן שנותר, ⏹ ביטול או 🗑 הסרה.
+  Widget _runRow(AreaFireController c, AfRun rn) {
+    final cs = widget.cs, selected = rn == c.cur; // צבעים; הנבחר?
+    final st = rn.running ? '⏳ ${rn.eta != null ? AreaFireController.fmtTime(rn.eta) : '…'}' // מצב קצר
+        : (rn.status == 'done' ? '✅ ${(rn.result?['summary'] as Map?)?['trajectories_feasible'] ?? ''} מסלולים' : (rn.status == 'error' ? '⚠️ שגיאה' : 'בוטל'));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 2),
+      decoration: BoxDecoration(color: selected ? const Color(0xFFFFF3E0) : null, border: Border.all(color: cs.outlineVariant), borderRadius: BorderRadius.circular(3)), // הדגשת הנבחר
+      child: Row(children: [
+        SizedBox(width: 30, height: 30, child: Checkbox(value: rn.show, visualDensity: VisualDensity.compact, onChanged: (v) => c.update(() => rn.show = v ?? true))), // הצג במפה
+        Expanded(child: InkWell(onTap: () => c.selectRun(rn), // בחירה
+            child: Text(rn.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, fontWeight: selected ? FontWeight.bold : FontWeight.normal)))),
+        Tooltip(message: rn.note, child: Text(st, style: const TextStyle(fontSize: 9))), // מצב (פירוט בלחיצה ארוכה)
+        IconButton(visualDensity: VisualDensity.compact, iconSize: 16, tooltip: rn.running ? 'ביטול' : 'הסרה',
+            icon: Icon(rn.running ? Icons.stop : Icons.delete_outline), onPressed: () => rn.running ? c.cancelRun(rn) : c.removeRun(rn)), // ביטול/הסרה
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = widget.cs; // צבעים
@@ -144,7 +185,7 @@ class _AreaFirePanelState extends State<AreaFirePanel> {
     final idx = r != null ? c.filtered() : const <int>[]; // מסלולים אחרי סינון
     final small = TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant); // טקסט משני
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('סמן אזורי שיגור (רשת כל 500 מ\') ואזורי מטרה (כל 200 מ\') בהקשות על המפה. מהירות הלוע, המטאו והפגז נלקחים מההגדרות למעלה.', style: small), // הסבר
+      Text('סמן אזורי שיגור ואזורי מטרה בהקשות על המפה (רשת: ברירת מחדל כל 500 מ\' בשיגור וכל 200 מ\' במטרה — ניתן לשנות למטה). מהירות הלוע, המטאו והפגז נלקחים מההגדרות למעלה.', style: small), // הסבר
       Wrap(spacing: 3, runSpacing: 3, children: [ // כפתורי ציור
         _btn('✏️ מצולע שיגור', 'הקשות על המפה, ואז "סיים"', () => c.startDraw('launch', 'poly'), border: _launchC),
         _btn('▭ מלבן שיגור', 'שתי הקשות: פינה ופינה נגדית', () => c.startDraw('launch', 'rect'), border: _launchC),
@@ -180,20 +221,35 @@ class _AreaFirePanelState extends State<AreaFirePanel> {
       _num('טווח מינימלי [מ\']', _minRange, (v) => c.minRange = v),
       _num('זמן מעוף מרבי [ש\']', _maxTof, (v) => c.maxTof = v),
       _num('מרווח מעל השטח [מ\']', _margin, (v) => c.margin = v ?? 0),
+      _num('רזולוציית שיגור [מ\'] (ריק = 500)', _lRes, (v) => c.launchRes = v), // FR-D-310: 50–5000 מ'
+      _num('רזולוציית מטרה [מ\'] (ריק = 200)', _tRes, (v) => c.targetRes = v), // FR-D-310: רשת צפופה = יותר מסלולים וזמן
       if (c.estimate.isNotEmpty) Text(c.estimate, style: small), // ההערכה
       Row(children: [ // הרצה וביטול
-        Expanded(child: FilledButton(onPressed: c.running ? null : c.run, style: FilledButton.styleFrom(minimumSize: const Size(44, 40)), child: const Text('▶ חשב מסלולים', style: TextStyle(fontSize: 11)))),
-        if (c.running) ...[const SizedBox(width: 4), _btn('⏹ בטל', 'ביטול החישוב', c.cancel)],
+        Expanded(child: FilledButton(onPressed: c.run, style: FilledButton.styleFrom(minimumSize: const Size(44, 40)), // FR-D-310: גם בזמן ריצה — מוסיף חישוב
+            child: Text(c.bigPending ? '▶ חשב בכל זאת' : '▶ חשב מסלולים', style: const TextStyle(fontSize: 11)))), // אחרי אזהרת ריצה גדולה — לחיצת אישור
+        if (c.running) ...[const SizedBox(width: 4), _btn('⏹ בטל', 'ביטול כל החישובים שרצים', c.cancel)],
       ]),
+      if (c.runs.isNotEmpty) ...[ // FR-D-310: רשימת החישובים — החדש למעלה
+        Text('חישובים (${c.runs.length}) — לחיצה על שם בוחרת:', style: small),
+        for (final rn in c.runs.reversed) _runRow(c, rn),
+      ],
       if (c.status.isNotEmpty) Semantics(liveRegion: true, child: SelectableText(c.status, style: TextStyle(fontSize: 9.5, color: cs.onSurface))), // מצב/סיכום
       if (r != null) ...[ // תוצאות
         const Divider(height: 8),
         Row(children: [ // צביעה (החלטה 16)
           _btn('🎨 עדכן צביעה', 'צביעה לפי כל המכ"מים המוצבים', () => c.recolor(sites), border: _green),
           const SizedBox(width: 4),
+          Semantics(label: 'סוג הצביעה', child: DropdownButton<String>(isDense: true, value: c.colorMode, // FR-D-310: קו ראייה / בדיקה מלאה
+              items: const [DropdownMenuItem(value: 'los', child: Text('קו ראייה (מהיר)', style: TextStyle(fontSize: 10))),
+                            DropdownMenuItem(value: 'full', child: Text('בדיקת מעקב מלאה', style: TextStyle(fontSize: 10)))],
+              onChanged: (v) => c.update(() => c.colorMode = v ?? 'los'))),
+          const SizedBox(width: 4),
           if (c.isStale(sites)) Expanded(child: Text('⚠️ המכ"מים השתנו — הצביעה ישנה', style: TextStyle(fontSize: 9, color: cs.error))),
         ]),
-        Text('🟩 ירוק = לפחות מכ"ם מוצב אחד רואה את הקטע · 🟥 אדום = אף מכ"ם לא רואה (או שלא נצבע). "רואה" = בטווח, בגזרה ולא מוסתר ע"י השטח (קירוב).', style: TextStyle(fontSize: 8.5, color: cs.onSurfaceVariant)), // מקרא
+        Text(c.isFull // FR-D-310: מקרא לפי סוג הצביעה, כמו בדסקטופ
+            ? '🟢 במעקב · 🟩 דעיכה · 🔵 גילוי בלי מעקב · 🟧 עיוור לדופלר (מהירות רדיאלית מתחת לסף, למשל מסלול משיק למכ"ם) · 🟥 חסום (שטח / תקרת מכ"ם / שדה ראייה) · ⬜ מחוץ לטווח. אותו מנוע כמו "בדוק מעקב מכ"ם", הטוב מכל המכ"מים בכל נקודה.'
+            : '🟩 ירוק = לפחות מכ"ם מוצב אחד רואה את הקטע · 🟥 אדום = אף מכ"ם לא רואה (או שלא נצבע). "רואה" = בטווח, בגזרה ולא מוסתר ע"י השטח (קו ראייה — קירוב, בלי דופלר ומשוואת מכ"ם). לבדיקה מלאה בחר "בדיקת מעקב מלאה" ו"עדכן צביעה".',
+            style: TextStyle(fontSize: 8.5, color: cs.onSurfaceVariant)), // מקרא
         Wrap(spacing: 8, children: [ // שכבות
           _chk('מסלולים', c.showPaths, (v) => c.update(() => c.showPaths = v)),
           _chk('חום שיגור', c.heatL, (v) => c.update(() => c.heatL = v)),
@@ -223,8 +279,9 @@ class _AreaFirePanelState extends State<AreaFirePanel> {
         SizedBox(height: 170, child: ListView.builder( // טבלה (100 ראשונים)
           itemCount: min(100, idx.length),
           itemBuilder: (_, k) {
-            final i = idx[k], row = (r['rows'] as List)[i] as Map, m = c.masks?[i]; // המסלול
-            final seen = m == null ? '—' : '${(100 * m.where((x) => x != 0).length / m.length).round()}%'; // אחוז נצפה
+            final i = idx[k], row = (r['rows'] as List)[i] as Map, m = c.mask(i); // המסלול
+            final tk = c.isFull && (((c.vis!['rows'] as List)[i] as Map)['tk'] ?? 0) != 0; // FR-D-310: נפתח מעקב
+            final seen = m == null ? '—' : '${tk ? '🎯 ' : ''}${(100 * m.where((x) => x != 0).length / m.length).round()}%'; // אחוז נצפה
             return InkWell(onTap: () => c.update(() => c.selected = i), child: Container( // בחירה
               color: c.selected == i ? cs.primary.withAlpha(40) : null, padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
               child: Text('${((r['areas'] as Map)['launch'] as List)[row['la']]} #${(row['lp'] as num) + 1} → ${((r['areas'] as Map)['target'] as List)[row['ta']]} #${(row['tp'] as num) + 1} · '
@@ -233,12 +290,12 @@ class _AreaFirePanelState extends State<AreaFirePanel> {
           },
         )),
         if (c.selected != null && c.selected! < (r['rows'] as List).length) Builder(builder: (_) { // פרטי מסלול נבחר
-          final row = (r['rows'] as List)[c.selected!] as Map, m = c.masks?[c.selected!]; // המסלול
+          final row = (r['rows'] as List)[c.selected!] as Map, m = c.mask(c.selected!); // המסלול
           var bits = 0; for (final x in m ?? const <int>[]) { bits |= x; } // מי ראה
           final who = [for (var b = 0; b < c.visRadars.length; b++) if (bits & (1 << b) != 0) c.visRadars[b]]; // שמות
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('🔵 טווח ${(row['range_m'] as num).round()} מ\' · הגבהה ${(row['qe'] as Map)['mils']} מיל · אזימוט ירי ${(row['fire_azimuth'] as Map)['mils']} מיל · קודקוד ${(row['apex_msl_m'] as num).round()} מ\'\n'
-                '${m == null ? 'הצביעה עוד לא חושבה' : 'נצפה ע"י: ${who.isEmpty ? 'אף מכ"ם' : who.join(', ')}'}', style: TextStyle(fontSize: 9.5, color: cs.onSurface)),
+                '${m == null ? 'הצביעה עוד לא חושבה' : 'נצפה ע"י: ${who.isEmpty ? 'אף מכ"ם' : who.join(', ')}'}${_trackLine(c, c.selected!)}', style: TextStyle(fontSize: 9.5, color: cs.onSurface)),
             _btn('🔍 פתח במסלול בודד', 'מציב את התותח והמטרה של המסלול הזה בכלי הבודד, לחישוב מדויק', () => widget.onOpenSingle(row['launch'] as List, row['target'] as List)),
           ]);
         }),

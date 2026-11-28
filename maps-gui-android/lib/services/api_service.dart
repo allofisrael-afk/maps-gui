@@ -16,6 +16,7 @@ import '../models/route_evaluation_result.dart'; // תוצאת הערכת מסל
 import '../models/route_point.dart'; // נקודה ב"מסלול טיסה מותאם" — {lat, lng, altM אופציונלי}
 import '../data/icao_glossary.dart'; // תרגום גס לעברית לטקסט NOTAM
 import '../data/notam_categories.dart'; // סיווג NOTAM ל-7 קטגוריות
+import 'mpm_bridge.dart'; // FR-D-306: גבהים מקומיים (SRTM) דרך שכבת ה-Python
 
 /// טוקן ביטול לחישוב רדיוס-ראייה רדיאלי — נבדק בין כל batch בזמן שליפת הגבהים,
 /// מאפשר למשתמש לעצור חישוב ארוך אמצע-הדרך (מקביל ל-cancelled ב-_radial_jobs בצד Desktop).
@@ -59,6 +60,52 @@ class _RayMeta {
 
 class ApiService {
   static const String _elevBase = 'https://api.open-meteo.com/v1/elevation';
+
+  /// FR-D-306: גבהים מקבצי SRTM שבמכשיר (דרך שכבת ה-Python). משבצת חסרה יורדת ב-job ברקע (פעם אחת, ‏~7MB),
+  /// ואז מבקשים שוב. מחזיר null לנקודה שאין לה גובה מקומי (חור בנתונים) — הקורא משלים מ-Open-Meteo כמו קודם.
+  /// אם הגשר לא זמין (למשל בבדיקות יחידה) — כל הנקודות null, וההתנהגות כמו קודם (Open-Meteo בלבד).
+  static Future<List<double?>> localElevations(List<LatLng> pts) async {
+    final none = List<double?>.filled(pts.length, null); // ברירת מחדל
+    if (pts.isEmpty) return none; // אין מה לשלוף
+    final body = {'points': [for (final q in pts) [q.latitude, q.longitude]]}; // הבקשה
+    try {
+      var d = await MpmBridge.call('radar_elevations', body); // מקומי בלבד — מהיר
+      if (d['ok'] == false) return none; // שגיאה — כמו קודם
+      final miss = ((d['missing_tiles'] as List?) ?? const []).cast<String>(); // משבצות להורדה
+      if (miss.isNotEmpty) { // צריך להוריד — ברקע, כדי לא להקפיא את הממשק
+        final j = await MpmBridge.call('radar_dem_fetch', {'tiles': miss}); // התחלת ההורדה
+        final id = j['job_id']; // מזהה ה-job
+        if (id != null) {
+          for (var i = 0; i < 600; i++) { // עד ‏~5 דקות
+            await Future.delayed(const Duration(milliseconds: 500)); // המתנה
+            final st = await MpmBridge.call('radar_job_status', {'job_id': id}); // מצב
+            if (st['status'] != 'running') break; // הסתיים
+          }
+        }
+        d = await MpmBridge.call('radar_elevations', body); // שוב — עכשיו מהמשבצות שירדו
+        if (d['ok'] == false) return none; // שגיאה — כמו קודם
+      }
+      final e = (d['elevations'] as List?) ?? const []; // הגבהים
+      return List<double?>.generate(pts.length, (i) => i < e.length && e[i] != null ? (e[i] as num).toDouble() : null); // רשימה מקבילה
+    } catch (_) {
+      return none; // הגשר לא זמין — Open-Meteo בלבד, כמו קודם
+    }
+  }
+
+  /// FR-D-306: גבהים לרשימת נקודות — קודם מקומי, ואת מה שחסר מ-Open-Meteo (בנתחים של 50, כמו קודם). זורק על כשל שליפה.
+  static Future<List<double?>> _elevationsMerged(List<LatLng> pts, {Duration timeout = const Duration(seconds: 30), String errorLabel = 'שגיאת API גבהים'}) async {
+    final out = await localElevations(pts); // מקומי
+    final idx = [for (var i = 0; i < pts.length; i++) if (out[i] == null) i]; // מה שחסר
+    for (int off = 0; off < idx.length; off += 50) { // Open-Meteo — רק לחסרים
+      final sub = idx.sublist(off, min(off + 50, idx.length)); // הנתח
+      final uri = Uri.parse('$_elevBase?latitude=${sub.map((i) => pts[i].latitude.toStringAsFixed(6)).join(',')}'
+          '&longitude=${sub.map((i) => pts[i].longitude.toStringAsFixed(6)).join(',')}'); // הבקשה
+      final data = await _getJson(uri, timeout: timeout, errorLabel: errorLabel) as Map<String, dynamic>; // התשובה
+      final e = (data['elevation'] as List?) ?? const []; // הגבהים
+      for (var k = 0; k < sub.length; k++) { out[sub[k]] = k < e.length && e[k] != null ? (e[k] as num).toDouble() : null; } // מיזוג
+    }
+    return out; // הכול
+  }
   static const String _forecastBase = 'https://api.open-meteo.com/v1/forecast';
   static const String _geocodeBase = 'https://nominatim.openstreetmap.org/search';
 
@@ -121,18 +168,11 @@ class ApiService {
         lons.add(swLon + (neLon - swLon) * j / (nLon - 1));
       }
     }
-    const chunkSize = 50;
+    final elevs = await _elevationsMerged([for (var i = 0; i < lats.length; i++) LatLng(lats[i], lons[i])],
+        timeout: const Duration(seconds: 40), errorLabel: 'Elevation API error'); // FR-D-306: קודם מקומי (SRTM), החסרים מ-Open-Meteo
     final List<GridPoint> results = [];
-    for (int offset = 0; offset < lats.length; offset += chunkSize) {
-      final end = (offset + chunkSize).clamp(0, lats.length);
-      final chunkLats = lats.sublist(offset, end);
-      final chunkLons = lons.sublist(offset, end);
-      final uri = Uri.parse('$_elevBase?latitude=${chunkLats.join(',')}&longitude=${chunkLons.join(',')}');
-      final data = await _getJson(uri, timeout: const Duration(seconds: 40), errorLabel: 'Elevation API error') as Map<String, dynamic>;
-      final elevations = (data['elevation'] as List).cast<num>();
-      for (int k = 0; k < chunkLats.length; k++) {
-        results.add(GridPoint(lat: chunkLats[k], lon: chunkLons[k], value: elevations[k].toDouble()));
-      }
+    for (int k = 0; k < lats.length; k++) {
+      if (elevs[k] != null) results.add(GridPoint(lat: lats[k], lon: lons[k], value: elevs[k]!)); // נקודה בלי גובה — מדלגים (כמו תשובה חסרה)
     }
     return results;
   }
@@ -421,21 +461,10 @@ class ApiService {
       return _interpolateGC(lat1, lon1, lat2, lon2, frac);
     });
 
-    // שליפת גבהים מ-open-meteo בנתחים של 50 (מגבלת API)
-    final elevs = <double>[];
-    const chunkSize = 50;
-    for (int off = 0; off < coords.length; off += chunkSize) {
-      final end  = min(off + chunkSize, coords.length);
-      final sub  = coords.sublist(off, end);
-      final uri  = Uri.parse(
-        '$_elevBase'
-        '?latitude=${sub.map((c) => c[0].toStringAsFixed(6)).join(',')}'
-        '&longitude=${sub.map((c) => c[1].toStringAsFixed(6)).join(',')}',
-      );
-      final data = await _getJson(uri, timeout: const Duration(seconds: 30), errorLabel: 'שגיאת API גבהים') as Map<String, dynamic>; // תגובה תוך 30 שניות
-      elevs.addAll((data['elevation'] as List).map((e) => (e as num).toDouble())); // הוספה לרשימה
-    }
-    if (elevs.length < n) throw Exception('נתוני גובה חסרים'); // פחות גבהים מנקודות
+    // FR-D-306: גבהים — קודם מקבצי SRTM שבמכשיר, ורק מה שחסר מ-Open-Meteo (בנתחים של 50, כמו קודם)
+    final merged = await _elevationsMerged([for (final c in coords) LatLng(c[0], c[1])]); // מקומי + השלמה
+    if (merged.length < n || merged.any((e) => e == null)) throw Exception('נתוני גובה חסרים'); // נקודה בלי גובה
+    final elevs = [for (final e in merged) e!]; // רשימה מלאה
 
     // ── אלגוריתם קו ראייה עם תיקון עקמומיות ──
     final marginSlope = tan(marginDeg.clamp(0.0, 10.0) * pi / 180); // FR-D-290: מרווח רכס כשיפוע (0 = כמו קודם)
@@ -538,6 +567,17 @@ class ApiService {
   /// שליפת גבהים ל-batch נתון — עד 3 ניסיונות על timeout, לא זורק על כשל רגיל (מחזיר null
   /// לכל הנקודות, לא מפיל את כל החישוב), אבל זורק מיידית על 429 (מפיל את כל החישוב, כמו Desktop).
   static Future<List<double?>> _fetchRadialElevChunk(List<LatLng> points) async {
+    // FR-D-306: קודם מקבצי SRTM שבמכשיר; רק הנקודות שנשארו בלי גובה נשלחות ל-Open-Meteo (באותו מנגנון כמו קודם)
+    final out = await localElevations(points); // מקומי
+    final idx = [for (var i = 0; i < points.length; i++) if (out[i] == null) i]; // מה שחסר
+    if (idx.isEmpty) return out; // הכול מקומי — בלי רשת ובלי מכסה
+    final remote = await _fetchRemoteElevChunk([for (final i in idx) points[i]]); // Open-Meteo לחסרים
+    for (var k = 0; k < idx.length; k++) { out[idx[k]] = remote[k]; } // מיזוג
+    return out; // הכול
+  }
+
+  /// שליפה מ-Open-Meteo בלבד (היה _fetchRadialElevChunk לפני FR-D-306) — עד 3 ניסיונות על timeout, זורק על 429.
+  static Future<List<double?>> _fetchRemoteElevChunk(List<LatLng> points) async {
     final uri = Uri.parse(
       '$_elevBase?latitude=${points.map((p) => p.latitude.toStringAsFixed(6)).join(',')}'
       '&longitude=${points.map((p) => p.longitude.toStringAsFixed(6)).join(',')}',
@@ -813,9 +853,12 @@ class ApiService {
     required String antennaType,
     required double boresightDeg,
     required double maxScanDeg,
+    double tgtH = 0.0, // FR-D-304 (אנדרואיד): גובה היעד (מ') — 0 מעל הקרקע = מטרה על הקרקע, בדיוק כמו קודם
+    bool tgtMsl = false, // FR-D-304: true = מעל פני הים
     void Function(int done, int total)? onProgress,
     RadialLosCancelToken? cancelToken,
   }) async {
+    tgtH = _clampD(tgtH, -500.0, 30000.0); // FR-D-304: צמידה לטווח, כמו בשרת
     rangeKm = _clampD(rangeKm, _radialRangeKmMin, _radialRangeKmMax); // גבולות גיאומטריים גנריים משותפים עם רדיוס-הראייה
     minRangeKm = _clampD(minRangeKm, 0.0, rangeKm);
     angleStepDeg = _clampD(angleStepDeg, _radialAngleStepMin, _radialAngleStepMax);
@@ -926,25 +969,31 @@ class ApiService {
       }
       final dists = survivingIdx.map((i) => rayDists[i]).toList();
       final elevsOnly = survivingIdx.map((i) => rayElevs[i]!).toList();
-      final hOffsets = List<double>.filled(survivingIdx.length, 0.0); // אין "גובה יעד" נפרד — הזיהוי נגזר ממשוואת המכ"ם
+      final hOffsets = tgtMsl // FR-D-304: MSL — היסט בכל נקודה = גובה היעד פחות הקרקע שם; AGL — tgtH בכל נקודה (0 = על הקרקע, כמו קודם)
+          ? [for (final e in elevsOnly) tgtH - e]
+          : List<double>.filled(survivingIdx.length, tgtH);
       final ratchet = _horizonRatchet(dists, elevsOnly, hObs, hOffsets,
           marginSlope: marginSlope, minAngleSlope: minAngleSlope, maxAngleSlope: maxAngleSlope);
+      final legacy = !tgtMsl && tgtH == 0.0; // FR-D-304: מטרה על הקרקע — החישוב הקודם בדיוק (מרחק קרקעי, זווית אל הקרקע)
 
       // הנקודה הרחוקה ביותר שעדיין בטווח המכ"ם ולא חסומה שטח — נבדקות כל הנקודות, לא נעצר בכישלון הראשון
       double radarDistM = 0.0;
       LatLng radarPoint = observer;
       for (int i = 0; i < ratchet.length; i++) {
         if (!ratchet[i].visible) continue;
+        if (tgtMsl && elevsOnly[i] > tgtH) continue; // FR-D-304: הקרקע מעל היעד — "בתוך ההר", לא גלוי
         final d = dists[i];
+        final dz = legacy ? elevsOnly[i] - hObs : elevsOnly[i] + hOffsets[i] - d * d / (2 * 6371000.0) * (1 - 0.13) - hObs; // FR-D-304: הפרש הגובה אל היעד (עם עקמומיות+שבירה)
+        final rng = legacy ? d : sqrt(d * d + dz * dz); // FR-D-304: טווח אלכסוני ליעד בגובה; מרחק קרקעי למטרה על הקרקע
         double ceiling;
         if (lobingEnabled) {
-          final elevAngleDeg = d > 0 ? atan2(elevsOnly[i] - hObs, d) * 180 / pi : 90.0;
+          final elevAngleDeg = d > 0 ? atan2(dz, d) * 180 / pi : 90.0; // FR-D-304: זווית העילוי אל היעד
           ceiling = radarCeilingM * _lobingFactor(elevAngleDeg, hAntenna, wavelengthM, reflectivity);
         } else {
           ceiling = radarCeilingM;
         }
         ceiling *= rayScanLoss;
-        if (d <= ceiling) {
+        if (rng <= ceiling) { // FR-D-304: טווח אלכסוני (או מרחק קרקעי, כמו קודם)
           radarDistM = d;
           radarPoint = rayPoints[survivingIdx[i]];
         }
@@ -1312,9 +1361,12 @@ class ApiService {
     required double maxScanDeg,
     required List<FlightTrailPoint> trail,
     required String aircraftLabel,
+    double? altOverrideM, // FR-D-304 שלב 2 (אנדרואיד): בדיקת המסלול בגובה שנבחר (מ') — null = גובה המסלול עצמו, כמו קודם
+    bool altMsl = true, // FR-D-304: ייחוס הדריסה — true = מעל פני הים, false = מעל הקרקע בכל נקודה
     void Function(int done, int total)? onProgress,
     RadialLosCancelToken? cancelToken,
   }) async {
+    if (altOverrideM != null) altOverrideM = _clampD(altOverrideM, -500.0, 30000.0); // FR-D-304: צמידה, כמו בשרת
     rangeKm = _clampD(rangeKm, _radialRangeKmMin, _radialRangeKmMax);
     minRangeKm = _clampD(minRangeKm, 0.0, rangeKm);
     ridgeMarginDeg = _clampD(ridgeMarginDeg, _radialRidgeMarginMin, _radialRidgeMarginMax);
@@ -1432,11 +1484,12 @@ class ApiService {
       final survivingIdx = <int>[for (int i = 0; i < rayElevs.length; i++) if (rayElevs[i] != null) i];
       final dists = survivingIdx.map((i) => r.rayDistsM[i]).toList();
       final elevsOnly = survivingIdx.map((i) => rayElevs[i]!).toList();
-      final altM = (tp.altFt ?? 0) * 0.3048; // גובה MSL אמיתי של המטוס — רגל -> מטר
       final targetTerrainElev = elevsOnly.last; // גובה קרקע בנקודת המטוס עצמה (אושר לא-null למעלה)
+      final altM = altOverrideM == null ? (tp.altFt ?? 0) * 0.3048 // גובה MSL אמיתי של המטוס — רגל -> מטר (כמו קודם)
+          : (altMsl ? altOverrideM : targetTerrainElev + altOverrideM); // FR-D-304: הגובה שנבחר — MSL קבוע או מעל הקרקע
       final hOffsets = [for (int i = 0; i < survivingIdx.length - 1; i++) 0.0, altM - targetTerrainElev];
       final ratchet = _horizonRatchet(dists, elevsOnly, hObs, hOffsets, marginSlope: marginSlope);
-      final visible = ratchet.last.visible; // רק נקודת המטוס עצמה קובעת — לא מנרטש כל ביניים בנפרד כמו בסריקה
+      final visible = ratchet.last.visible && !(altOverrideM != null && altM < targetTerrainElev); // רק נקודת המטוס עצמה קובעת; FR-D-304: בדריסה — יעד מתחת לקרקע לא גלוי
 
       final bearingToPoint = _bearingDeg(observer.latitude, observer.longitude, tp.lat, tp.lng);
       double? headingDeg = tp.hdDeg;
@@ -1465,7 +1518,7 @@ class ApiService {
       String status, reason;
       if (!visible) {
         status = 'blocked'; reason = 'terrain';
-      } else if (distM > ceiling) {
+      } else if ((altOverrideM == null ? distM : sqrt(distM * distM + pow(altM - distM * distM / (2 * 6371000.0) * (1 - 0.13) - hObs, 2))) > ceiling) { // FR-D-304: בדריסה — טווח אלכסוני, כמו בשרת
         status = 'blocked'; reason = 'radar_range';
       } else if (!dopplerOk) {
         status = 'doppler_blind'; reason = 'doppler';

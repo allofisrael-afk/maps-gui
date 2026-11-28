@@ -23,7 +23,6 @@ enum RtPick { none, radar, loiter }
 /// מכ"ם ופרמטריו נלקחים מ-MapState (כלי הדופלר הקיים), בדיוק כמו בדסקטופ.
 class RadarTrackController extends ChangeNotifier {
   MapState? _map; // המצב המשותף של המפה (מכ"ם, טיסה, מסלול מצויר)
-  LatLng? _lastRunRadar; // מיקום המכ"ם בבדיקה האחרונה — כדי לזהות הזזה ולהריץ מחדש
 
   /// מחבר את הבקר ל-MapState: הזזת המכ"ם (גרירה/הצבה) מריצה מחדש בדיקה מוצגת, כמו בדסקטופ.
   void attach(MapState m) {
@@ -35,10 +34,10 @@ class RadarTrackController extends ChangeNotifier {
 
   void _onMapChanged() {
     _syncSiteFromMap(); // FR-D-288: מיקום/שדות הצבה/סוג "שלי" — מסונכרנים בין הכלים ונשמרים במכ"ם הפעיל
-    final r = _map?.radarObs; // המכ"ם הנוכחי
-    if (r == null || running || result == null || _lastRunRadar == null) return; // אין מה להריץ מחדש
-    if (r.latitude == _lastRunRadar!.latitude && r.longitude == _lastRunRadar!.longitude) return; // לא זז
-    run(rerun: true); // אותו מסלול, מיקום מכ"ם חדש
+    final r = _map?.radarObs, sl = sel; // המכ"ם הנוכחי; FR-D-309: הבדיקה הנבחרת
+    if (r == null || sl == null || sl.running || sl.result == null) return; // אין מה להריץ מחדש
+    if (r.latitude == sl.radar.latitude && r.longitude == sl.radar.longitude) return; // לא זז
+    _runCheck(sl.traj, reuse: sl); // FR-D-309: הבדיקה הנבחרת בלבד מחושבת מחדש במיקום החדש (כמו גרירה בדסקטופ)
   }
 
   // ── נתונים שהפאנל הבליסטי מפרסם (מסלול אחרון, משגר, מטאו) ──
@@ -50,7 +49,7 @@ class RadarTrackController extends ChangeNotifier {
     if (path != null) ballisticPath = path; // מסלול חדש
     if (gun != null) ballisticGun = gun; // משגר
     if (met != null) ballisticMet = met; // מטאו
-    if (path != null && lastOpts['source'] == 'ballistic') _clearResultOnly(); // בדיקה של המסלול הקודם — לא רלוונטית
+    if (path != null) { for (final r in runs.where((r) => r.opts['source'] == 'ballistic').toList()) { removeRun(r, notify: false); } } // FR-D-309: בדיקות של המסלול הבליסטי הקודם — לא רלוונטיות
     notifyListeners(); // ציור מחדש
   }
 
@@ -79,9 +78,13 @@ class RadarTrackController extends ChangeNotifier {
 
   // ── תצוגה ותוצאה ──
   bool showFan = true; // מניפת LOS
-  bool running = false; // job רץ
+  bool _rocketBusy = false; // FR-D-309: חישוב מסלול רקטה (לפני הבדיקה) רץ
+  bool get running => _rocketBusy || runs.any((r) => r.running); // FR-D-309: יש משהו שרץ
   String status = ''; // שורת המצב/הסיכום
-  Map<String, dynamic>? result; // התוצאה האחרונה
+  final List<TrackRun> runs = []; // FR-D-309: בדיקות המעקב — כמה במקביל, כל אחת על המפה
+  int _runSeq = 0; // FR-D-309: מספר רץ
+  TrackRun? sel; // FR-D-309: הבדיקה הנבחרת — הסיכום, הגרפים, המניפה, ה-CSV והלחיצה על המסלול
+  Map<String, dynamic>? get result => sel?.result; // התוצאה של הבדיקה הנבחרת
   Map<String, dynamic> lastOpts = {}; // המקור של הבדיקה האחרונה (source/alt_ref/rcs/label)
   List<Map<String, dynamic>>? lastTrajectory; // המסלול שנבדק — להרצה מחדש בהזזת המכ"ם
   String? _jobId; // ה-job הפעיל
@@ -122,6 +125,18 @@ class RadarTrackController extends ChangeNotifier {
   }
 
   /// סריקה ומעקב — אותם שמות כמו בדסקטופ.
+  /// FR-D-310: גוף מלא לכל מכ"ם מוצב, לבדיקת המעקב המלאה של "מאזור לאזור" — סוג + הצבה + RCS + פרמטרי הסריקה והסביבה
+  /// של הטאב, בדיוק כמו בדסקטופ (FR-D-302).
+  List<Map<String, dynamic>> areaRadarBodies() => [
+        for (final s in sites)
+          {'name': s['name'], 'body': {
+            ...((typeOf((s['params'] as Map?)?['type_key'] as String?)?['params'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{}), // פרמטרי הסוג
+            ...((s['params'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{}), // ההצבה (מיקום, אנטנה, גזרה, טווח)
+            if (_map != null) 'rcs_m2': _map!.radarRcsM2, // RCS — כמו בבדיקת המעקב
+            ...scanParams(), ...envParams(), // סריקה, מעקב, RCS לפי זווית וגשם
+          }},
+      ];
+
   Map<String, dynamic> scanParams() => {
         'track_mode': trackMode, 'scan_mode': scanMode, 'rot_period_s': rotPeriod, 'scan_phase_deg': phase,
         'revisit_s': revisit, 'track_rate_hz': trackRate, 'max_ang_rate_dps': maxAngRate, 'cue_delay_s': cueDelay,
@@ -303,8 +318,7 @@ class RadarTrackController extends ChangeNotifier {
     final s = _map; // המצב
     if (s == null) return; // לא מחובר
     if (s.radarObs == null) { status = 'הצב קודם מכ"ם: "📍 הצב מכ"ם" כאן, או בכלי תצפית המכ"ם'; notifyListeners(); return; }
-    cancel(silent: true); // בדיקה קודמת
-    List<Map<String, dynamic>>? traj; // המסלול
+    List<Map<String, dynamic>>? traj; // המסלול (FR-D-309: בדיקות קודמות ממשיכות לרוץ)
     if (rerun && lastTrajectory != null) {
       traj = lastTrajectory; // אותו מסלול
     } else if (source == 'rocket') {
@@ -317,53 +331,93 @@ class RadarTrackController extends ChangeNotifier {
     _runCheck(traj); // הבדיקה
   }
 
-  void _runCheck(List<Map<String, dynamic>> traj) {
+  void _runCheck(List<Map<String, dynamic>> traj, {TrackRun? reuse}) {
     final s = _map!; // המצב
-    lastTrajectory = traj; // להרצה מחדש
-    _lastRunRadar = s.radarObs; // המיקום שבו בודקים
-    runProfileLbl = activeLabel(); // FR-D-286: הפרופיל שהיה פעיל כשהבדיקה התחילה — לסיכום ול-CSV
-    running = true; status = '🎯 בודק מעקב מכ"ם…'; profile = null; // משוב
+    final TrackRun rn; // FR-D-309: הבדיקה — חדשה, או קיימת שמחושבת מחדש (הזזת המכ"ם)
+    if (reuse != null) { _cancelRunJob(reuse); rn = reuse; } // אותה שורה, ה-job הקודם שלה מבוטל
+    else { rn = TrackRun(++_runSeq); runs.add(rn); } // שורה חדשה
+    rn.traj = traj; rn.opts = Map.of(lastOpts); rn.radar = s.radarObs!; // המסלול, המקור ומיקום המכ"ם
+    if (reuse != null) { lastOpts = Map.of(reuse.opts); } // הזזה: המקור של הבדיקה עצמה (לא של הטופס)
+    rn.profLbl = activeLabel(); // FR-D-286: הפרופיל שהיה פעיל כשהבדיקה התחילה — לסיכום ול-CSV
+    rn.label = '#${rn.n} · ${_hhmm()} · ${rn.opts['label'] ?? 'מסלול בליסטי'}'; // FR-D-309: שם, כמו בדסקטופ
+    rn.status = 'running'; rn.note = 'מתחיל…'; rn.result = null; rn.error = null; // מצב התחלתי
+    if (sel == rn) sel = null; // בחישוב מחדש — עד שתגיע התוצאה
+    lastTrajectory = traj; // להרצה מחדש ולהצעת מיקום
+    status = '🎯 #${rn.n}: בודק מעקב מכ"ם…'; profile = null; // משוב
     notifyListeners();
-    final params = {...radarParams(), ...scanParams(), ...envParams(), 'lat': s.radarObs!.latitude, 'lon': s.radarObs!.longitude,
-                    'trajectory': traj, 'alt_ref': lastOpts['alt_ref'] ?? 'msl'}; // הבקשה
-    if (lastOpts['rcs_m2'] != null) params['rcs_m2'] = lastOpts['rcs_m2']; // RCS לפי סוג המטוס (FR24)
-    _startJob('radar_check_start', params, (p) { status = '🎯 $p'; notifyListeners(); },
-        (r) { running = false; result = r; status = summaryText(r); notifyListeners(); },
-        (e) { running = false; status = '🎯 $e'; notifyListeners(); },
-        (t) => _poll = t).then((id) => _jobId = id);
+    final params = {...radarParams(), ...scanParams(), ...envParams(), 'lat': rn.radar.latitude, 'lon': rn.radar.longitude,
+                    'trajectory': traj, 'alt_ref': rn.opts['alt_ref'] ?? 'msl'}; // הבקשה
+    if (rn.opts['rcs_m2'] != null) params['rcs_m2'] = rn.opts['rcs_m2']; // RCS לפי סוג המטוס (FR24)
+    _startJob('radar_check_start', params, (p) { rn.note = p; if (rn == runs.last) status = '🎯 #${rn.n}: $p'; notifyListeners(); }, // התקדמות בשורה; בסיכום — לבדיקה האחרונה
+        (r) { if (!runs.contains(rn)) return; rn.status = 'done'; rn.result = r; selectRun(rn); }, // FR-D-309: הסתיימה — נבחרת
+        (e) { rn.status = e == 'בוטל.' ? 'cancelled' : 'error'; rn.error = e; if (rn == runs.last) status = '🎯 #${rn.n}: $e'; notifyListeners(); }, // שגיאה בשורה
+        (tm) => rn.poll = tm).then((id) => rn.jobId = id);
+  }
+
+  String _hhmm() { final d = DateTime.now(); return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}'; } // FR-D-309: שעה לשם הבדיקה
+
+  /// FR-D-309: בחירת בדיקה — הסיכום, הגרפים, המניפה, ה-CSV ומפת החום עוברים אליה.
+  void selectRun(TrackRun rn) {
+    sel = rn; lastTrajectory = rn.traj; lastOpts = Map.of(rn.opts); runProfileLbl = rn.profLbl; profile = null; // הנתונים שלה
+    if (rn.result != null) status = summaryText(rn.result!); // הסיכום שלה
+    notifyListeners(); // ציור
+  }
+
+  void _cancelRunJob(TrackRun rn) { // FR-D-309: עצירת ה-job של בדיקה אחת
+    rn.poll?.cancel(); rn.poll = null; // polling
+    if (rn.jobId != null) { MpmBridge.call('radar_job_cancel', {'job_id': rn.jobId}).catchError((_) => <String, dynamic>{}); } // ביטול ב-Python
+    rn.jobId = null; // אין job
+  }
+
+  /// FR-D-309: ביטול בדיקה אחת — האחרות ממשיכות.
+  void cancelRun(TrackRun rn) { _cancelRunJob(rn); if (rn.running) rn.status = 'cancelled'; notifyListeners(); }
+
+  /// FR-D-309: הסרת בדיקה מהרשימה ומהמפה. הוסרה הנבחרת — האחרונה שהסתיימה נבחרת במקומה.
+  void removeRun(TrackRun rn, {bool notify = true}) {
+    _cancelRunJob(rn); runs.remove(rn); // ביטול והסרה
+    if (sel == rn) {
+      sel = null; profile = null; status = ''; // ניקוי
+      final next = runs.where((r) => r.result != null).toList(); // האחרונה עם תוצאה
+      if (next.isNotEmpty) { selectRun(next.last); return; } // נבחרת במקומה (selectRun כבר מצייר)
+    }
+    if (notify) notifyListeners(); // ציור
   }
 
   Future<void> _runRocketThenCheck() async {
     final gun = ballisticGun; // המשגר = התותח שבפאנל הבליסטי
     if (gun == null) { status = 'הזן קודם תותח (משגר) בפאנל הבליסטי וחשב מסלול אחד'; notifyListeners(); return; }
-    running = true; status = '🚀 מחשב מסלול רקטה…'; notifyListeners(); // משוב
+    _rocketBusy = true; status = '🚀 מחשב מסלול רקטה…'; notifyListeners(); // משוב
     _startJob('rocket_start', {
       'gun': gun, 'elev_deg': rkElev, 'azimuth_deg': rkAz, 'met': ballisticMet ?? {'source': 'standard'},
       'rocket': {'mass_kg': rkMass, 'prop_kg': rkProp, 'burn_s': rkBurn, 'thrust_n': rkThrust, 'diam_m': rkDiam, 'cd': rkCd},
     }, (p) {}, (d) {
-      if (d['ok'] != true) { running = false; status = '🚀 ${d['message'] ?? d['error'] ?? 'שגיאה'}'; notifyListeners(); return; }
+      _rocketBusy = false; // FR-D-309: שלב הרקטה הסתיים
+      if (d['ok'] != true) { status = '🚀 ${d['message'] ?? d['error'] ?? 'שגיאה'}'; notifyListeners(); return; }
       rocketPath = (d['path'] as List).cast<Map>().map((m) => m.cast<String, dynamic>()).toList(); // לציור
       final imp = d['impact'] as Map, apex = d['apex'] as Map?, bo = d['burnout'] as Map; // נתונים
       lastOpts = {'source': 'rocket', 'alt_ref': 'msl',
                   'label': 'רקטה: טווח ${((imp['range_m'] as num) / 1000).toStringAsFixed(1)} ק"מ, שיא ${(apex?['alt_m'] as num? ?? 0).round()} מ\', '
                            'סוף בעירה בשנ\' ${bo['t']} ב-${(bo['v_ms'] as num).round()} מ\'/ש\''};
       _runCheck(rocketPath!.map((p) => {'t': p['t'], 'lat': p['lat'], 'lon': p['lon'], 'alt': p['alt_msl']}).toList()); // הבדיקה
-    }, (e) { running = false; status = '🚀 $e'; notifyListeners(); }, (t) => _poll = t).then((id) => _jobId = id);
+    }, (e) { _rocketBusy = false; status = '🚀 $e'; notifyListeners(); }, (t) => _poll = t).then((id) => _jobId = id);
   }
 
   /// ביטול בדיקה רצה.
+  /// ביטול: חישוב הרקטה וכל הבדיקות שעוד רצות (FR-D-309: בלי למחוק תוצאות).
   void cancel({bool silent = false}) {
-    _poll?.cancel(); _poll = null; // polling
+    _poll?.cancel(); _poll = null; // polling של הרקטה
     if (_jobId != null) { MpmBridge.call('radar_job_cancel', {'job_id': _jobId}).catchError((_) => <String, dynamic>{}); } // ביטול ב-Python
     _jobId = null; // אין job
     if (running && !silent) status = 'בוטל.'; // משוב
-    running = false; // לא רץ
+    _rocketBusy = false; // לא רץ
+    for (final r in runs) { if (r.running) { _cancelRunJob(r); r.status = 'cancelled'; } } // FR-D-309: כל הבדיקות שרצות
     if (!silent) notifyListeners(); // ציור
   }
 
   void _clearResultOnly() {
     cancel(silent: true); // job רץ
-    result = null; profile = null; status = ''; lastTrajectory = null; // ניקוי
+    for (final r in runs) { _cancelRunJob(r); } runs.clear(); sel = null; // FR-D-309: כל הבדיקות
+    profile = null; status = ''; lastTrajectory = null; // ניקוי
   }
 
   /// ניקוי מלא של הבדיקה מהמפה.
@@ -827,6 +881,17 @@ class RadarTrackController extends ChangeNotifier {
     await _saveSites(); notifyListeners(); // שמירה
   }
 
+  /// FR-D-308: מחיקת מכ"ם מוצב לפי שם (לא רק הפעיל). נמחק הפעיל — חזרה לידני, כמו בדסקטופ.
+  Future<void> deleteSite(String name) async {
+    sites = sites.where((s) => s['name'] != name).toList(); // הסרה מהרשימה
+    if (activeSite == name) activeSite = ''; // היה הפעיל — ידני
+    await _saveSites(); notifyListeners(); // שמירה + ציור מחדש
+  }
+
+  /// FR-D-308: הצגת גזרות הכיסוי של המכ"מים המוצבים על המפה (ברירת מחדל: מוצג, כמו בדסקטופ).
+  bool showSiteSectors = true;
+  void setShowSiteSectors(bool v) { showSiteSectors = v; notifyListeners(); } // הצגה/הסתרה + ציור מחדש
+
   /// לחיצה על המפה במצב "📍 מקם".
   void placeSiteAt(LatLng ll) {
     sitePick = false; final s = site; if (s == null || _map == null) { notifyListeners(); return; } // אין פעיל
@@ -1003,6 +1068,27 @@ class RadarTrackController extends ChangeNotifier {
   void dispose() {
     _map?.removeListener(_onMapChanged); // ניתוק
     _poll?.cancel(); _plPoll?.cancel(); // polling
+    for (final r in runs) { r.poll?.cancel(); } // FR-D-309: polling של כל הבדיקות
     super.dispose();
   }
+}
+
+/// FR-D-309: בדיקת מעקב אחת ברשימה — job משלה, תוצאה משלה, ושכבה משלה במפה.
+class TrackRun {
+  TrackRun(this.n); // יצירה
+  final int n; // מספר רץ
+  String label = ''; // שם
+  String status = 'running'; // 'running' / 'done' / 'error' / 'cancelled'
+  String note = ''; // התקדמות
+  String? error; // הודעת שגיאה
+  String? jobId; // ה-job ב-Python
+  Timer? poll; // polling
+  bool show = true; // מוצגת במפה
+  Map<String, dynamic>? result; // התוצאה
+  Map<String, dynamic> opts = {}; // מקור המסלול (source/alt_ref/rcs/label)
+  List<Map<String, dynamic>> traj = []; // המסלול שנבדק
+  LatLng radar = const LatLng(0, 0); // מיקום המכ"ם בבדיקה
+  String profLbl = ''; // FR-D-286: המכ"ם שהיה פעיל כשהבדיקה התחילה
+  bool get running => status == 'running'; // עדיין רצה
+  bool get visible => show && result != null; // מצוירת במפה
 }

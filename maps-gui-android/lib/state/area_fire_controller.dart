@@ -33,23 +33,32 @@ class AreaFireController extends ChangeNotifier {
   bool low = true, high = true, crest = true; // ענפים ורכס
   double? qeMin, qeMax, minRange, maxTof; // גבולות (null = בלי)
   double margin = 0; // מרווח בטיחות מעל השטח
+  double? launchRes, targetRes; // FR-D-310: רזולוציות השיגור והמטרה (מ'); null = ברירת המחדל (500 / 200), כמו בדסקטופ
+  String colorMode = 'los'; // FR-D-310: סוג הצביעה — 'los' קו ראייה (מהיר) / 'full' בדיקת מעקב מלאה
   String estimate = ''; // טקסט ההערכה
   String status = ''; // התקדמות / סיכום
-  bool running = false; // job רץ
-  String? _jobId, resultJob, visJob; // מזהים
-  Map<String, dynamic>? result; // תוצאת החישוב
-  List<List<int>>? masks; // מסיכות הנראות
-  List<String> visRadars = []; // שמות המכ"מים לפי ביט
-  String? visSig; // חתימת המכ"מים ברגע הצביעה
-  String _visSigPending = ''; // חתימה בזמן הבקשה
-  String visSummary = ''; // שורת סיכום הנראות
+  final List<AfRun> runs = []; // FR-D-310: החישובים — כמה במקביל, כל אחד על המפה
+  int _runSeq = 0; // FR-D-310: מספר רץ
+  AfRun? cur; // FR-D-310: החישוב הנבחר — הסיכום, הסינון, הטבלה, הצביעה, מפות החום וה-CSV
+  String? _bigOk; // FR-D-310: חתימת בקשה גדולה שהמשתמש כבר ראה עליה אזהרה — הלחיצה הבאה מתחילה
+  bool get bigPending => _bigOk != null; // FR-D-310: ממתין ל"חשב בכל זאת"
+  static const bigEtaS = 600, bigTraj = 300000; // FR-D-310: מעל 10 דקות משוערות או 300,000 מסלולים — אזהרה, כמו בדסקטופ
+  List<Map<String, dynamic>> Function()? sitesSrc; // FR-D-310: המכ"מים המוצבים (מהבקר של המכ"מים) — לצביעה האוטומטית
+  List<Map<String, dynamic>> Function()? radarsSrc; // FR-D-310: גוף מלא לכל מכ"ם — לבדיקה המלאה
+
+  bool get running => runs.any((r) => r.running); // FR-D-310: יש חישוב שרץ
+  Map<String, dynamic>? get result => cur?.result; // תוצאת החישוב הנבחר
+  String? get resultJob => cur?.resultJob; // ה-job שלו (לצביעה ול-CSV)
+  Map<String, dynamic>? get vis => cur?.vis; // הצביעה שלו
+  bool get isFull => vis?['mode'] == 'full'; // FR-D-310: הצביעה היא בדיקת מעקב מלאה
+  List<String> get visRadars => [for (final x in (vis?['radars'] as List?) ?? const []) ((x as Map)['name'] ?? '').toString()]; // שמות המכ"מים לפי ביט
   String fBranch = 'all'; // סינון ענף
   int fLaunch = -1, fTarget = -1; // סינון אזורים (-1 = הכול)
   bool fUnseen = false; // רק לא נצפים
   bool showPaths = true, heatL = false, heatT = false; // שכבות
   int? selected; // מסלול שנבחר
   List<String> setNames = []; // סטים שמורים
-  Timer? _poll, _vpoll, _estT; // טיימרים
+  Timer? _estT; // טיימר ההערכה (FR-D-310: ה-polling — לכל חישוב בנפרד)
 
   bool get drawing => drawKind != null; // מצב ציור
 
@@ -96,11 +105,12 @@ class AreaFireController extends ChangeNotifier {
         'earth_curvature': common['earth_curvature'], 'angle_unit': 'mils', // יחידות
         'groups': [if (low) 'low', if (high) 'high'], 'qe_min': qeMin, 'qe_max': qeMax, // ענפים וגבולות
         'min_range_m': minRange, 'max_tof_s': maxTof, 'crest': crest, 'safety_margin_m': margin, // סינונים
+        'launch_res_m': launchRes, 'target_res_m': targetRes, // FR-D-310: רזולוציות (null = ברירת המחדל במנוע)
       };
 
   Map<String, dynamic> Function()? commonParams; // מקור פרמטרי הירי (מוגדר ע"י הכלי הבליסטי)
 
-  void scheduleEstimate() { _estT?.cancel(); _estT = Timer(const Duration(milliseconds: 500), _estimate); } // debounce
+  void scheduleEstimate() { _bigOk = null; _estT?.cancel(); _estT = Timer(const Duration(milliseconds: 500), _estimate); } // debounce; FR-D-310: שינוי מבטל אישור ריצה גדולה
 
   static String fmtTime(num? s) { // שניות → טקסט
     if (s == null) return ''; // אין
@@ -125,52 +135,113 @@ class AreaFireController extends ChangeNotifier {
     notifyListeners(); // ציור
   }
 
-  Future<void> run() async { // התחלת חישוב
+  Future<void> run() async { // התחלת חישוב — FR-D-310: כל לחיצה מוסיפה חישוב; הקודמים ממשיכים לרוץ ונשארים על המפה
     final cp = commonParams; // פרמטרים
     if (cp == null) return; // לא מחובר
     final req = request(cp()); // הבקשה
     if ((req['launch_areas'] as List).isEmpty || (req['target_areas'] as List).isEmpty) { status = 'סמן לפחות אזור שיגור אחד ואזור מטרה אחד.'; notifyListeners(); return; } // חסר
     if ((req['groups'] as List).isEmpty) { status = 'בחר לפחות ענף אחד.'; notifyListeners(); return; } // בלי ענפים
-    cancel(silent: true); // job קודם
-    result = null; masks = null; visJob = null; visSig = null; selected = null; visSummary = ''; // ניקוי
-    status = 'מתחיל…'; running = true; notifyListeners(); // משוב
+    final sig = jsonEncode(req); // FR-D-310: חתימת הבקשה — האישור חל רק עליה
+    if (_bigOk != sig) { // FR-D-310: עוד לא אושרה — בודקים את הגודל קודם
+      status = 'בודק את גודל החישוב…'; notifyListeners(); // משוב
+      try {
+        final d = await MpmBridge.call('radar_area_estimate', req); // ההערכה
+        if (d['ok'] == false) { status = '⚠️ ${d['error']}'; notifyListeners(); return; } // קלט שגוי (למשל רזולוציה מחוץ לטווח)
+        if (((d['eta_s'] as num?) ?? 0) > bigEtaS || ((d['trajectories_max'] as num?) ?? 0) > bigTraj) { // ריצה גדולה — אזהרה, בלי חסימה
+          _bigOk = sig; // הלחיצה הבאה על אותה בקשה תתחיל
+          status = '⚠️ חישוב גדול: ${d['pairs']} זוגות (${d['trajectories_max']} מסלולים לבדיקה), זמן משוער ${fmtTime(d['eta_s'] as num?)}. בטלפון זה יכול לקחת יותר.\n'
+              'במפה יוצג מדגם של עד 5,000 מסלולים; הסיכום, מפות החום וה-CSV יכללו את כולם.\n'
+              'לחץ "▶ חשב בכל זאת" כדי להתחיל, או הקטן את האזורים / הגדל את הרזולוציה.'; // מה לעשות
+          notifyListeners(); return; // ממתין לאישור
+        }
+      } catch (e) { status = '⚠️ $e'; notifyListeners(); return; } // כשל גישור
+    }
+    _bigOk = null; // FR-D-310: האישור נוצל — ריצה נוספת תיבדק שוב
+    final d0 = DateTime.now(); // שעת ההתחלה
+    final rn = AfRun(++_runSeq, '#$_runSeq · ${d0.hour.toString().padLeft(2, '0')}:${d0.minute.toString().padLeft(2, '0')} · '
+        '${(req['launch_areas'] as List).length} שיגור × ${(req['target_areas'] as List).length} מטרה'); // FR-D-310: שם, כמו בדסקטופ
+    runs.add(rn); // לרשימה
+    if (cur == null || cur!.result == null) cur = rn; // אין תוצאה מוצגת — החדש נבחר; אחרת התוצאה המוצגת נשארת
+    if (rn == cur) status = 'מתחיל…'; // משוב
+    notifyListeners();
     try {
       final d = await MpmBridge.call('radar_area_start', req); // התחלה
-      if (d['ok'] == false || d['job_id'] == null) { status = '⚠️ ${d['error'] ?? 'שגיאה'}'; running = false; notifyListeners(); return; } // שגיאה
-      final id = d['job_id'] as String; _jobId = id; // המזהה
-      _poll = Timer.periodic(const Duration(seconds: 1), (_) => _pollJob(id, false)); // polling
-    } catch (e) { status = '⚠️ $e'; running = false; notifyListeners(); } // כשל גישור
+      if (d['ok'] == false || d['job_id'] == null) { _runFailed(rn, '⚠️ ${d['error'] ?? 'שגיאה'}'); return; } // שגיאה — בשורת החישוב
+      final id = d['job_id'] as String; rn.jobId = id; // המזהה
+      rn.poll = Timer.periodic(const Duration(seconds: 1), (_) => _pollJob(rn, false)); // polling לחישוב הזה
+    } catch (e) { _runFailed(rn, '⚠️ $e'); } // כשל גישור
   }
 
-  void cancel({bool silent = false}) { // ביטול
-    _poll?.cancel(); _poll = null; // עצירת polling
-    final id = _jobId; _jobId = null; // ה-job
-    if (id != null) { MpmBridge.call('radar_job_cancel', {'job_id': id}).catchError((_) => <String, dynamic>{}); if (!silent) status = 'בוטל.'; } // ביטול ב-Python
-    running = false; notifyListeners(); // מצב רגיל
+  void _runFailed(AfRun rn, String msg) { rn.status = 'error'; rn.note = msg; if (rn == cur) status = msg; notifyListeners(); } // FR-D-310: כשל בהתחלה
+
+  /// FR-D-310: בחירת חישוב — הסיכום, הסינון, הטבלה, הצביעה, מפות החום וה-CSV עוברים אליו.
+  void selectRun(AfRun rn) {
+    cur = rn; selected = null; fLaunch = -1; fTarget = -1; // אזורי הסינון שייכים לחישוב
+    status = rn.result != null ? summaryText() : rn.note; // הסיכום שלו
+    notifyListeners(); // ציור
   }
 
-  Future<void> _pollJob(String id, bool isVis) async { // מצב job (חישוב או צביעה)
+  void _stopRun(AfRun rn) { // FR-D-310: עצירת ה-jobs של חישוב אחד
+    rn.poll?.cancel(); rn.poll = null; rn.vpoll?.cancel(); rn.vpoll = null; // polling
+    for (final id in [rn.jobId, rn.visJob]) { if (id != null && rn.running) MpmBridge.call('radar_job_cancel', {'job_id': id}).catchError((_) => <String, dynamic>{}); } // ביטול ב-Python
+  }
+
+  /// FR-D-310: ביטול חישוב אחד — האחרים ממשיכים.
+  void cancelRun(AfRun rn) {
+    rn.poll?.cancel(); rn.poll = null; // polling
+    if (rn.jobId != null) MpmBridge.call('radar_job_cancel', {'job_id': rn.jobId}).catchError((_) => <String, dynamic>{}); // ביטול ב-Python
+    if (rn.running) { rn.status = 'cancelled'; rn.note = 'בוטל.'; if (rn == cur) status = 'בוטל.'; } // מצב
+    notifyListeners(); // ציור
+  }
+
+  /// FR-D-310: הסרת חישוב מהרשימה ומהמפה. הוסר הנבחר — האחרון עם תוצאה נבחר במקומו.
+  void removeRun(AfRun rn) {
+    _stopRun(rn); runs.remove(rn); // ביטול והסרה
+    if (cur == rn) { // הוסר הנבחר
+      cur = null; selected = null; status = ''; // ניקוי
+      final next = runs.where((r) => r.result != null).toList(); // האחרון עם תוצאה
+      if (next.isNotEmpty) { selectRun(next.last); return; } // נבחר במקומו
+    }
+    notifyListeners(); // ציור
+  }
+
+  void cancel({bool silent = false}) { // ביטול — FR-D-310: כל החישובים שעוד רצים (בלי למחוק תוצאות)
+    for (final r in runs.where((r) => r.running).toList()) { cancelRun(r); } // כל מה שרץ
+    if (!silent) notifyListeners(); // ציור
+  }
+
+  Future<void> _pollJob(AfRun rn, bool isVis) async { // מצב job (חישוב או צביעה) — FR-D-310: לכל חישוב polling משלו
+    final id = isVis ? rn.visJob : rn.jobId; if (id == null) return; // ה-job
     try {
       final st = await MpmBridge.call('radar_job_status', {'job_id': id}); // המצב
-      if (isVis ? id != visJob : id != _jobId) return; // הוחלף
+      if ((isVis ? rn.visJob : rn.jobId) != id || !runs.contains(rn)) return; // הוחלף או הוסר
+      final isCur = rn == cur; // מוצג בפאנל?
       if (st['status'] == 'running') { // עדיין רץ
         final tot = st['batches_total']; // שליפה
-        final eta = st['eta_s'] as num?; // הערכה (T23)
-        status = '${isVis ? '🎨' : '⏳'} ${st['note'] ?? 'מחשב…'}${tot != null ? ' (${st['batches_done']}/$tot)' : ''}${eta != null && eta > 0 ? ' · נותרו כ-${fmtTime(eta)}' : ''}'; // התקדמות
+        final eta = st['eta_s'] as num?; // הערכה (T23; FR-D-310: לכל החישוב)
+        final txt = '${isVis ? '🎨' : '⏳'} ${st['note'] ?? 'מחשב…'}${tot != null ? ' (${st['batches_done']}/$tot)' : ''}'
+            '${eta != null && eta > 0 ? ' · נותרו כ-${fmtTime(eta)}${isVis ? '' : ' לכל החישוב'}' : ''}'; // התקדמות
+        if (!isVis) { rn.note = txt; rn.eta = eta; } // בשורת החישוב
+        if (isCur) status = txt; // ובשורת המצב אם הוא הנבחר
         notifyListeners(); return; // ממתין
       }
-      if (isVis) { _vpoll?.cancel(); _vpoll = null; } else { _poll?.cancel(); _poll = null; _jobId = null; running = false; } // עצירה
+      if (isVis) { rn.vpoll?.cancel(); rn.vpoll = null; } else { rn.poll?.cancel(); rn.poll = null; rn.eta = null; } // עצירה — של החישוב הזה בלבד
       if (st['status'] == 'done') { // הצליח
         final r = (st['result'] as Map).cast<String, dynamic>(); // התוצאה
         if (isVis) { // צביעה
-          masks = [for (final m in r['masks'] as List) [for (final x in m as List) (x as num).toInt()]]; // המסיכות
-          visRadars = [for (final x in r['radars'] as List) ((x as Map)['name'] ?? '').toString()]; // שמות
-          visSig = _visSigPending; // החתימה
-          final s = r['summary'] as Map; // סיכום
-          visSummary = '🎨 ${s['radars']} מכ"מים: ${s['trajectories_seen_any']} מסלולים נצפים בחלקם, ${s['trajectories_seen_full']} במלואם, ${s['trajectories_unseen']} לא נצפים כלל.'; // שורה
-        } else { result = r; resultJob = id; masks = null; visJob = null; visSig = null; } // תוצאה חדשה
-        status = summaryText(); // סיכום
-      } else { status = st['status'] == 'error' ? '⚠️ ${st['error'] ?? 'שגיאה'}' : (isVis ? 'הצביעה בוטלה.' : 'בוטל.'); } // שגיאה/ביטול
+          rn.vis = r; rn.visSig = rn.visSigPending; // נשמר בחישוב
+        } else { // תוצאה חדשה — נבחרת ומוצגת
+          rn.status = 'done'; rn.note = ''; rn.result = r; rn.resultJob = id; rn.vis = null; rn.visJob = null; rn.visSig = null; // נשמר בחישוב
+          cur = rn; selected = null; fLaunch = -1; fTarget = -1; // הנבחר
+          final sites = sitesSrc?.call() ?? const <Map<String, dynamic>>[]; // המכ"מים המוצבים
+          if (sites.isNotEmpty) { recolor(sites); } else { rn.visSig = sitesSig(sites); } // יש מכ"מים — צביעה ראשונה אוטומטית; אין — הכול אדום (החלטה 14)
+        }
+        if (rn == cur) status = summaryText(); // סיכום
+      } else { // שגיאה/ביטול
+        final msg = st['status'] == 'error' ? '⚠️ ${st['error'] ?? 'שגיאה'}' : (isVis ? 'הצביעה בוטלה.' : 'בוטל.'); // ההודעה
+        if (!isVis) { rn.status = st['status'] == 'error' ? 'error' : 'cancelled'; rn.note = msg; } // בשורת החישוב
+        if (isCur) status = msg; // בשורת המצב
+      }
       notifyListeners(); // ציור
     } catch (_) { /* כשל גישור בבדיקה בודדת — ה-tick הבא */ }
   }
@@ -183,29 +254,68 @@ class AreaFireController extends ChangeNotifier {
     if (rej.isNotEmpty) lines.add('נפסלו: ${rej.join(' · ')}'); // פירוט
     if ((v['checked'] ?? 0) as num > 0) lines.add('דיוק (מדגם ${v['checked']}): החטאה מרבית ${v['miss_max_m']} מ\', RMS ${v['miss_rms_m']} מ\'; שגיאת הגבהה עד ${v['qe_err_max_mils']} מיל.'); // אימות
     if ((s['met'] ?? '').toString().isNotEmpty) lines.add('${s['met_stale'] == true ? '⚠️ ' : ''}מטאו: ${s['met']}'); // FR-D-299: מקור התחזית, ואזהרה אם היא שמורה (השליפה נכשלה)
-    if (visSummary.isNotEmpty) lines.add(visSummary); // נראות
+    if (r['rows_sampled'] == true) lines.add('🗺️ במפה מדגם אחיד של ${(r['rows'] as List).length} מסלולים מתוך ${r['rows_total']}. הסינון, הציור והצביעה הם על המדגם; הסיכום, מפות החום וה-CSV — על כולם.'); // FR-D-310: מדגם
+    final vv = vis; // הצביעה
+    if (vv != null && isFull) { // FR-D-310: סיכום הבדיקה המלאה, כמו בדסקטופ
+      final fs = vv['summary'] as Map, pb = ((fs['points_by_state'] as Map?) ?? const {}).cast<String, dynamic>(); // סיכום ומצבי הנקודות
+      final ptot = pb.values.fold<num>(0, (a, b) => a + (b as num)), pt = ptot == 0 ? 1 : ptot; // סך הנקודות
+      final trk = vv['track_mode'] == 'track'; // מצב מעקב?
+      final tracked = fs['trajectories_tracked'] as num? ?? 0, detected = fs['trajectories_detected'] as num? ?? 0; // מסלולים
+      lines.add('🎯 בדיקת מעקב מלאה מול ${fs['radars']} מכ"מים (${trk ? 'מצב מעקב' : 'מצב גילוי'}): $tracked${trk ? ' במעקב, ' : ' זוהו, '}'
+          '${detected - (trk ? tracked : detected)} זוהו בלי מעקב, ${fs['trajectories_unseen']} לא זוהו כלל.'); // מסלולים
+      String pc(String k) => '${(100 * ((pb[k] as num?) ?? 0) / pt).round()}%'; // אחוז נקודות
+      final errs = [for (final x in (vv['radars'] as List?) ?? const []) if ((x as Map)['error'] != null) ' ⚠️ ${x['name']}: ${x['error']}'].join(); // שגיאות מכ"ם
+      lines.add('נקודות: עיוור לדופלר ${pc('doppler_blind')} · חסום ${pc('blocked')} · מחוץ לטווח ${pc('out_of_range')}.$errs'); // למה לא נצפה
+    } else if (vv != null) { // קו ראייה
+      final vs = vv['summary'] as Map; // סיכום
+      lines.add('🎨 ${vs['radars']} מכ"מים: ${vs['trajectories_seen_any']} מסלולים נצפים בחלקם, ${vs['trajectories_seen_full']} במלואם, ${vs['trajectories_unseen']} לא נצפים כלל.'); // שורה
+    } else if (cur?.visSig != null && (sitesSrc?.call() ?? const []).isEmpty) { // בלי מכ"מים
+      lines.add('אין מכ"מים מוצבים — הכול אדום.'); // החלטה 14
+    }
     lines.add('זמן חישוב: ${fmtTime(s['elapsed_s'] as num?)}.'); // זמן
     return lines.join('\n'); // שורות
   }
 
   // ── צביעה (החלטות 14, 16) ──
   static String sitesSig(List<Map<String, dynamic>> sites) => jsonEncode([for (final s in sites) [s['name'], for (final k in ['lat', 'lon', 'h_antenna', 'range_km', 'start_bearing_deg', 'end_bearing_deg', 'ridge_margin_deg']) (s['params'] as Map?)?[k]]]); // חתימה
-  bool isStale(List<Map<String, dynamic>> sites) => result != null && visSig != null && visSig != sitesSig(sites); // הצביעה ישנה
+  bool isStale(List<Map<String, dynamic>> sites) => result != null && cur?.visSig != null && cur!.visSig != sitesSig(sites); // הצביעה ישנה
 
-  Future<void> recolor(List<Map<String, dynamic>> sites) async { // "עדכן צביעה" — כל המכ"מים המוצבים
-    final id = resultJob; if (id == null) return; // אין תוצאה
-    _visSigPending = sitesSig(sites); // החתימה בזמן הבקשה
-    if (sites.isEmpty) { masks = null; visSig = _visSigPending; visSummary = 'אין מכ"מים מוצבים — הכול אדום.'; status = summaryText(); notifyListeners(); return; } // בלי מכ"מים (החלטה 14)
+  Future<void> recolor([List<Map<String, dynamic>>? sitesIn]) async { // "עדכן צביעה" — כל המכ"מים המוצבים (של החישוב הנבחר)
+    final rn = cur, id = rn?.resultJob; if (rn == null || id == null) return; // אין תוצאה
+    final sites = sitesIn ?? sitesSrc?.call() ?? const <Map<String, dynamic>>[]; // המכ"מים
+    rn.visSigPending = sitesSig(sites); // החתימה בזמן הבקשה
+    if (sites.isEmpty) { rn.vis = null; rn.visSig = rn.visSigPending; status = summaryText(); notifyListeners(); return; } // בלי מכ"מים (החלטה 14)
+    final full = colorMode == 'full'; // FR-D-310: סוג הבדיקה
     try {
-      final d = await MpmBridge.call('radar_area_visibility', {'job_id': id, 'sites': sites}); // התחלה
+      final d = await MpmBridge.call('radar_area_visibility', {'job_id': id, 'mode': colorMode, // התחלה
+          if (full) 'radars': radarsSrc?.call() ?? const [] else 'sites': sites}); // FR-D-310: מלאה — גוף לכל מכ"ם; קו ראייה — ההצבות
       if (d['ok'] == false || d['job_id'] == null) { status = '⚠️ ${d['error'] ?? 'שגיאה'}'; notifyListeners(); return; } // שגיאה
-      final vid = d['job_id'] as String; visJob = vid; // המזהה
-      _vpoll?.cancel(); _vpoll = Timer.periodic(const Duration(seconds: 1), (_) => _pollJob(vid, true)); // polling
+      final vid = d['job_id'] as String; rn.visJob = vid; // המזהה — של החישוב הזה, גם אם בינתיים נבחר אחר
+      rn.vpoll?.cancel(); rn.vpoll = Timer.periodic(const Duration(seconds: 1), (_) => _pollJob(rn, true)); // polling
     } catch (e) { status = '⚠️ $e'; notifyListeners(); } // כשל
   }
 
+  /// FR-D-310: קוד מצב (area_track.CODES) → מפתח הצבע של בדיקת המעקב; 3 במצב מעקב = "גילוי בלי מעקב", כמו בדסקטופ.
+  static String codeKey(int c, bool trackMode) {
+    if (c == 3) return trackMode ? 'detected_untracked' : 'detected'; // מזוהה
+    const keys = ['out_of_range', 'blocked', 'doppler_blind', 'detected', 'coasting', 'tracked']; // שאר המצבים
+    return c >= 0 && c < keys.length ? keys[c] : 'out_of_range'; // המפתח
+  }
+
+  /// FR-D-310: מסיכת הנראות של מסלול i בחישוב rn (null = לא נצבע). בבדיקה מלאה: "נצפה" = מזוהה (קוד 3+), עם ביטי המכ"מים שזיהו.
+  static List<int>? maskOf(AfRun? rn, int i) {
+    final v = rn?.vis; if (v == null) return null; // לא נצבע
+    if (v['mode'] == 'full') { // בדיקה מלאה
+      final st = (v['states'] as List)[i] as List, by = (((v['rows'] as List)[i] as Map)['by'] as num?)?.toInt() ?? 0; // מצבים וביטים
+      return [for (final c in st) (c as num) >= 3 ? (by == 0 ? 1 : by) : 0]; // מסיכה
+    }
+    final m = (v['masks'] as List?)?[i] as List?; // קו ראייה
+    return m == null ? null : [for (final x in m) (x as num).toInt()]; // המסיכה
+  }
+  List<int>? mask(int i) => maskOf(cur, i); // של החישוב הנבחר
+
   // ── סינון ──
-  List<int> filtered() { // אינדקסי המסלולים אחרי הסינון
+  List<int> filtered() { // אינדקסי המסלולים אחרי הסינון (של החישוב הנבחר)
     final r = result; if (r == null) return const []; // אין
     final rows = r['rows'] as List; // השורות
     final out = <int>[]; // התוצאה
@@ -214,7 +324,7 @@ class AreaFireController extends ChangeNotifier {
       if (fBranch != 'all' && row['group'] != fBranch) continue; // ענף
       if (fLaunch >= 0 && row['la'] != fLaunch) continue; // אזור שיגור
       if (fTarget >= 0 && row['ta'] != fTarget) continue; // אזור מטרה
-      if (fUnseen && masks != null && masks![i].any((x) => x != 0)) continue; // רק לא נצפים
+      if (fUnseen) { final m = mask(i); if (m != null && m.any((x) => x != 0)) continue; } // רק לא נצפים
       out.add(i); // עבר
     }
     return out; // הרשימה
@@ -229,7 +339,7 @@ class AreaFireController extends ChangeNotifier {
   // ── CSV ──
   Future<String?> csv() async { // טקסט CSV (או null)
     final id = resultJob; if (id == null) return null; // אין
-    final d = await MpmBridge.call('radar_area_csv', {'job_id': id, if (visJob != null && masks != null) 'vis_job': visJob}); // הבקשה
+    final d = await MpmBridge.call('radar_area_csv', {'job_id': id, if (cur?.visJob != null && cur?.vis != null) 'vis_job': cur!.visJob}); // הבקשה (FR-D-310: של החישוב הנבחר)
     return d['csv'] as String?; // הטקסט
   }
 
@@ -263,5 +373,23 @@ class AreaFireController extends ChangeNotifier {
   }
 
   @override
-  void dispose() { _poll?.cancel(); _vpoll?.cancel(); _estT?.cancel(); super.dispose(); } // ניקוי טיימרים
+  void dispose() { for (final r in runs) { r.poll?.cancel(); r.vpoll?.cancel(); } _estT?.cancel(); super.dispose(); } // ניקוי טיימרים (FR-D-310: של כל החישובים)
+}
+
+/// FR-D-310: חישוב "מאזור לאזור" אחד ברשימה — job, תוצאה, צביעה ו-polling משלו.
+class AfRun {
+  AfRun(this.n, this.label); // יצירה
+  final int n; // מספר רץ
+  final String label; // שם
+  String status = 'running'; // 'running' / 'done' / 'error' / 'cancelled'
+  String note = 'מתחיל…'; // התקדמות
+  num? eta; // זמן שנותר לכל החישוב (שניות)
+  String? jobId, resultJob, visJob; // מזהים
+  Timer? poll, vpoll; // polling: חישוב, צביעה
+  Map<String, dynamic>? result; // התוצאה (כפי שנשלחה לממשק — אולי מדגם)
+  Map<String, dynamic>? vis; // הצביעה: masks (קו ראייה) או states+rows (בדיקה מלאה)
+  String? visSig; // חתימת המכ"מים ברגע הצביעה
+  String visSigPending = ''; // חתימה בזמן הבקשה
+  bool show = true; // מוצג במפה
+  bool get running => status == 'running'; // עדיין רץ
 }

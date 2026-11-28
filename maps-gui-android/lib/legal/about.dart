@@ -13,6 +13,18 @@ const String kCopyrightNotice = 'Copyright (c) 2024-2026 Israel Alalouf. All rig
 const String kProductNamesDisclaimer = 'ℹ️ שמות המוצרים בספריית המכ"מים שייכים לבעליהם; אין קשר ליצרנים ואין אישור מהם. ' // T1: סימני מסחר
     'הערכים בפרופילים משוערים מנתונים פומביים, ואינם מפרט רשמי. הכלי מיועד להערכה וללימוד בלבד.'; // T1: ערכים משוערים
 
+/// FR-D-314: מה נוסף בגרסה הזו לעומת ה-APK הקודם שנמסר (2.0.0, 27/11/2026) — מוצג במסך "אודות" (הדיאלוג נגלל).
+const String kWhatsNewTitle = '🆕 מה חדש בגרסה 2.1.0 (לעומת 2.0.0 מ-27/11/2026)'; // הכותרת
+const String kWhatsNew = // הרשימה — אותו תוכן כמו "מה חדש" במדריך
+    '• גבהים מקומיים (SRTM) בכל הכלים — קובץ שטח יורד פעם אחת לאזור, ואחר כך בלי רשת ובלי מכסה; ים = 0.\n'
+    '• דופלר: גובה יעד (כמה גבהים בלחיצה), כיוון המטרה מהמסלול המתוכנן או מ-FR24, והערכת מסלול בכל גובה.\n'
+    '• מכ"מים מוצבים על המפה: סמל, שם וגזרת כיסוי; הקשה — הפעל / זום / מחק; רשימת ניהול בבורר.\n'
+    '• כמה חישובים במקביל בדופלר, ברדיוס ראייה, בבדיקת מעקב ובמאזור לאזור — רשימת חישובים, וכל התוצאות על המפה.\n'
+    '• מאזור לאזור: רזולוציה לבחירה, זמן שנותר לכל החישוב, אזהרה לפני חישוב גדול, מדגם במפה, ובדיקת מעקב מלאה (דופלר) לכל המסלולים.\n'
+    '• פינוי המפה: אחרי בחירת צופה הפס העליון מתכווץ לכפתור "📡 שם ⇄"; שמות הצופים מוצגים במלואם.\n'
+    '• פס גלילה גלוי בתפריטי הכלים.\n'
+    '• תיקונים: הערכת זמן מדויקת יותר במאזור לאזור, ורשימות חישובים שלא מתקפלות בפאנל נגלל.';
+
 /// Opens the About dialog; its "View licenses" button shows every third-party license.
 void showAppAbout(BuildContext context) {
   showAboutDialog( // דיאלוג אודות סטנדרטי של Flutter, כולל כפתור "הצג רישיונות"
@@ -21,6 +33,10 @@ void showAppAbout(BuildContext context) {
     applicationVersion: kAppVersion, // גרסה ממקור-האמת היחיד (version.dart)
     applicationLegalese: '$kCopyrightNotice\nisraelalaluf.com', // הודעת זכויות היוצרים + אתר יצירת קשר
     children: const [ // T1 (F-036, Q-R5-2): הבהרה על שמות מוצרים וערכים משוערים במסך אודות
+      Padding(padding: EdgeInsets.only(top: 12), // FR-D-314: ריווח מעל "מה חדש"
+        child: Text(kWhatsNewTitle, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold))), // FR-D-314: כותרת
+      Padding(padding: EdgeInsets.only(top: 4), // FR-D-314: ריווח
+        child: Text(kWhatsNew, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 12, height: 1.35))), // FR-D-314: מה נוסף מאז 2.0.0
       Padding(padding: EdgeInsets.only(top: 12), // T1: ריווח מעל ההבהרה
         child: Text(kProductNamesDisclaimer, textDirection: TextDirection.rtl, style: TextStyle(fontSize: 12))), // T1: הנוסח המשותף
     ],

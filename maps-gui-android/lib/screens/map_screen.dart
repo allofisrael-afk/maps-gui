@@ -26,6 +26,7 @@ import '../widgets/radar_track_layers.dart'; // שכבות המפה והגרפי
 import '../widgets/area_fire_panel.dart'; // A6: שכבות "מאזור לאזור"
 import '../state/area_fire_controller.dart'; // A6: הבקר (ציור בהקשות)
 import '../widgets/radar_track_panel.dart'; // הפאנל של הכלי
+import '../widgets/scroll_pane.dart'; // FR-D-313: אזור גלילה עם פס גלוי
 import 'user_guide_screen.dart'; // מדריך ההפעלה המוטמע — נפתח בהפעלה הראשונה
 
 class MapScreen extends StatefulWidget {
@@ -112,6 +113,41 @@ class _MapScreenState extends State<MapScreen> {
         if (rc.profile != null) SizedBox(width: double.infinity, height: 100, child: CustomPaint(painter: RtProfilePainter(rc.profile!))), // הפרופיל
       ])),
     )));
+  }
+
+  /// FR-D-308: חלון מכ"ם מוצב — פרטים + הפעל / זום / מחק, כמו החלון בדסקטופ.
+  void _showSiteSheet(Map<String, dynamic> s) {
+    final c = context.read<RadarTrackController>(); // הבקר
+    final p = (s['params'] as Map?) ?? const {}, name = '${s['name']}'; // הפרמטרים והשם
+    final lat = (p['lat'] as num?)?.toDouble(), lon = (p['lon'] as num?)?.toDouble(); // מיקום
+    final st = (p['start_bearing_deg'] as num?)?.toDouble(), en = (p['end_bearing_deg'] as num?)?.toDouble(); // הגזרה
+    final sec = st != null && en != null && rsSectorSpan(st, en) != 0 ? '${st.round()}°–${en.round()}°' : '360°'; // טקסט הגזרה
+    showModalBottomSheet(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl, child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)), // שם
+        Text('סוג: ${c.siteTypeName(s)}'), // סוג
+        if (lat != null && lon != null) Text('מיקום: ${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)}'), // מיקום
+        Text('טווח ${p['range_km'] ?? '?'} ק"מ · גזרה $sec · אנטנה ${p['h_antenna'] ?? '?'} מטר'), // טווח, גזרה וגובה אנטנה
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 4, children: [ // כפתורים
+          if (name != c.activeSite) FilledButton.tonal(onPressed: () { Navigator.pop(ctx); c.activateSite(name); }, child: const Text('▶ הפעל')), // הפיכה למכ"ם הפעיל
+          if (lat != null && lon != null) OutlinedButton(onPressed: () { Navigator.pop(ctx); // מרכוז המפה על המכ"ם
+            _mapController.move(LatLng(lat, lon), max(_mapController.camera.zoom, 10)); }, child: const Text('🔍 זום')),
+          OutlinedButton(onPressed: () { Navigator.pop(ctx); _confirmDeleteSite(name); }, child: const Text('🗑 מחק')), // מחיקה, באישור
+        ]),
+      ]),
+    )));
+  }
+
+  /// FR-D-308: מחיקת מכ"ם מוצב לפי שם, באישור (משותף לחלון במפה ולרשימת הניהול).
+  Future<void> _confirmDeleteSite(String name) async {
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
+      content: Text('למחוק את "$name"?'), // השאלה
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('ביטול')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('מחק'))],
+    )));
+    if (ok == true && mounted) await context.read<RadarTrackController>().deleteSite(name); // מחיקה
   }
 
   void _onRtPlaceHit() {
@@ -260,7 +296,7 @@ class _MapScreenState extends State<MapScreen> {
     const distCalc = Distance();
     final result = state.radialLosResult;
     final LatLng startPt, endPt;
-    if (result != null && result.rays.isNotEmpty) {
+    if (result != null && result.rays.isNotEmpty && result.observer == obs) { // FR-D-309: רק תוצאה של המשקיף הנוכחי
       startPt = result.rays.first.point;
       endPt = result.rays.last.point;
     } else {
@@ -542,7 +578,7 @@ class _MapScreenState extends State<MapScreen> {
               if (state.flightData != null) ...[
                 // הקו הכחול הרגיל מוסתר (לא נמחק) כשהערכת מסלול מוצגת — מוחלף בקטעים צבעוניים,
                 // בדיוק כמו flightPolyline מוסתר ב-MAP.py (Desktop) בזמן שהערכה פעילה
-                if (state.flightData!.path.length >= 2 && state.routeEvalResult == null)
+                if (state.flightData!.path.length >= 2 && !state.dopplerRuns.any((r) => r.kind == 'route' && r.routeSrc == 'fr24' && r.visible)) // FR-D-304: מוסתר רק כשמוצגת הערכה של טיסת ה-FR24
                   PolylineLayer(polylines: [
                     Polyline(
                       points: state.flightData!.path,
@@ -550,7 +586,7 @@ class _MapScreenState extends State<MapScreen> {
                       strokeWidth: 3,
                     ),
                   ]),
-                if (state.routeEvalResult != null) ..._buildRouteEvalLayers(state),
+
                 if (state.flightData!.current != null)
                   MarkerLayer(markers: [
                     Marker(
@@ -597,12 +633,15 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                   ),
                 )).toList()),
+              // ── FR-D-308: המכ"מים המוצבים — גזרות כיסוי וסמנים עם שם; לחיצה פותחת חלון פעולות ──
+              ...buildRadarSitesLayers(context.watch<RadarTrackController>(), _showSiteSheet),
               // ── שכבות קו ראייה: קטעי פוליגון ירוק/אדום וסמני תצפית/יעד ──
               ..._buildLosLayers(state), // כל הסשנים הפעילים
               // ── שכבות רדיוס-ראייה רדיאלי — תצוגה מקדימה או תוצאה מחושבת ──
               ..._buildRadialLosLayers(state),
               // ── שכבות תצפית מכ"ם דופלר — תצוגה מקדימה או תוצאה מחושבת (תלת-צבעונית) ──
               ..._buildRadarDopplerLayers(state),
+              for (final r in state.dopplerRuns.where((r) => r.kind == 'route' && r.visible && r.route != null)) ..._buildRouteEvalLayers(r.route!, r == state.dopplerSel), // FR-D-304: כל הערכות המסלול המוצגות (כולל מסלול מתוכנן); לחיצה — רק על הנבחרת
               // ── שכבת "מסלול טיסה מותאם" — קו סגור + סמנים ממוספרים לפי הנקודות שהוזנו ──
               ..._buildCustomRouteLayers(state),
               // ── כלי בדיקת מעקב המכ"ם (שלב ג'): מפת חום, מסלול בליסטי/רקטה, מסלול צבוע ומניפת LOS ──
@@ -1022,7 +1061,7 @@ class _MapScreenState extends State<MapScreen> {
                     - MediaQuery.of(context).padding.bottom - 70
                     - MediaQuery.of(context).viewInsets.bottom,
               ),
-              child: SingleChildScrollView(
+              child: ScrollPane( // FR-D-313: פס גלילה גלוי וניתן לגרירה — רואים שיש עוד פרמטרים למטה
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -1044,8 +1083,8 @@ class _MapScreenState extends State<MapScreen> {
           // ── FR-D-288: בורר המכ"ם הגלובלי — תמיד גלוי, בין תג הגרסה לכפתורי Undo/Redo; אחרי עמודת הכלים כדי להיות מעליה ──
           Positioned(
             top: MediaQuery.of(context).padding.top + 56,
-            left: 64, right: 104, // בין תג הגרסה (שמאל) לבין Undo/Redo (ימין)
-            child: Align(alignment: Alignment.topCenter, child: GlobalRadarBar(cs: cs)),
+            left: 8, right: 8, // FR-D-312: כמעט כל הרוחב — השמות נראים. מכווץ — כפתור קטן במרכז (לא מכסה את תג הגרסה ואת Undo/Redo); פתוח — זמנית מעליהם
+            child: Align(alignment: Alignment.topCenter, child: GlobalRadarBar(cs: cs, onZoom: (la, lo) => _mapController.move(LatLng(la, lo), max(_mapController.camera.zoom, 10)))), // FR-D-308: זום מרשימת הניהול
           ),
 
           // ── FR-D-288: פס המכ"ם בכלי קו הראייה (אין לכלי פאנל פרמטרים) — מיקום הצופה + "צופה נפרד" ──
@@ -1190,9 +1229,9 @@ class _MapScreenState extends State<MapScreen> {
     final obs = state.radialLosObs;
     if (obs == null) return layers; // אין עדיין נקודת תצפית — אין מה לצייר
     const distCalc = Distance();
-    final result = state.radialLosResult;
+    final shown = state.radialRuns.where((r) => r.visible && r.radial != null).toList(); // FR-D-309: כל החישובים המוצגים
 
-    if (result == null) {
+    if (!shown.any((r) => r.radial!.observer == obs)) { // FR-D-309: אין תוצאה מוצגת למשקיף הנוכחי
       // תצוגה מקדימה בלבד — שני קווים מקווקווים מהמשקיף, לפי השדות הנוכחיים, לא מחושבת
       final rangeM = state.radialRangeKm * 1000;
       final startPt = distCalc.offset(obs, rangeM, state.radialStartBearingDeg);
@@ -1203,14 +1242,16 @@ class _MapScreenState extends State<MapScreen> {
         Polyline(points: [obs, endPt], color: const Color(0xFFF9E2AF), strokeWidth: 1.5,
             pattern: StrokePattern.dashed(segments: [8, 6])), // אותו תיקון — קו הסיום של המגזר
       ]));
-    } else {
+    }
+    for (final run in shown) { // FR-D-309: כל חישוב מוצג — פוליגון וחישורים משלו
+      final result = run.radial!; // התוצאה של החישוב הזה
       // תוצאה מחושבת — פוליגון רקע צהוב מעומעם (הצבע העיקרי בחישורים) + קו חישור לכל אזימוט
       final polygonPoints = result.rays.map((r) => r.point).toList();
       if (result.spanDeg < 360) polygonPoints.insert(0, result.observer); // פרוסת-פיצה למגזר חלקי
       if (polygonPoints.length >= 3) {
         layers.add(PolygonLayer(polygons: [
           Polygon(points: polygonPoints, color: const Color(0xFFF9E2AF).withAlpha(30),
-              borderColor: const Color(0xFFF9E2AF), borderStrokeWidth: 1.5),
+              borderColor: const Color(0xFFF9E2AF), borderStrokeWidth: run == state.radialSel ? 2.5 : 1.5), // FR-D-309: הנבחר בגבול עבה יותר
         ]));
       }
       final minRangeM = result.minRangeKm * 1000;
@@ -1246,9 +1287,9 @@ class _MapScreenState extends State<MapScreen> {
     final obs = state.radarObs;
     if (obs == null) return layers;
     const distCalc = Distance();
-    final result = state.radarResult;
+    final shown = state.dopplerRuns.where((r) => r.kind == 'scan' && r.visible && r.scan != null).toList(); // FR-D-304: כל הסריקות המוצגות
 
-    if (result == null) {
+    if (shown.isEmpty) {
       // תצוגה מקדימה בלבד — שני קווים מקווקווים בציאן, לפי השדות הנוכחיים
       final rangeM = state.radarRangeKm * 1000;
       final startPt = distCalc.offset(obs, rangeM, state.radarStartBearingDeg);
@@ -1259,7 +1300,9 @@ class _MapScreenState extends State<MapScreen> {
         Polyline(points: [obs, endPt], color: const Color(0xFF22D3EE), strokeWidth: 1.5,
             pattern: StrokePattern.dashed(segments: [8, 6])),
       ]));
-    } else {
+    }
+    for (final run in shown) { // FR-D-304: כל חישוב בשכבה משלו; לחיצה על קרן — רק בנבחר
+      final result = run.scan!; // התוצאה
       final polygonPoints = result.rays.map((r) => r.point).toList();
       if (result.spanDeg < 360) polygonPoints.insert(0, result.observer);
       if (polygonPoints.length >= 3) {
@@ -1284,7 +1327,7 @@ class _MapScreenState extends State<MapScreen> {
           spokes.add(Polyline(points: [ray.point, farPt], color: const Color(0xFFFF4444), strokeWidth: 3, hitValue: i));
         }
       }
-      layers.add(PolylineLayer<int>(polylines: spokes, hitNotifier: _radarHitNotifier));
+      layers.add(run == state.dopplerSel ? PolylineLayer<int>(polylines: spokes, hitNotifier: _radarHitNotifier) : PolylineLayer<int>(polylines: spokes)); // FR-D-304: לחיצה רק על הנבחר
     }
 
     layers.add(CircleLayer(circles: [
@@ -1344,9 +1387,8 @@ class _MapScreenState extends State<MapScreen> {
   // מצייר את הערכת מסלול הטיסה כסדרת קטעים צבעוניים (מחליף את הקו הכחול הרגיל, ר' build() למעלה) —
   // או סמן בודד אם יש רק נקודת-הערכה אחת (למשל טיסה חיה בלי היסטוריית מסלול). מקביל בדיוק ל-
   // _drawRouteEvaluation ב-MAP.py (Desktop): צבע כל קטע נקבע לפי סטטוס הנקודה בקצהו.
-  List<Widget> _buildRouteEvalLayers(MapState state) {
-    final result = state.routeEvalResult;
-    if (result == null || result.points.isEmpty) return [];
+  List<Widget> _buildRouteEvalLayers(RouteEvaluationResult result, bool hit) { // FR-D-304: הערכה מסוימת; hit = לחיצה פעילה (רק לנבחרת)
+    if (result.points.isEmpty) return [];
     final pts = result.points;
     if (pts.length == 1) {
       final p = pts.first;
@@ -1372,7 +1414,7 @@ class _MapScreenState extends State<MapScreen> {
       // hitValue: i — אינדקס הנקודה ב-pts (לא i-1), נצרך ע"י _routeEvalHitNotifier בלחיצה
       segments.add(Polyline(points: [LatLng(p0.lat, p0.lng), LatLng(p1.lat, p1.lng)], color: color, strokeWidth: 4, hitValue: i));
     }
-    return [PolylineLayer<int>(polylines: segments, hitNotifier: _routeEvalHitNotifier)];
+    return [hit ? PolylineLayer<int>(polylines: segments, hitNotifier: _routeEvalHitNotifier) : PolylineLayer<int>(polylines: segments)]; // FR-D-304: לחיצה רק על הנבחרת
   }
 
   // גיליון פרטים בלחיצה על קטע/נקודה בהערכת מסלול — אותו דפוס showModalBottomSheet כמו
@@ -1895,13 +1937,11 @@ class _MapScreenState extends State<MapScreen> {
     // מצב רדיוס-ראייה רדיאלי — לחיצה בודדת (לא זוג כמו LOS) ממקמת/מזיזה משקיף בלבד;
     // לא מפעילה חישוב (רק תצוגה מקדימה, מטופלת ב-_buildRadialLosLayers לפי השדות הנוכחיים)
     if (state.radialLosMode) {
-      if (state.radialLosLoading) return; // מתעלם מלחיצות חדשות בזמן שחישוב קודם עדיין רץ
-      state.setRadialLosObserver(point);
+      state.setRadialLosObserver(point); // FR-D-309: גם בזמן שחישוב רץ — הצבה חדשה לא מבטלת אותו
       return;
     }
     // מצב תצפית מכ"ם דופלר — אותה זרימה בדיוק כמו רדיוס-ראייה רדיאלי
-    if (state.radarMode) {
-      if (state.radarLoading) return;
+    if (state.radarMode) { // FR-D-304: גם בזמן חישוב — אפשר להזיז את הצופה ולהריץ חישוב נוסף במקביל
       // בניגוד ל-Leaflet (Desktop), ל-flutter_map אין stopPropagation מובנה בין hitNotifier של
       // שכבה (PolylineLayer, ר' _radarHitNotifier/_onRadarRayHit למעלה) לבין onTap הכללי של המפה —
       // שניהם נורים באותה לחיצה בדיוק. בלי הבדיקה הזו, לחיצה על חישור הייתה גם פותחת חתך-צד
@@ -3223,26 +3263,13 @@ class _RadialLosPanelState extends State<_RadialLosPanel> {
               _settingsPresetUI(),
 
               const SizedBox(height: 4),
-              if (s.radialLosLoading) ...[
-                // ריצה פעילה — שורת התקדמות (מספר batches שהושלמו) + כפתור ביטול בלבד
-                Text(
-                  s.radialLosBatchesTotal > 0
-                      ? 'מחשב... ${s.radialLosBatchesDone}/${s.radialLosBatchesTotal}'
-                      : 'מתחיל חישוב...',
-                  style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonal(
-                    onPressed: s.cancelRadialLos, // מבטל את החישוב הרץ מיידית בצד הלקוח
-                    style: FilledButton.styleFrom(
-                        backgroundColor: cs.errorContainer, foregroundColor: cs.onErrorContainer, visualDensity: VisualDensity.compact),
-                    child: const Text('בטל', style: TextStyle(fontSize: 11)),
-                  ),
-                ),
-              ] else ...[
+              if (s.radialRuns.isNotEmpty) ...[ // FR-D-309: רשימת החישובים — כמה במקביל
+                _header('חישובים (${s.radialRuns.length})'),
+                for (final r in s.radialRuns.reversed) toolRunRow(r, cs, selected: r == s.radialSel, // החדש למעלה
+                    onShow: (v) { r.show = v; s.updateRadialLosParam(() {}); }, onSelect: () => s.selectRadialRun(r),
+                    onCancel: () => s.cancelRadialRun(r), onRemove: () => s.removeRadialRun(r)),
+              ],
+              ...[
                 if (s.radialLosError != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
@@ -3252,7 +3279,7 @@ class _RadialLosPanelState extends State<_RadialLosPanel> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
-                      '${s.radialLosResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radialLosResult!.nBearings} כיוונים, ${s.radialLosResult!.clearCount} פנויים לגמרי',
+                      '${s.radialSel != null ? '#${s.radialSel!.n}: ' : ''}${s.radialLosResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radialLosResult!.nBearings} כיוונים, ${s.radialLosResult!.clearCount} פנויים לגמרי', // FR-D-309: סיכום החישוב הנבחר
                       style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant),
                       textAlign: TextAlign.center,
                     ),
@@ -3294,6 +3321,7 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
   late final TextEditingController _powerCtrl, _gainCtrl, _sensCtrl, _rcsCtrl;
   late final TextEditingController _prfCtrl, _mdvCtrl, _speedCtrl, _headingCtrl;
   late final TextEditingController _boresightCtrl, _maxScanCtrl;
+  final _tgtHCtrl = TextEditingController(); // FR-D-304: גבהי הבחינה (טקסט)
   final _stationNameCtrl = TextEditingController();
   List<Map<String, dynamic>> _stations = [];
   String? _selectedStation;
@@ -3381,6 +3409,7 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
     _mdvCtrl.text = _fmt(s.radarMdvKt);
     _speedCtrl.text = _fmt(s.radarTargetSpeedKt);
     _headingCtrl.text = _fmt(s.radarTargetHeadingDeg);
+    if (_tgtHCtrl.text != s.radarTgtHeightsText) _tgtHCtrl.text = s.radarTgtHeightsText; // FR-D-304: סנכרון שדה הגבהים
     _boresightCtrl.text = _fmt(s.radarBoresightDeg);
     _maxScanCtrl.text = _fmt(s.radarMaxScanDeg);
   }
@@ -3389,7 +3418,7 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
   void dispose() {
     for (final c in [_rangeCtrl, _minRangeCtrl, _stepCtrl, _startCtrl, _endCtrl, _hAntCtrl, _marginCtrl,
         _vCenterCtrl, _vWidthCtrl, _powerCtrl, _gainCtrl, _sensCtrl, _rcsCtrl, _prfCtrl, _mdvCtrl, _speedCtrl,
-        _headingCtrl, _boresightCtrl, _maxScanCtrl, _stationNameCtrl, _settingsNameCtrl]) {
+        _headingCtrl, _boresightCtrl, _maxScanCtrl, _stationNameCtrl, _settingsNameCtrl, _tgtHCtrl]) { // FR-D-304: + שדה הגבהים
       c.dispose();
     }
     for (final fn in _fieldFocusNodes.values) { fn.dispose(); }
@@ -3479,6 +3508,10 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
       ),
     );
   }
+
+  Widget _dopplerRunRow(MapState s, DopplerRun r, ColorScheme cs) => toolRunRow(r, cs, selected: r == s.dopplerSel, // FR-D-304: שורת חישוב (משותפת, FR-D-309)
+      onShow: (v) { r.show = v; s.updateRadarParam(() {}); }, onSelect: () => s.selectDopplerRun(r),
+      onCancel: () => s.cancelDopplerRun(r), onRemove: () => s.removeDopplerRun(r));
 
   Widget _dropdownRow<T>(String label, T value, List<T> options, List<String> labels, void Function(T) onChanged, {bool enabled = true}) { // enabled=false: נעול (FR-D-288)
     final cs = widget.cs;
@@ -3903,6 +3936,21 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
                 _field('מהירות מינימלית לגילוי (קשר)', _mdvCtrl, (v) => s.radarMdvKt = v, enabled: !lk),
                 _field('מהירות המטרה (קשר)', _speedCtrl, (v) => s.radarTargetSpeedKt = v),
                 _field('כיוון תנועת המטרה (°)', _headingCtrl, (v) => s.radarTargetHeadingDeg = v),
+                _dropdownRow<String>('מקור כיוון המטרה', s.radarHdgSrc, const ['field', 'custom', 'fr24'],
+                    const ['כיוון קבוע (השדה)', 'מהמסלול המתוכנן', 'מטיסת FR24'], (v) => s.radarHdgSrc = v), // FR-D-304: מהמסלול — הכיוון הכללי מההתחלה לסיום
+
+                _header('גובה היעד'), // FR-D-304: מטרה בגובה (ולא רק על הקרקע)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 1.5),
+                  child: Row(children: [
+                    Expanded(child: Text('גבהי בחינה (אחד או כמה)', style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant))), // תווית
+                    SizedBox(width: 100, child: TextField(controller: _tgtHCtrl, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 11), // FR-D-304: טקסט — כמה ערכים
+                        decoration: const InputDecoration(isDense: true, hintText: '32, 12, 10', contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 6)),
+                        onChanged: (v) => s.radarTgtHeightsText = v)), // נשמר במצב
+                  ]),
+                ),
+                _dropdownRow<String>('יחידות', s.radarTgtUnit, const ['m', 'ft', 'kft'], const ['מטר', 'רגל', 'א"ר (אלפי רגל)'], (v) => s.radarTgtUnit = v), // FR-D-304: יחידות
+                _dropdownRow<String>('ייחוס', s.radarTgtRef, const ['agl', 'msl'], const ['מעל הקרקע (AGL)', 'מעל פני הים (MSL)'], (v) => s.radarTgtRef = v), // FR-D-304: ייחוס
 
                 _header('תפוצה — השתקפות קרקע/ים'),
                 Padding(
@@ -3932,93 +3980,60 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
                 _settingsPresetUI(),
 
                 const SizedBox(height: 4),
-                if (s.radarLoading) ...[
-                  Text(
-                    s.radarBatchesTotal > 0 ? 'מחשב... ${s.radarBatchesDone}/${s.radarBatchesTotal}' : 'מתחיל חישוב...',
-                    style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant), textAlign: TextAlign.center,
+                if (s.radarError != null) // FR-D-304: הודעה (קלט שגוי / אין מסלול)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(s.radarError!, style: TextStyle(fontSize: 9.5, color: cs.error), textAlign: TextAlign.center),
                   ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonal(
-                      onPressed: s.cancelRadarDoppler,
-                      style: FilledButton.styleFrom(
-                          backgroundColor: cs.errorContainer, foregroundColor: cs.onErrorContainer, visualDensity: VisualDensity.compact),
-                      child: const Text('בטל', style: TextStyle(fontSize: 11)),
-                    ),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonal(
+                    onPressed: s.radarObs != null ? () { rt.markDopplerRun(); s.runRadarDoppler(); } : null, // FR-D-286: לוכד את הפרופיל הפעיל; FR-D-304: חישוב לכל גובה, גם בזמן שאחרים רצים
+                    style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF22D3EE), foregroundColor: Colors.black, visualDensity: VisualDensity.compact),
+                    child: const Text('הפעל חישוב', style: TextStyle(fontSize: 11)),
                   ),
-                ] else ...[
-                  if (s.radarError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(s.radarError!, style: TextStyle(fontSize: 9.5, color: cs.error), textAlign: TextAlign.center),
-                    ),
-                  if (s.radarResult != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        '${s.radarResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radarResult!.nBearings} כיוונים, '
-                        '${s.radarResult!.clearCount} מזוהים, ${s.radarResult!.dopplerBlockedRays} חסומי-דופלר'
-                        '${rt.dopplerProfileLbl.isNotEmpty ? '\n📡 ${rt.dopplerProfileLbl}' : ''}', // FR-D-286: לפי איזה פרופיל
-                        style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant), textAlign: TextAlign.center,
-                      ),
-                    ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonal(
-                      onPressed: s.radarObs != null ? () { rt.markDopplerRun(); s.runRadarDoppler(); } : null, // FR-D-286: לוכד את הפרופיל הפעיל לפני החישוב
-                      style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF22D3EE), foregroundColor: Colors.black, visualDensity: VisualDensity.compact),
-                      child: const Text('הפעל חישוב', style: TextStyle(fontSize: 11)),
-                    ),
+                ),
+                const SizedBox(height: 4),
+                _dropdownRow<String>('מסלול להערכה', s.routeEvalSrc, const ['fr24', 'custom'], const ['טיסת FR24 שנטענה', 'המסלול המתוכנן'], (v) => s.routeEvalSrc = v), // FR-D-304 שלב 2: מקור המסלול
+                if (s.routeEvalError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(s.routeEvalError!, style: TextStyle(fontSize: 9.5, color: cs.error), textAlign: TextAlign.center),
                   ),
-                ],
-                // ── הערכת מסלול טיסה אמיתי (FR24/OpenSky) מול תצורת המכ"ם — פעולה נפרדת מהסריקה
-                // הרגילה למעלה, לא נעולה ביחד איתה בממשק (guard כפול קיים גם ב-evaluateFlightRoute)
-                const SizedBox(height: 6),
-                if (s.routeEvalLoading) ...[
-                  Text(
-                    s.routeEvalBatchesTotal > 0 ? 'מעריך מסלול... ${s.routeEvalBatchesDone}/${s.routeEvalBatchesTotal}' : 'מתחיל הערכה...',
-                    style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant), textAlign: TextAlign.center,
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonal(
+                    onPressed: (s.radarObs != null && (s.routeEvalSrc == 'custom' ? s.customRoutePoints.length >= 2 : (s.flightData?.trail.isNotEmpty ?? false)))
+                        ? () { rt.markRouteEvalRun(); s.evaluateFlightRoute(); } : null, // FR-D-286: לוכד את הפרופיל הפעיל; FR-D-304: FR24 או מסלול מתוכנן, בכל גובה
+                    style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFCBA6F7), foregroundColor: Colors.black, visualDensity: VisualDensity.compact),
+                    child: const Text('הערך מסלול מול המכ"ם', style: TextStyle(fontSize: 11)),
                   ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonal(
-                      onPressed: s.cancelRouteEval,
-                      style: FilledButton.styleFrom(
-                          backgroundColor: cs.errorContainer, foregroundColor: cs.onErrorContainer, visualDensity: VisualDensity.compact),
-                      child: const Text('בטל', style: TextStyle(fontSize: 11)),
+                ),
+                const SizedBox(height: 4),
+                for (final r in s.dopplerRuns.where((r) => !r.undone)) _dopplerRunRow(s, r, cs), // FR-D-304: רשימת החישובים — מצב, הצג/הסתר, ביטול, הסרה
+                if (s.dopplerSel?.scan != null && !s.dopplerSel!.undone) // FR-D-304: סיכום החישוב הנבחר
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${s.dopplerSel!.label}:\n${s.radarResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radarResult!.nBearings} כיוונים, '
+                      '${s.radarResult!.clearCount} מזוהים, ${s.radarResult!.dopplerBlockedRays} חסומי-דופלר'
+                      '${rt.dopplerProfileLbl.isNotEmpty ? '\n📡 ${rt.dopplerProfileLbl}' : ''}', // FR-D-286: לפי איזה פרופיל
+                      style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant), textAlign: TextAlign.center,
                     ),
                   ),
-                ] else ...[
-                  if (s.routeEvalError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(s.routeEvalError!, style: TextStyle(fontSize: 9.5, color: cs.error), textAlign: TextAlign.center),
-                    ),
-                  if (s.routeEvalResult != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        '${s.routeEvalResult!.detectedCount} מזוהות, ${s.routeEvalResult!.dopplerBlindCount} עיוורות-דופלר, '
-                        '${s.routeEvalResult!.blockedCount} חסומות, ${s.routeEvalResult!.outOfRangeCount} מחוץ-לטווח '
-                        '(מתוך ${s.routeEvalResult!.pointsTotal}) — RCS משוער: ${s.routeEvalResult!.rcsUsed.toStringAsFixed(1)} מ"ר'
-                        '${rt.routeEvalProfileLbl.isNotEmpty ? '\n📡 ${rt.routeEvalProfileLbl}' : ''}', // FR-D-286: לפי איזה פרופיל
-                        style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant), textAlign: TextAlign.center,
-                      ),
-                    ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonal(
-                      onPressed: (s.radarObs != null && !s.radarLoading && (s.flightData?.trail.isNotEmpty ?? false))
-                          ? () { rt.markRouteEvalRun(); s.evaluateFlightRoute(); } : null, // FR-D-286: לוכד את הפרופיל הפעיל לפני ההערכה
-                      style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFCBA6F7), foregroundColor: Colors.black, visualDensity: VisualDensity.compact),
-                      child: const Text('הערך מסלול טיסה מול המכ"ם', style: TextStyle(fontSize: 11)),
+                if (s.dopplerSel?.route != null && !s.dopplerSel!.undone) // FR-D-304: סיכום הערכת המסלול הנבחרת
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${s.dopplerSel!.label}:\n${s.routeEvalResult!.detectedCount} מזוהות, ${s.routeEvalResult!.dopplerBlindCount} עיוורות-דופלר, '
+                      '${s.routeEvalResult!.blockedCount} חסומות, ${s.routeEvalResult!.outOfRangeCount} מחוץ-לטווח '
+                      '(מתוך ${s.routeEvalResult!.pointsTotal}) — RCS: ${s.routeEvalResult!.rcsUsed.toStringAsFixed(1)} מ"ר'
+                      '${rt.routeEvalProfileLbl.isNotEmpty ? '\n📡 ${rt.routeEvalProfileLbl}' : ''}', // FR-D-286: לפי איזה פרופיל
+                      style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant), textAlign: TextAlign.center,
                     ),
                   ),
-                ],
               ],
             ),
         ),
@@ -4551,4 +4566,23 @@ class _ScaleBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// FR-D-309: שורת חישוב ברשימה — משותפת לדופלר, להערכת המסלול ולרדיוס הראייה:
+/// ☑ הצגה במפה, שם עד 2 שורות (לחיצה בוחרת), מצב קצר (שגיאה בריחוף), ⏹ ביטול או 🗑 הסרה.
+Widget toolRunRow(DopplerRun r, ColorScheme cs, {required bool selected, required void Function(bool) onShow,
+    required VoidCallback onSelect, required VoidCallback onCancel, required VoidCallback onRemove}) {
+  final st = r.running ? '⏳ ${r.total > 0 ? '${r.done}/${r.total}' : '…'}' : (r.status == 'done' ? '✅' : (r.status == 'error' ? '⚠️' : 'בוטל')); // מצב קצר
+  return Container(
+    margin: const EdgeInsets.only(bottom: 2),
+    decoration: BoxDecoration(color: selected ? cs.primaryContainer.withAlpha(90) : null, border: Border.all(color: cs.outlineVariant), borderRadius: BorderRadius.circular(3)), // הדגשת הנבחר
+    child: Row(children: [
+      SizedBox(width: 30, height: 30, child: Checkbox(value: r.show, visualDensity: VisualDensity.compact, onChanged: (v) => onShow(v ?? true))), // הצג במפה
+      Expanded(child: InkWell(onTap: r.status == 'done' ? onSelect : null, // בחירה
+          child: Text(r.label, style: TextStyle(fontSize: 9, fontWeight: selected ? FontWeight.bold : FontWeight.normal), maxLines: 2, overflow: TextOverflow.ellipsis))), // השם (עד 2 שורות — בלי גלילה אופקית)
+      Tooltip(message: r.error ?? '', child: Text(st, style: const TextStyle(fontSize: 9))), // מצב (שגיאה במעבר)
+      IconButton(visualDensity: VisualDensity.compact, iconSize: 16, tooltip: r.running ? 'ביטול' : 'הסרה',
+          icon: Icon(r.running ? Icons.stop : Icons.delete_outline), onPressed: r.running ? onCancel : onRemove), // ביטול/הסרה
+    ]),
+  );
 }
