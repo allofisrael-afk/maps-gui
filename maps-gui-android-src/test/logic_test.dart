@@ -9,7 +9,9 @@ import 'package:maps_gui_android/state/area_fire_controller.dart';
 import 'package:maps_gui_android/state/map_state.dart';
 import 'package:maps_gui_android/state/radar_track_controller.dart'; // FR-D-309: בדיקות מעקב במקביל
 import 'package:maps_gui_android/widgets/radar_track_layers.dart';
-import 'package:maps_gui_android/widgets/scroll_pane.dart'; // FR-D-313: פס גלילה גלוי
+import 'package:maps_gui_android/widgets/scroll_pane.dart';
+import 'package:maps_gui_android/legal/about.dart'; // FR-D-314: מה חדש במסך אודות
+import 'package:maps_gui_android/version.dart'; // FR-D-314: הגרסה // FR-D-313: פס גלילה גלוי
 import 'package:flutter/material.dart'; // FR-D-313: בדיקת ווידג'ט // FR-D-308: גזרות המכ"מים המוצבים
 import 'package:maps_gui_android/models/route_point.dart'; // FR-D-304: מסלול מתוכנן בבדיקות
 import 'package:shared_preferences/shared_preferences.dart'; // FR-D-304: MapState טוען היסטוריה — אחסון מדומה
@@ -214,6 +216,13 @@ void main() {
       expect(c.sel, a); expect(c.result, same(a.result)); // האחרונה עם תוצאה נבחרה במקומה
       c.setBallistic(path: [{'t': 0, 'lat': 31.0, 'lon': 35.0}]); // מסלול בליסטי חדש
       expect(c.runs.contains(a), isTrue); // בדיקה ממקור אחר נשארת
+    });
+  });
+
+  group('מה חדש במסך אודות (FR-D-314)', () {
+    test('הכותרת תואמת לגרסת האפליקציה, והרשימה לא ריקה', () {
+      expect(kWhatsNewTitle, contains(kAppVersion)); // עדכון גרסה בלי עדכון "מה חדש" — נכשל כאן
+      expect(kWhatsNew.split(String.fromCharCode(10)).length, greaterThanOrEqualTo(5)); // כמה שורות
     });
   });
 
