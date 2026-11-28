@@ -260,6 +260,8 @@ def _status(params):
         if j is None:  # לא קיים
             return {"status": "error", "error": "job לא נמצא"}  # שגיאה
         out = {k: j[k] for k in ("status", "note", "batches_done", "batches_total", "result", "error")}  # המצב
+        if j["status"] == "done" and j.get("kind") in ("area", "area_vis"):  # FR-D-310: מאזור לאזור — התוצאה כפי שנשלחת למפה
+            out["result"] = _area_map_view(j)  # מדגם אחיד כשהיא גדולה (הסיכום, מפות החום וה-CSV — מכולם)
         out["eta_s"] = j.get("eta_s")  # T23 (F-055): הערכת זמן שנותר — בלי זה ההערכה לא מגיעה לממשק
         return out  # המצב
 
@@ -314,6 +316,46 @@ def _profiles_library(_params):
 
 # ═══════════════════════════ ירי מאזור לאזור (A6) ═══════════════════════════
 AREA_TTL_S = 6 * 3600  # A6: תוצאה נשמרת 6 שעות מהסיום, כמו בשרת
+AREA_MAP_ROWS_MAX = 5000  # FR-D-310: כמה מסלולים לכל היותר עוברים לממשק (בדסקטופ 20,000; בטלפון פחות — הגישור והזיכרון קטנים יותר). מעבר לזה — מדגם אחיד
+
+
+def _area_progress(job_id):
+    """FR-D-310: מאזין התקדמות של המנוע → שדות ה-job, כולל הזמן שנותר לכל החישוב (eta_total_s), כמו בשרת."""
+    def progress(d):  # נקרא מהמנוע
+        kw = {"note": d.get("note")}  # הודעת השלב
+        if d.get("eta_total_s") is not None:  # המנוע מחשב זמן שנותר לכל החישוב (טבלה, זוגות, רכס, אימות)
+            kw["eta_s"] = d["eta_total_s"]  # לתצוגה
+        _set(job_id, **kw)  # עדכון
+    return progress  # הפונקציה
+
+
+def _area_map_idx(job):
+    """FR-D-310: אינדקסים של המסלולים שעוברים לממשק (None = כולם). נשמר ב-job כדי שהצביעה תשתמש באותו מדגם (נקרא תחת הנעילה)."""
+    if "map_idx" not in job:  # עוד לא חושב
+        n = len((job.get("result") or {}).get("rows") or [])  # כמה מסלולים
+        job["map_idx"] = None if n <= AREA_MAP_ROWS_MAX else [int(k * n / AREA_MAP_ROWS_MAX) for k in range(AREA_MAP_ROWS_MAX)]  # מדגם בצעדים שווים
+    return job["map_idx"]  # האינדקסים
+
+
+def _area_map_view(job):
+    """FR-D-310: התוצאה כפי שנשלחת לממשק — אותו דבר כמו _area_map_view בשרת (נקרא תחת הנעילה)."""
+    res = job.get("result")  # התוצאה המלאה
+    if not isinstance(res, dict):  # אין
+        return res  # כמו שהיא
+    if job.get("kind") == "area":  # חישוב
+        idx = _area_map_idx(job)  # המדגם
+        if idx is None:  # קטן — הכול
+            return res  # בלי שינוי
+        return dict(res, rows=[res["rows"][i] for i in idx], rows_total=len(res["rows"]), rows_sampled=True)  # מדגם + סך הכול
+    src = _JOBS.get(job.get("src") or "")  # צביעה — החישוב שהיא שייכת אליו
+    idx = _area_map_idx(src) if src and src.get("kind") == "area" and src.get("status") == "done" else None  # המדגם שלו
+    if idx is None:  # בלי מדגם
+        return res  # כמו שהיא
+    if res.get("mode") == "full":  # בדיקה מלאה — מצבים ומדדי מסלול של המסלולים שבמדגם בלבד
+        return dict(res, states=[res["states"][i] for i in idx], rows=[res["rows"][i] for i in idx])  # הסיכום — מכולם
+    if "masks" not in res:  # בלי מסיכות
+        return res  # כמו שהיא
+    return dict(res, masks=[res["masks"][i] for i in idx])  # המסיכות של המסלולים שבמדגם
 
 
 def _area_estimate(params):
@@ -334,11 +376,11 @@ def _area_start(params):
     area_fire.parse_request(params)  # אימות מוקדם — שגיאה ברורה מיד
 
     def work(job_id, fetch):  # העבודה
-        def progress(d):  # התקדמות → שדות ה-job
-            _set(job_id, note=d.get("note"))  # הודעת השלב
-        return area_fire.run(params, fetch, met_fetch=mpm_api._default_fetch_met_live, progress=progress,  # המנוע
+        return area_fire.run(params, fetch, met_fetch=mpm_api._default_fetch_met_live, progress=_area_progress(job_id),  # המנוע (FR-D-310: כולל זמן שנותר לכל החישוב)
                              cancelled=lambda: _is_cancelled(job_id))  # ביטול
-    return {"job_id": _start(work, ttl=AREA_TTL_S)}  # מזהה
+    jid = _start(work, ttl=AREA_TTL_S)  # ה-job
+    _set(jid, kind="area")  # FR-D-310: סוג — למדגם המפה
+    return {"job_id": jid}  # מזהה
 
 
 def _area_result(job_id):
@@ -354,12 +396,21 @@ def _area_visibility(params):
     res = _area_result(params.get("job_id"))  # תוצאת החישוב
     if res is None:  # אין
         raise ValueError("אין תוצאת חישוב מאזור לאזור (אולי נוקתה) — הרץ שוב")  # הסבר
-    radars = area_fire.radar_list(params.get("sites") or [])  # המכ"מים
+    full = params.get("mode") == "full"  # FR-D-310 (כמו FR-D-302): בדיקת מעקב מלאה; ברירת מחדל — קו ראייה, כמו קודם
+    if full:  # לכל מכ"ם מוצב גוף מלא (סוג + הצבה + פרמטרי בדיקת המעקב), שה-Dart בונה
+        import area_track  # ייבוא מקומי
+        radars = area_track.parse_radars(params.get("radars"))  # קליטה וצמידה לטווחים
+    else:  # קו ראייה בלבד
+        radars = area_fire.radar_list(params.get("sites") or [])  # המכ"מים
 
     def work(job_id, fetch):  # העבודה
+        if full:  # הבדיקה המלאה — אותו מנוע כמו בשרת
+            return area_track.track_check(res["rows"], radars, fetch, progress=_area_progress(job_id), cancelled=lambda: _is_cancelled(job_id))
         return area_fire.visibility(res["rows"], radars, fetch, progress=lambda d: _set(job_id, note=d.get("note")),  # המנוע
                                     cancelled=lambda: _is_cancelled(job_id))  # ביטול
-    return {"job_id": _start(work, ttl=AREA_TTL_S), "radars": [r["name"] for r in radars]}  # מזהה + אילו מכ"מים
+    jid = _start(work, ttl=AREA_TTL_S)  # ה-job
+    _set(jid, kind="area_vis", src=params.get("job_id"))  # FR-D-310: סוג, ואיזה חישוב נצבע — למדגם המפה
+    return {"job_id": jid, "radars": [r["name"] for r in radars]}  # מזהה + אילו מכ"מים
 
 
 def _area_csv(params):
@@ -372,7 +423,7 @@ def _area_csv(params):
     vis = None  # צביעה
     with _JOBS_LOCK:  # קריאה
         vj = _JOBS.get(params.get("vis_job") or "")  # job הצביעה
-        if vj and vj["status"] == "done" and isinstance(vj["result"], dict) and "masks" in vj["result"]:  # תקין
+        if vj and vj["status"] == "done" and isinstance(vj["result"], dict) and ("masks" in vj["result"] or vj["result"].get("mode") == "full"):  # תקין (FR-D-310: גם בדיקה מלאה)
             vis = vj["result"]  # הצביעה
     def safe(v):  # הגנה מהזרקת נוסחה (CWE-1236)
         s = "" if v is None else str(v)  # מחרוזת
@@ -381,11 +432,19 @@ def _area_csv(params):
     w = csv.writer(out)  # כותב
     w.writerow(["launch_area", "launch_lat", "launch_lon", "launch_alt_m", "target_area", "target_lat", "target_lon", "target_alt_m",  # כותרות
                 "branch", "range_m", "qe_mils", "qe_deg", "fire_az_mils", "fire_az_deg", "tof_s", "apex_msl_m", "min_terrain_margin_m",
+                "tracked", "first_track_t_s", "warning_time_s",  # FR-D-310: בדיקת מעקב מלאה (ריק בצביעת קו ראייה), כמו בשרת
                 "seen_fraction", "seen_by"])  # נראות
     names = [r["name"] for r in (vis or {}).get("radars", [])]  # שמות המכ"מים לפי ביט
     for i, r in enumerate(res["rows"]):  # כל מסלול
-        frac, by = "", ""  # נראות
-        if vis:  # יש צביעה
+        frac, by, tk, ft, ws = "", "", "", "", ""  # נראות (FR-D-310: + מעקב)
+        if vis and vis.get("mode") == "full":  # FR-D-310: בדיקה מלאה — "נצפה" = מזוהה (קוד 3 ומעלה)
+            st, pr = vis["states"][i], vis["rows"][i]  # מצבי הנקודות ומדדי המסלול
+            frac = round(sum(1 for c in st if c >= 3) / len(st), 3)  # חלק הנקודות שבהן המטרה מזוהה
+            tk = "כן" if pr["tk"] else "לא"  # נפתח מעקב (במצב גילוי — זוהה)
+            ft = "" if pr["ft"] is None else pr["ft"]  # זמן מעקב ראשון
+            ws = "" if pr["ws"] is None else pr["ws"]  # זמן התרעה
+            by = ";".join(n for b, n in enumerate(names) if pr["by"] & (1 << b))  # מי זיהה
+        elif vis:  # יש צביעה
             m = vis["masks"][i]  # המסיכה
             frac = round(sum(1 for x in m if x) / len(m), 3)  # חלק נצפה
             bits = 0  # איחוד
@@ -394,7 +453,8 @@ def _area_csv(params):
             by = ";".join(n for b, n in enumerate(names) if bits & (1 << b))  # מי ראה
         w.writerow([safe(res["areas"]["launch"][r["la"]]), *r["launch"], safe(res["areas"]["target"][r["ta"]]), *r["target"],  # קצוות
                     "נמוך" if r["group"] == "low" else "גבוה", r["range_m"], r["qe"]["mils"], r["qe"]["deg"],  # פתרון
-                    r["fire_azimuth"]["mils"], r["fire_azimuth"]["deg"], r["tof_s"], r["apex_msl_m"], r["min_terrain_margin_m"], frac, safe(by)])  # מדדים + נראות
+                    r["fire_azimuth"]["mils"], r["fire_azimuth"]["deg"], r["tof_s"], r["apex_msl_m"], r["min_terrain_margin_m"],  # מדדים
+                    tk, ft, ws, frac, safe(by)])  # FR-D-310: מעקב + נראות
     return {"csv": "\ufeff" + out.getvalue()}  # BOM ל-Excel
 
 

@@ -125,6 +125,18 @@ class RadarTrackController extends ChangeNotifier {
   }
 
   /// סריקה ומעקב — אותם שמות כמו בדסקטופ.
+  /// FR-D-310: גוף מלא לכל מכ"ם מוצב, לבדיקת המעקב המלאה של "מאזור לאזור" — סוג + הצבה + RCS + פרמטרי הסריקה והסביבה
+  /// של הטאב, בדיוק כמו בדסקטופ (FR-D-302).
+  List<Map<String, dynamic>> areaRadarBodies() => [
+        for (final s in sites)
+          {'name': s['name'], 'body': {
+            ...((typeOf((s['params'] as Map?)?['type_key'] as String?)?['params'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{}), // פרמטרי הסוג
+            ...((s['params'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{}), // ההצבה (מיקום, אנטנה, גזרה, טווח)
+            if (_map != null) 'rcs_m2': _map!.radarRcsM2, // RCS — כמו בבדיקת המעקב
+            ...scanParams(), ...envParams(), // סריקה, מעקב, RCS לפי זווית וגשם
+          }},
+      ];
+
   Map<String, dynamic> scanParams() => {
         'track_mode': trackMode, 'scan_mode': scanMode, 'rot_period_s': rotPeriod, 'scan_phase_deg': phase,
         'revisit_s': revisit, 'track_rate_hz': trackRate, 'max_ang_rate_dps': maxAngRate, 'cue_delay_s': cueDelay,

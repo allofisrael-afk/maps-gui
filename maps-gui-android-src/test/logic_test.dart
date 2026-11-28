@@ -82,11 +82,12 @@ void main() {
     AreaFireController withResult() { // בקר עם תוצאה מזויפת: 3 מסלולים
       final c = AreaFireController(); // בקר
       List path() => List.generate(21, (k) => [31.0 + k * 0.001, 34.0, 300.0]); // 21 נקודות
-      c.result = {'rows': [
+      final rn = AfRun(1, 'בדיקה')..status = 'done'; c.runs.add(rn); c.cur = rn; // FR-D-310: התוצאה שייכת לחישוב הנבחר
+      rn.result = {'rows': [
         {'group': 'low', 'la': 0, 'ta': 0, 'path': path()},
         {'group': 'high', 'la': 0, 'ta': 1, 'path': path()},
         {'group': 'low', 'la': 1, 'ta': 1, 'path': path()},
-      ]};
+      ], 'summary': {'pairs_feasible': 3, 'pairs': 3, 'trajectories_feasible': 3, 'trajectories_checked': 3, 'rejected': {}}}; // סיכום מינימלי
       return c;
     }
     test('סינון לפי ענף, אזור שיגור ואזור מטרה', () {
@@ -98,7 +99,7 @@ void main() {
     });
     test('"רק לא נצפים" לפי המסיכות', () {
       final c = withResult()..fUnseen = true; // בקר
-      c.masks = [List.filled(21, 0), [1, ...List.filled(20, 0)], List.filled(21, 0)]; // השני נצפה בנקודה אחת
+      c.cur!.vis = {'masks': [List.filled(21, 0), [1, ...List.filled(20, 0)], List.filled(21, 0)]}; // השני נצפה בנקודה אחת
       expect(c.filtered(), [0, 2]); // רק לא נצפים
     });
     test('דילול שווה מעל התקרה', () {
@@ -112,10 +113,32 @@ void main() {
     test('צביעה ישנה: שינוי במכ"ם המוצב משנה את החתימה', () {
       final c = withResult(); // בקר
       final sites = [{'name': 'R', 'params': {'lat': 31.0, 'lon': 34.0, 'range_km': 50}}]; // מכ"ם
-      c.visSig = AreaFireController.sitesSig(sites); // צביעה עדכנית
+      c.cur!.visSig = AreaFireController.sitesSig(sites); // צביעה עדכנית
       expect(c.isStale(sites), isFalse); // לא ישנה
       final moved = [{'name': 'R', 'params': {'lat': 31.1, 'lon': 34.0, 'range_km': 50}}]; // הוזז
       expect(c.isStale(moved), isTrue); // ישנה
+    });
+    test('FR-D-310: בדיקה מלאה — "נצפה" = מזוהה (קוד 3+), עם ביטי המכ"מים; ומפתחות הצבע', () {
+      final c = withResult()..fUnseen = true; // בקר
+      c.cur!.vis = {'mode': 'full', 'track_mode': 'track', 'states': [List.filled(21, 2), [5, ...List.filled(20, 0)], List.filled(21, 1)], // עיוור / מעקב בנקודה / חסום
+          'rows': [{'by': 0}, {'by': 2}, {'by': 0}]};
+      expect(c.isFull, isTrue); // בדיקה מלאה
+      expect(c.mask(1)!.first, 2); // ביט המכ"ם השני
+      expect(c.mask(0)!.every((x) => x == 0), isTrue); // עיוור לדופלר = לא נצפה
+      expect(c.filtered(), [0, 2]); // רק לא נצפים
+      expect(AreaFireController.codeKey(3, true), 'detected_untracked'); // מזוהה במצב מעקב
+      expect(AreaFireController.codeKey(3, false), 'detected'); // מזוהה במצב גילוי
+      expect(AreaFireController.codeKey(2, true), 'doppler_blind'); // עיוור
+    });
+    test('FR-D-310: כמה חישובים — ביטול אחד לא נוגע באחרים; הסרת הנבחר בוחרת את האחרון עם תוצאה', () {
+      final c = withResult(); // בקר — חישוב 1 עם תוצאה, נבחר
+      final b = AfRun(2, 'רץ'); c.runs.add(b); // רץ
+      final d = AfRun(3, 'עוד')..status = 'done'..result = {'rows': [], 'summary': {'pairs_feasible': 0, 'pairs': 0, 'trajectories_feasible': 0, 'trajectories_checked': 0, 'rejected': {}}}; c.runs.add(d); // הסתיים
+      expect(c.running, isTrue); // b רץ
+      c.cancelRun(b); // ביטול b
+      expect(b.status, 'cancelled'); expect(c.running, isFalse); // רק הוא
+      final first = c.cur; c.selectRun(d); c.removeRun(d); // בחירה והסרה
+      expect(c.cur, first); // האחרון עם תוצאה
     });
     test('fmtTime: שניות, דקות, שעות', () {
       expect(AreaFireController.fmtTime(30), "30 שנ'"); // שניות
