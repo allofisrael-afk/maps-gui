@@ -66,6 +66,8 @@ MOCK = r"""(function(){
         if (jr.state === 'running') return resp({status: 'running', batches_done: 1, batches_total: 4});
         if (jr.state === 'done') return resp({status: 'done', result: window.__resultFor(jr.kind || kinds[q][1])});  // 28/11: לפי סוג ה-job
         return resp({status: jr.state}); } }
+    if (u.indexOf('/stations/list?tool=radar_sites') >= 0) return resp({stations: window.__sitesMock || []});  // 28/11: המכ"מים המוצבים (מדומה)
+    if (u.indexOf('/stations/delete') >= 0) { var db = JSON.parse((opt && opt.body) || '{}'); window.__sitesMock = (window.__sitesMock || []).filter(function(s){ return s.name !== db.name; }); return resp({ok: true}); }  // 28/11: מחיקה מדומה
     return resp({});  // שאר הקריאות של המפה (תחנות, פרופילים...) — תשובה ריקה
   };
 })();"""  # שרת מדומה בתוך הדף
@@ -140,12 +142,33 @@ def run():  # התרחיש
     check("ביטול חישוב אחד: נשלח ביטול רק עבורו, האחרים נשארים", wait("_af.runs[2].status === 'cancelled'") and js("__calls.filter(function(c){ return c.indexOf('/cancel') >= 0; }).length === 1 && __calls.filter(function(c){ return c.indexOf('/cancel') >= 0; })[0].indexOf('J3') >= 0 && _af.runs[0].status === 'done' && _af.runs[1].status === 'done'") is True)  # ביטול
     js("_afRemoveRun(_af.runs[1]); 'ok'")  # הסרת הנבחר
     check("הסרת החישוב הנבחר: יורד מהמפה, אחר נבחר במקומו", wait("_af.runs.length === 2 && _af.cur === _af.runs[0] && _af.els.info.textContent.indexOf('4 מתוך 4') >= 0") and js("document.querySelectorAll('#map *').length > 0") is True)  # הסרה
+    run_sites()  # 28/11: מכ"מים מוצבים על המפה + רשימת ניהול + מחיקה
     run_full_check()  # FR-D-302: בדיקת מעקב מלאה בצביעה
     run_radial()  # 28/11: שלב 2 — רדיוס ראייה רדיאלי
     run_doppler()  # 28/11: שלב 3 — דופלר מכ"ם
     run_track()  # 28/11: שלב 4 — בדיקת מעקב
     errs = js("JSON.stringify(window.__errs || [])")  # שגיאות JS
     check("אין שגיאות JavaScript", errs in ("[]", None), str(errs))  # קונסולה
+
+
+def run_sites():  # 28/11: כל המכ"מים המוצבים מצוירים, רשימת ניהול, מתג גזרות, מחיקה של מכ"ם שאינו פעיל, חלון פעולות
+    js("""window.confirm = function(){ return true; };
+          window.__sitesMock = [{name: 'S-א', params: {lat: 31.3, lon: 34.9, range_km: 30, start_bearing_deg: 300, end_bearing_deg: 60, h_antenna: 10, type_key: ''}},
+                                {name: 'S-ב', params: {lat: 31.1, lon: 34.7, range_km: 20, h_antenna: 5, type_key: ''}}];
+          _rsLoadSites(); 'ok'""")  # טעינה מהשרת המדומה
+    check("מכ\"מים מוצבים: שני סמלים ושתי גזרות על המפה", wait("_rs.siteLayer && _rs.siteLayer.getLayers().filter(function(l){ return l instanceof L.Marker; }).length === 2 && _rs.siteLayer.getLayers().filter(function(l){ return l instanceof L.Polygon; }).length === 2"), str(js("_rs.siteLayer ? _rs.siteLayer.getLayers().length : -1")))  # ציור
+    js("_rs.els.head.click(); 'ok'")  # פתיחת הרשימה
+    check("רשימת ניהול: שתי שורות עם זום ומחיקה, כותרת עם מספר", js("_rs.els.list.style.display === 'flex' && _rs.els.list.children.length === 2 && _rs.els.list.children[0].querySelectorAll('button').length === 3 && _rs.els.head.textContent.indexOf('(2)') >= 0") is True)  # רשימה
+    js("_rs.els.covChk.click(); 'ok'")  # כיבוי גזרות
+    check("מתג גזרות: כיבוי מסיר את הגזרות ומשאיר את הסמלים", js("_rs.siteLayer.getLayers().filter(function(l){ return l instanceof L.Polygon; }).length === 0 && _rs.siteLayer.getLayers().length === 2") is True)  # מתג
+    js("_rs.els.covChk.click(); var mk = _rs.siteLayer.getLayers().filter(function(l){ return l instanceof L.Marker; })[0]; mk.openPopup(); 'ok'")  # חלון של מכ"ם
+    check("חלון מכ\"ם: פרטים וכפתורי הפעל/זום/מחק", wait("document.querySelector('.leaflet-popup-content') && document.querySelector('.leaflet-popup-content').textContent.indexOf('טווח') >= 0 && document.querySelectorAll('.leaflet-popup-content button').length === 3"))  # חלון
+    js("map.closePopup(); _rsDeleteSite('S-ב'); 'ok'")  # מחיקת מכ"ם שאינו פעיל
+    check("מחיקת מכ\"ם שאינו פעיל: נשלחה מחיקה בשמו, יורד מהמפה ומהרשימה", wait("__calls.some(function(c){ return c.indexOf('/stations/delete') >= 0; }) && _rs.sites.length === 1 && _rs.siteLayer.getLayers().filter(function(l){ return l instanceof L.Marker; }).length === 1 && _rs.els.list.children.length === 1"))  # מחיקה
+    js("_rsActivate('S-א'); 'ok'")  # הפעלה
+    check("המכ\"ם הפעיל מודגש ברשימה", js("_rs.els.list.children[0].textContent.indexOf('✔') >= 0") is True)  # הדגשה
+    js("_rsActivate(''); window.__sitesMock = []; _rsLoadSites(); 'ok'")  # ניקוי
+    wait("_rs.sites.length === 0")  # נוקה
 
 
 def run_full_check():  # FR-D-302: "עדכן צביעה" במצב בדיקה מלאה — גוף לכל מכ"ם, צבעי בדיקת המעקב, מקרא וסיכום; ומעבר חזרה לקו ראייה

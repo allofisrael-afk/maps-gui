@@ -4212,7 +4212,7 @@ def create_map(target='desktop', api_base='', output_path=None):
         var _RT_SITE_KEYS = ['boresight_deg', 'h_antenna', 'start_bearing_deg', 'end_bearing_deg', 'angle_step_deg', 'range_km',
                              'reflectivity', 'lobing_enabled', 'ridge_margin_deg'];
         var _rs = {{sites: [], active: '', detached: {{los: false, radial: false}}, applying: false, saveTimer: null, typeSaveTimer: null,
-                   pick: false, global: null, editing: null}};  // מצב המכ"מים המוצבים
+                   pick: false, global: null, editing: null, siteLayer: null, els: {{}}}};  // מצב המכ"מים המוצבים (28/11: שכבת המכ"מים על המפה ורכיבי רשימת הניהול)
 
         function _rtNotesText(n) {{
             // טקסט המקורות של סוג מהספרייה: מה פורסם (עם הקישור) ומה הונח. קישורים כטקסט ולא כ-<a> — לחיצה על קישור
@@ -4486,6 +4486,76 @@ def create_map(target='desktop', api_base='', output_path=None):
                 if (b.src) {{ var n = t && t.notes; if (n && (n.published || n.assumed_not_published)) {{ b.src.style.display = 'block'; b.srcBody.textContent = _rtNotesText(n); }} else b.src.style.display = 'none'; }}  // מקורות
                 if (b.cloneBtn) b.cloneBtn.style.display = (t && t.lib) ? 'inline-block' : 'none';  // שכפל לעריכה — רק לסוג נעול
             }});
+            _rsDrawSites(); _rsRenderManageList();  // 28/11: כל המכ"מים המוצבים על המפה, ורשימת הניהול בבורר
+        }}
+
+        // ── 28/11: כל המכ"מים המוצבים על המפה (סמל, שם, גזרת כיסוי) + רשימת ניהול עם זום ומחיקה ──
+        function _rsSectorPoly(ll, start, end, rangeKm) {{  // נקודות פוליגון הגזרה: פרוסה מהמכ"ם, או מעגל מלא כשהגזרה 360° / לא הוגדרה
+            if (!(rangeKm > 0)) return null;  // בלי טווח — אין מה לצייר
+            var r = rangeKm * 1000, full = isNaN(start) || isNaN(end) || _rsSectorSpan(start, end) === 0;  // רדיוס במטרים; מעגל מלא?
+            var span = full ? 360 : _rsSectorSpan(start, end), s0 = full ? 0 : start, n = Math.max(8, Math.ceil(span / 5));  // רוחב, התחלה, מספר נקודות (כל 5°)
+            var pts = full ? [] : [[ll.lat, ll.lng]];  // פרוסה מתחילה במכ"ם
+            for (var i = 0; i <= n; i++) {{ var q = _destPointJs(ll, s0 + span * i / n, r); pts.push([q.lat, q.lng]); }}  // הקשת
+            return pts;  // הפוליגון
+        }}
+        function _rsDrawSites() {{  // שכבת המכ"מים המוצבים: לכל מכ"ם סמל + שם (הפעיל מודגש) וגזרת כיסוי לפי הבחירה
+            if (typeof map === 'undefined' || !map) return;  // המפה עוד לא קיימת
+            if (!_rs.siteLayer) _rs.siteLayer = L.layerGroup().addTo(map);  // נוצרת פעם אחת
+            _rs.siteLayer.clearLayers();  // ציור מחדש
+            var cov = !_rs.els.covChk || _rs.els.covChk.checked;  // להציג גזרות?
+            var dup = {{}};  // 28/11: כמה מכ"מים כבר צוירו באותו מיקום — השמות נערמים זה מתחת לזה
+            _rs.sites.forEach(function(s) {{  // כל מכ"ם מוצב
+                var p = s.params || {{}}; if (p.lat == null || p.lon == null) return;  // בלי מיקום — לא מצויר
+                var ll = L.latLng(p.lat, p.lon), act = s.name === _rs.active;  // מיקום; האם פעיל
+                if (cov) {{ var poly = _rsSectorPoly(ll, parseFloat(p.start_bearing_deg), parseFloat(p.end_bearing_deg), parseFloat(p.range_km));  // הגזרה
+                    if (poly) L.polygon(poly, {{color: act ? '#16a34a' : '#7c3aed', weight: act ? 1.5 : 1, opacity: 0.55, fillOpacity: act ? 0.07 : 0.03, interactive: false}}).addTo(_rs.siteLayer); }}  // חלשה — לא מסתירה את המפה
+                var pk = Number(p.lat).toFixed(4) + ',' + Number(p.lon).toFixed(4), k = dup[pk] || 0; dup[pk] = k + 1;  // 28/11: מספר המכ"ם במיקום הזה
+                var icon = L.divIcon({{className: '', iconSize: null, iconAnchor: [9, 9 - 17 * k], html: '<div style="display:flex;align-items:center;gap:2px;white-space:nowrap;font:11px Arial;direction:rtl;">' +  // 28/11: מכ"ם נוסף באותו מיקום — 17 פיקסלים מתחת לקודם
+                    '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;' + (k ? 'visibility:hidden;' : '') + 'background:' + (act ? '#16a34a' : '#7c3aed') + ';border:2px solid #fff;box-shadow:0 0 2px #000;"></span>' +  // 28/11: העיגול רק לראשון; לשאר רק השם
+                    '<span style="background:rgba(255,255,255,0.85);border-radius:3px;padding:0 3px;' + (act ? 'font-weight:bold;' : '') + '">' + _escapeHtmlRt(s.name) + '</span></div>'}});  // סמל + שם (השם מנוטרל — טקסט חופשי)
+                L.marker(ll, {{icon: icon, zIndexOffset: act ? 900 : 400, title: s.name}}).bindPopup(function() {{ return _rsSitePopup(s); }}).addTo(_rs.siteLayer);  // לחיצה — חלון פעולות
+            }});
+        }}
+        function _rsSitePopup(s) {{  // חלון מכ"ם מוצב: פרטים + הפעל / זום / מחק
+            var p = s.params || {{}}, d = L.DomUtil.create('div', '');  // הפרמטרים והמיכל
+            d.style.cssText = 'direction:rtl;font-family:Arial;font-size:12px;min-width:180px;display:flex;flex-direction:column;gap:3px;';  // עיצוב
+            var h = L.DomUtil.create('div', '', d); h.textContent = s.name; h.style.fontWeight = 'bold';  // שם
+            var inf = L.DomUtil.create('div', '', d); inf.style.cssText = 'font-size:11px;color:#444;white-space:pre-line;';  // פרטים
+            var sec = (p.start_bearing_deg != null && p.end_bearing_deg != null && _rsSectorSpan(parseFloat(p.start_bearing_deg), parseFloat(p.end_bearing_deg)) !== 0) ? p.start_bearing_deg + '°–' + p.end_bearing_deg + '°' : '360°';  // גזרה
+            inf.textContent = 'סוג: ' + _rsTypeName(s) + String.fromCharCode(10) + 'מיקום: ' + Number(p.lat).toFixed(4) + ', ' + Number(p.lon).toFixed(4) + String.fromCharCode(10) + 'טווח ' + (p.range_km || '?') + ' ק"מ · גזרה ' + sec + ' · אנטנה ' + (p.h_antenna != null ? p.h_antenna : '?') + ' מ\\'' + (s.name === _rs.active ? String.fromCharCode(10) + '✔ המכ"ם הפעיל' : '');  // הפרטים
+            var row = L.DomUtil.create('div', '', d); row.style.cssText = 'display:flex;gap:3px;flex-wrap:wrap;';  // כפתורים
+            function b(txt, tip, fn) {{ var x = L.DomUtil.create('button', '', row); x.textContent = txt; x.title = tip; x.setAttribute('aria-label', tip);  // כפתור ≥24px
+                x.style.cssText = 'font-size:11px;min-height:24px;padding:1px 6px;border-radius:3px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;';  // עיצוב
+                L.DomEvent.on(x, 'click', function(e) {{ L.DomEvent.stopPropagation(e); fn(); }}); return x; }}  // לחיצה
+            if (s.name !== _rs.active) b('▶ הפעל', 'הפיכת ' + s.name + ' למכ"ם הפעיל', function() {{ map.closePopup(); _rsActivate(s.name); }});  // הפעלה
+            b('🔍 זום', 'מרכוז המפה על ' + s.name, function() {{ map.setView([p.lat, p.lon], Math.max(map.getZoom(), 10)); }});  // זום
+            b('🗑 מחק', 'מחיקת ' + s.name + ' מהרשימה', function() {{ map.closePopup(); _rsDeleteSite(s.name); }});  // מחיקה
+            return d;  // התוכן
+        }}
+        function _rsDeleteSite(name) {{  // מחיקת מכ"ם מוצב לפי שם (לא רק הפעיל), באישור
+            if (!name || !confirm('למחוק את "' + name + '"?')) return;  // אישור
+            fetch('http://localhost:5002/stations/delete', {{method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify({{tool: 'radar_sites', name: name}})}})  // מחיקה בשרת
+            .then(function() {{ _rsLoadSites(function() {{ if (_rs.active === name) _rsActivate(''); }}); }})  // רענון; אם נמחק הפעיל — חזרה לידני
+            .catch(function() {{ alert('המחיקה נכשלה — השרת לא זמין'); }});  // כשל
+        }}
+        function _rsRenderManageList() {{  // רשימת הניהול בבורר: כל המכ"מים עם הפעלה (לחיצה על השם), זום ומחיקה
+            var el = _rs.els.list; if (!el) return;  // הבורר עוד לא נבנה
+            el.innerHTML = '';  // ניקוי
+            if (_rs.els.head) _rs.els.head.textContent = '📋 מכ"מים מוצבים (' + _rs.sites.length + ')' + (_rs.els.open ? ' ▲' : ' ▼');  // כותרת עם מספר
+            el.style.display = _rs.els.open ? 'flex' : 'none';  // פתוח/סגור
+            if (!_rs.sites.length) {{ var e0 = L.DomUtil.create('div', '', el); e0.textContent = 'אין מכ"מים מוצבים. "➕ חדש" מוסיף.'; e0.style.cssText = 'font-size:9px;color:#888;'; return; }}  // ריק
+            _rs.sites.forEach(function(s) {{  // כל מכ"ם
+                var p = s.params || {{}}, act = s.name === _rs.active;  // פרמטרים, פעיל?
+                var row = L.DomUtil.create('div', '', el); row.style.cssText = 'display:flex;align-items:center;gap:3px;font-size:10px;border-bottom:1px solid #f0f0f0;' + (act ? 'background:#e8f5e9;' : '');  // שורה
+                var nm = L.DomUtil.create('button', '', row); nm.textContent = (act ? '✔ ' : '') + s.name; nm.title = act ? 'המכ"ם הפעיל' : 'הפעלת ' + s.name; nm.setAttribute('aria-label', nm.title);  // שם — לחיצה מפעילה
+                nm.style.cssText = 'flex:1;min-width:0;min-height:24px;text-align:right;border:none;background:none;cursor:pointer;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + (act ? 'font-weight:bold;' : '');  // עיצוב
+                L.DomEvent.on(nm, 'click', function(e) {{ L.DomEvent.stopPropagation(e); if (!act) _rsActivate(s.name); }});  // הפעלה
+                function b(txt, tip, fn) {{ var x = L.DomUtil.create('button', '', row); x.textContent = txt; x.title = tip; x.setAttribute('aria-label', tip);  // כפתור קטן ≥24px
+                    x.style.cssText = 'font-size:10px;min-height:24px;min-width:24px;padding:0 3px;border-radius:3px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;';  // עיצוב
+                    L.DomEvent.on(x, 'click', function(e) {{ L.DomEvent.stopPropagation(e); fn(); }}); return x; }}  // לחיצה
+                if (p.lat != null && p.lon != null) b('🔍', 'זום ל-' + s.name, function() {{ map.setView([p.lat, p.lon], Math.max(map.getZoom(), 10)); }});  // זום
+                b('🗑', 'מחיקת ' + s.name, function() {{ _rsDeleteSite(s.name); }});  // מחיקה
+            }});
         }}
 
         function _rtRefreshActiveStatus() {{ _rsRefreshBars(); }}  // תאימות לאחור (נקרא מייבוא פרופיל)
@@ -4612,6 +4682,16 @@ def create_map(target='desktop', api_base='', output_path=None):
                 x.style.cssText = 'font-size:10px;min-height:24px;padding:1px 6px;border-radius:3px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;';
                 L.DomEvent.on(x, 'click', function(e) {{ L.DomEvent.stopPropagation(e); fn(); }}); return x; }}  // כפתור
             var msg = L.DomUtil.create('div', '', box); msg.style.cssText = 'font-size:9px;color:#555;';  // הודעות
+            var mgRow = L.DomUtil.create('div', '', box); mgRow.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:10px;';  // 28/11: כותרת רשימת הניהול + מתג גזרות
+            _rs.els.head = L.DomUtil.create('button', '', mgRow); _rs.els.head.style.cssText = 'flex:1;min-height:24px;text-align:right;font-size:10px;border:1px solid #ddd;border-radius:3px;background:#fafafa;cursor:pointer;';  // 28/11: פתיחה/סגירה של הרשימה
+            _rs.els.head.setAttribute('aria-label', 'רשימת המכ"מים המוצבים — פתיחה וסגירה');  // 28/11: נגישות
+            L.DomEvent.on(_rs.els.head, 'click', function(e) {{ L.DomEvent.stopPropagation(e); _rs.els.open = !_rs.els.open; _rsRenderManageList(); }});  // 28/11: פתיחה/סגירה
+            var covLbl = L.DomUtil.create('label', '', mgRow); covLbl.style.cssText = 'display:flex;align-items:center;gap:2px;cursor:pointer;white-space:nowrap;';  // 28/11: מתג גזרות הכיסוי
+            _rs.els.covChk = L.DomUtil.create('input', '', covLbl); _rs.els.covChk.type = 'checkbox'; _rs.els.covChk.checked = true;  // 28/11: מוצג כברירת מחדל
+            L.DomUtil.create('span', '', covLbl).textContent = 'גזרות כיסוי';  // 28/11: תווית
+            L.DomEvent.on(_rs.els.covChk, 'change', _rsDrawSites);  // 28/11: הצגה/הסתרה
+            _rs.els.list = L.DomUtil.create('div', '', box); _rs.els.list.style.cssText = 'display:none;flex-direction:column;max-height:160px;overflow:auto;border:1px solid #eee;border-radius:3px;';  // 28/11: הרשימה
+            _rsRenderManageList();  // 28/11: מצב התחלתי
             var ed = L.DomUtil.create('div', '', box); ed.style.cssText = 'display:none;flex-direction:column;gap:3px;border-top:1px solid #ddd;padding-top:3px;';  // עורך
             var nameIn = L.DomUtil.create('input', '', ed); nameIn.type = 'text'; nameIn.placeholder = 'שם המכ"ם המוצב'; nameIn.setAttribute('aria-label', 'שם המכ"ם המוצב');  // שם
             nameIn.style.cssText = 'font-size:11px;padding:2px 4px;border:1px solid #ccc;border-radius:3px;direction:rtl;min-height:24px;';  // T11 (F-040): יעד לחיצה ≥24px (היה 22)
@@ -4630,9 +4710,7 @@ def create_map(target='desktop', api_base='', output_path=None):
             mk('📍 מקם', 'הלחיצה הבאה על המפה קובעת את מיקום המכ"ם הפעיל', function() {{ if (!_rsActiveSite()) {{ msg.textContent = 'בחר קודם מכ"ם פעיל'; return; }}
                 _rs.pick = true; map.getContainer().style.cursor = 'crosshair'; msg.textContent = 'לחץ על המפה למיקום המכ"ם'; }});
             bar.cloneBtn = mk('⧉ שכפל לעריכה', 'יוצר עותק פתוח לעריכה של הסוג (תחת "הפרופילים שלי") ומעביר אליו את המכ"ם הפעיל', _rsClone);
-            mk('🗑 מחק', 'מחיקת המכ"ם הפעיל מהרשימה', function() {{ var s = _rsActiveSite(); if (!s) return; if (!confirm('למחוק את "' + s.name + '"?')) return;
-                fetch('http://localhost:5002/stations/delete', {{method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify({{tool: 'radar_sites', name: s.name}})}})
-                .then(function() {{ _rsLoadSites(function() {{ _rsActivate(''); }}); }}); }});
+            mk('🗑 מחק', 'מחיקת המכ"ם הפעיל מהרשימה (מכ"ם אחר — מהרשימה למטה או מהמפה)', function() {{ var s = _rsActiveSite(); if (!s) {{ msg.textContent = 'בחר מכ"ם פעיל, או מחק מהרשימה "📋 מכ"מים מוצבים"'; return; }} _rsDeleteSite(s.name); }});  // 28/11: אותה מחיקה כמו ברשימה ובמפה
             mk('⬇ ייצוא', 'ייצוא כל המכ"מים המוצבים לקובץ JSON (גם לאנדרואיד)', _rsExport);
             mk('⬆ ייבוא', 'ייבוא JSON: קובץ פרופיל מכ"ם (נוסף כסוג ונוצר ממנו מכ"ם) או קובץ מכ"מים מוצבים. אפשר כמה קבצים', function() {{ fileIn.click(); }});
             fileIn.multiple = true;  // אפשר לבחור כמה קבצי פרופיל בבת אחת
