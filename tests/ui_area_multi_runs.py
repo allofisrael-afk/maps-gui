@@ -147,6 +147,7 @@ def run():  # התרחיש
     run_radial()  # 28/11: שלב 2 — רדיוס ראייה רדיאלי
     run_doppler()  # 28/11: שלב 3 — דופלר מכ"ם
     run_track()  # 28/11: שלב 4 — בדיקת מעקב
+    run_doppler_heights()  # FR-D-304: דופלר עם גבהי יעד וכיוון מהמסלול
     errs = js("JSON.stringify(window.__errs || [])")  # שגיאות JS
     check("אין שגיאות JavaScript", errs in ("[]", None), str(errs))  # קונסולה
 
@@ -223,6 +224,26 @@ def run_doppler():  # 28/11: דופלר — שתי סריקות והערכת מ�
     check("דופלר: ניקוי מסלול הטיסה מסיר רק את הערכות המסלול", wait("_radarRuns.length === 3 && _radarRuns.every(function(r){ return r.kind === 'scan'; })"))  # הערכות בלבד
     js("clearRadarDopplerResult(); 'ok'")  # איפוס
     check("דופלר: איפוס מנקה את כל החישובים", wait("_radarRuns.length === 0"))  # איפוס
+
+
+def run_doppler_heights():  # FR-D-304: כמה גבהים בלחיצה אחת, גובה בשם, כיוון מהמסלול המתוכנן, מסלול סגור, קלט שגוי, וגובה בשם החישוב ברדיאלי
+    js("""window.__alerts = []; window.alert = function(m){ window.__alerts.push(String(m)); };
+          toggleRadarDoppler(); map.fire('click', {latlng: L.latLng(31.25, 34.79), originalEvent: {}});
+          _radarTgtHInput.value = '32, 12, 10'; _radarTgtUnitSel.value = 'kft'; _radarTgtRefSel.value = 'msl'; _radarHdgSrcSel.value = 'field'; _radarHeadingInput.value = 270;
+          window.__c0 = __calls.length; _runRadarDoppler(); 'ok'""")  # שלושה גבהים, כיוון קבוע
+    check("דופלר בגבהים: לחיצה אחת → שלושה חישובים במקביל", wait("_radarRuns.length === 3 && _radarRuns.every(function(r){ return r.status === 'running'; })"), str(js("_radarRuns.length")))  # שלושה
+    check("דופלר בגבהים: הגובה והכיוון בשם כל חישוב", js("_radarRuns[0].label.indexOf('32 א\"ר MSL') >= 0 && _radarRuns[2].label.indexOf('10 א\"ר MSL') >= 0 && _radarRuns[0].label.indexOf('כיוון 270°') >= 0") is True, str(js("_radarRuns.map(function(r){ return r.label; }).join(' | ')")))  # שמות
+    check("דופלר בגבהים: הבקשות כוללות tgt_h במטרים ו-tgt_ref=msl", js("__calls.slice(__c0).filter(function(c){ return c.indexOf('/radar_doppler/start') >= 0; }).map(function(c){ return /tgt_h=([0-9.]+)&tgt_ref=msl/.exec(c)[1]; }).join(',') === '9753.6,3657.6,3048'") is True, str(js("__calls.slice(__c0).filter(function(c){ return c.indexOf('/radar_doppler/start') >= 0; }).map(function(c){ return c.slice(-40); }).join(' | ')")))  # בקשות
+    js("_radarRuns.slice().forEach(_removeRadarRun); customRoutePoints = [{lat: 31.20, lng: 34.70}, {lat: 31.25, lng: 34.80}, {lat: 31.30, lng: 34.90}]; _radarHdgSrcSel.value = 'custom'; _radarTgtHInput.value = '5'; _runRadarDoppler(); 'ok'")  # כיוון מהמסלול המתוכנן
+    check("כיוון מהמסלול המתוכנן: נכתב לשדה (צפון-מזרח) ומופיע בשם", wait("_radarRuns.length === 1") and js("var h = parseFloat(_radarHeadingInput.value); h > 45 && h < 70 && _radarRuns[0].label.indexOf('(מסלול מתוכנן)') >= 0") is True, str(js("_radarHeadingInput.value + ' | ' + (_radarRuns[0] || {}).label")))  # כיוון מהמסלול
+    js("customRoutePoints = [{lat: 31.20, lng: 34.70}, {lat: 31.30, lng: 34.80}, {lat: 31.2001, lng: 34.7001}]; __alerts = []; _runRadarDoppler(); 'ok'")  # מסלול סגור
+    check("מסלול סגור: הודעה, בלי חישוב", js("__alerts.length === 1 && __alerts[0].indexOf('סגור') >= 0 && _radarRuns.length === 1") is True, str(js("__alerts.join(' | ')")))  # סגור
+    js("_radarHdgSrcSel.value = 'field'; _radarTgtHInput.value = '32, abc'; __alerts = []; _runRadarDoppler(); 'ok'")  # קלט שגוי
+    check("גובה לא תקין: הודעה, בלי חישוב", js("__alerts.length === 1 && __alerts[0].indexOf('abc') >= 0 && _radarRuns.length === 1") is True)  # קלט שגוי
+    js("_radarTgtHInput.value = ''; customRoutePoints = []; clearRadarDopplerResult(); toggleRadarDoppler(); 'ok'")  # ניקוי
+    js("toggleRadialLos(); map.fire('click', {latlng: L.latLng(31.25, 34.79), originalEvent: {}}); _radialTgtInput.value = 12; _radialTgtUnitSel.value = 'kft'; _radialTgtRefSel.value = 'msl'; _runRadialLos(); 'ok'")  # רדיאלי
+    check("רדיוס ראייה: גובה הבחינה בשם החישוב (ממצא 3)", wait("_radialRuns.length === 1 && _radialRuns[0].label.indexOf('12 א\"ר MSL') >= 0"), str(js("(_radialRuns[0] || {}).label")))  # שם רדיאלי
+    js("toggleRadialLos(); 'ok'")  # ניקוי
 
 
 def run_track():  # 28/11: בדיקת מעקב — שתי בדיקות במקביל, בחירה מהרשימה, חישוב בליסטי חדש לא מבטל, גרירה מחשבת מחדש רק את הנבחרת

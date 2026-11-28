@@ -1032,7 +1032,7 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
                    power_kw, gain_dbi, freq_mhz, rcs_m2, sensitivity_dbm,
                    prf_hz, mdv_kt, target_speed_kt, target_heading_deg,
                    lobing_enabled, reflectivity_key,
-                   antenna_type, boresight_deg, max_scan_deg):
+                   antenna_type, boresight_deg, max_scan_deg, tgt_h=0.0, tgt_ref='agl'):  # FR-D-304: גובה יעד (מ') וייחוס — 0/agl = מטרה על פני הקרקע, בדיוק כמו קודם
     """רץ ב-thread נפרד (daemon) — כל החישוב הכבד. מבנה זהה ל-_radial_worker (שלבים
     1-6: גובה משקיף, בניית כיוונים, צפיפות דגימה, בניית נקודות, שליפת גבהים ב-batches),
     ושלב 7 חדש: לכל קרן — בדיקת חסימת שטח (ratchet) + טווח מכ"ם/ריבוד (תלוי-נקודה) +
@@ -1140,8 +1140,16 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
                 continue
             dists = [p['dist_m'] for p, _ in surviving]  # מרחקי הדגימות ששרדו, לפי סדר עולה
             elevs_only = [e for _, e in surviving]  # הגבהים המקבילים
-            h_offsets = [0.0] * len(surviving)  # אין "גובה יעד" נפרד כאן — הזיהוי נגזר ממשוואת המכ"ם/RCS, לא מגובה יעד ידני
+            if tgt_ref == 'msl':  # FR-D-304: יעד בגובה קבוע מעל פני הים — ההיסט בכל נקודה = גובה היעד פחות הקרקע שם (כמו ברדיוס הראייה)
+                h_offsets = [tgt_h - e for e in elevs_only]  # FR-D-304: היסט לכל נקודה
+            else:  # AGL — tgt_h מעל הקרקע בכל נקודה (0 = מטרה על הקרקע, כמו קודם)
+                h_offsets = [tgt_h] * len(surviving)  # FR-D-304: אותו היסט לכל נקודה
             ratchet = _horizon_ratchet(dists, elevs_only, h_obs, h_offsets, margin_slope, min_angle_slope, max_angle_slope)
+            if tgt_ref == 'msl':  # FR-D-304: נקודה שבה הקרקע גבוהה מהיעד — היעד "בתוך ההר", לא גלוי
+                for i, e in enumerate(elevs_only):  # כל נקודה
+                    if e > tgt_h:  # הקרקע מעל היעד
+                        ratchet[i]['visible'] = False  # FR-D-304: לא גלוי
+            legacy = tgt_ref != 'msl' and tgt_h == 0.0  # FR-D-304: מטרה על הקרקע — החישוב הקודם בדיוק (מרחק קרקעי, זווית אל הקרקע)
 
             # הנקודה הרחוקה ביותר שעדיין בטווח המכ"ם ולא חסומה שטח — נבדקות כל הנקודות, לא נעצר בכישלון הראשון
             radar_dist_m, radar_lat, radar_lon = 0.0, obs_lat, obs_lon
@@ -1149,13 +1157,18 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
                 if not rr['visible']:
                     continue  # חסום ע"י שטח/מחוץ לשדה-הראייה האנכי — לא נבדק מול טווח המכ"ם כלל
                 d = dists[i]
+                if legacy:  # FR-D-304: מטרה על הקרקע — כמו קודם
+                    dz, rng = elevs_only[i] - h_obs, d  # הפרש גובה אל הקרקע; משוואת המכ"ם לפי המרחק הקרקעי
+                else:  # FR-D-304: מטרה בגובה — הפרש גובה אמיתי (עם עקמומיות+שבירה) וטווח אלכסוני
+                    dz = elevs_only[i] + h_offsets[i] - d * d / (2 * 6371000.0) * (1 - 0.13) - h_obs  # FR-D-304: גובה היעד מעל קו האופק של האנטנה (אותה נוסחה כמו _horizon_ratchet)
+                    rng = math.hypot(d, dz)  # FR-D-304: טווח אלכסוני — מה שמשוואת המכ"ם צריכה
                 if lobing_enabled:
-                    elev_angle_deg = math.degrees(math.atan2(elevs_only[i] - h_obs, d)) if d > 0 else 90.0  # זווית עילוי מהאנטנה לנקודה
+                    elev_angle_deg = math.degrees(math.atan2(dz, d)) if d > 0 else 90.0  # זווית עילוי מהאנטנה לנקודה (FR-D-304: אל היעד בגובה)
                     ceiling = radar_ceiling_m * _lobing_factor(elev_angle_deg, h_antenna, wavelength_m, reflectivity)
                 else:
                     ceiling = radar_ceiling_m  # ריבוד כבוי — התקרה הנקייה בלבד
                 ceiling *= ray_scan_loss  # הפסד-סריקה של מערך-מופעים (1.0 אם גנרי/בתוך תחום הסריקה המלא)
-                if d <= ceiling:
+                if rng <= ceiling:  # FR-D-304: טווח אלכסוני ליעד בגובה (מרחק קרקעי למטרה על הקרקע — כמו קודם)
                     radar_dist_m = d
                     radar_lat, radar_lon = surviving[i][0]['lat'], surviving[i][0]['lon']
 
@@ -1191,6 +1204,7 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
             'lobing_enabled': lobing_enabled, 'reflectivity_key': reflectivity_key,
             'antenna_type': antenna_type, 'boresight_deg': boresight_deg, 'max_scan_deg': max_scan_deg,
             'clear_count': clear_count, 'doppler_blocked_rays': doppler_blocked_rays,
+            'tgt_h': tgt_h, 'tgt_ref': tgt_ref,  # FR-D-304: גובה היעד שבו חושב
             'failed_rays': failed_rays, 'rays': rays,
         }
         with _radar_jobs_lock:
@@ -1230,6 +1244,12 @@ def start_radar_doppler():
     except (TypeError, ValueError):
         angle_step_deg = 10.0
     angle_step_deg = min(max(angle_step_deg, _RADIAL_ANGLE_STEP_MIN), _RADIAL_ANGLE_STEP_MAX)
+    try:  # FR-D-304: גובה היעד במטרים (ריק/שגוי = 0, מטרה על הקרקע — כמו קודם)
+        tgt_h = float(request.args.get('tgt_h', 0.0))
+    except (TypeError, ValueError):
+        tgt_h = 0.0  # FR-D-304: ברירת מחדל
+    tgt_h = min(max(tgt_h if math.isfinite(tgt_h) else 0.0, -500.0), 30000.0)  # FR-D-304: צמידה לטווח סביר (עד ~98 א"ר), כמו בשאר הפרמטרים
+    tgt_ref = 'msl' if request.args.get('tgt_ref') == 'msl' else 'agl'  # FR-D-304: ייחוס הגובה
 
     # פירוק חזרה לשמות מקומיים — נשמר בכוונה (לא מעבירים את p כמילון ל-_radar_worker) כדי
     # לא לשנות את חתימת ה-worker הקיימת/הבדוקה יותר מהנדרש
@@ -1257,7 +1277,7 @@ def start_radar_doppler():
                 power_kw, gain_dbi, freq_mhz, rcs_m2, sensitivity_dbm,
                 prf_hz, mdv_kt, target_speed_kt, target_heading_deg,
                 lobing_enabled, reflectivity_key,
-                antenna_type, boresight_deg, max_scan_deg),
+                antenna_type, boresight_deg, max_scan_deg, tgt_h, tgt_ref),  # FR-D-304: גובה היעד וייחוסו
                _radar_jobs, _radar_jobs_lock, job_id)  # T9: המאגר וה-lock
     return jsonify({'job_id': job_id})
 

@@ -39,6 +39,7 @@ REGRESSION_SUITES = [
     ("parallel calculations UI - ui_area_multi_runs.py", TESTS_DIR / "ui_area_multi_runs.py", 300),  # FR-D-301: כמה חישובים במקביל בכל הכלים — בדפדפן אמיתי, שרת מדומה (לא נוגע ב-5002)
     ("area-to-area engine - test_area_fire.py", TESTS_DIR / "test_area_fire.py", 400),  # A1–A3: מנוע מאזור לאזור (רשתות, טבלת ירי, סינונים, רכס, דיוק, מדרון, נראות) — ~3 דק', timeout משלו
     ("area full radar check - test_area_track.py", TESTS_DIR / "test_area_track.py"),  # FR-D-302: בדיקת מעקב מלאה לכל המסלולים — משיק = עיוור לדופלר, זהה למסלול בודד
+    ("Doppler target heights - test_doppler_heights.py", TESTS_DIR / "test_doppler_heights.py"),  # FR-D-304: גובה יעד בדופלר — ברירת מחדל זהה, טווח אלכסוני, MSL
     ("area-to-area server - test_area_fire_server.py", TESTS_DIR / "test_area_fire_server.py"),  # A4: נקודות הקצה (estimate/start/status/visibility/csv/cancel), במקביל
     ("area-to-area Android layer - test_area_fire_android.py", TESTS_DIR / "test_area_fire_android.py"),  # A6: radar_android דרך mpm_api.dispatch_json
     ("multi-radar compare - test_radar_compare.py", TESTS_DIR / "test_radar_compare.py"),  # T30: מסלול מול כל המכ"מים המוצבים

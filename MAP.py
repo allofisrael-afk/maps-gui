@@ -600,6 +600,10 @@ def create_map(target='desktop', api_base='', output_path=None):
             return v + lbl + (u !== 'm' ? ' (' + Math.round(_rsHeightM(v, u)) + " מ')" : '') + (r === 'msl' ? ' מעל פני הים' : ' מעל הקרקע');  // הטקסט
         }}
 
+        function _rsHeightShort(v, unit, ref) {{  // FR-D-304: תיאור קצר לשם חישוב, למשל "32 א"ר MSL"
+            return v + ({{m: " מ'", ft: ' רגל', kft: ' א"ר'}}[unit] || '') + (ref === 'msl' ? ' MSL' : ' AGL');  // ערך, יחידה, ייחוס
+        }}
+
         function _rsBuildHeightRow(parent, onChange) {{
             // שורת יחידות (מטר/רגל/א"ר) וייחוס (AGL/MSL) לגובה הבחינה
             var row = L.DomUtil.create('div', '', parent); row.style.cssText = 'display:flex;align-items:center;gap:3px;font-size:9px;color:#666;flex-wrap:wrap;';  // שורה
@@ -757,6 +761,7 @@ def create_map(target='desktop', api_base='', output_path=None):
         var _radarMdvInput      = null; // מהירות רדיאלית מינימלית לגילוי (קשר)
         var _radarSpeedInput    = null; // מהירות המטרה המשוערת (קשר)
         var _radarHeadingInput  = null; // כיוון תנועת המטרה המשוער (מעלות)
+        var _radarHdgSrcSel = null, _radarTgtHInput = null, _radarTgtUnitSel = null, _radarTgtRefSel = null;  // FR-D-304: מקור כיוון המטרה; גבהי היעד (אחד או כמה), יחידות וייחוס
         // קבוצת שדות תפוצה — חדשים, אפקט "ריבוד" מהשתקפות קרקע/ים
         var _radarLobingCheck   = null; // toggle: האם להציג את אפקט הריבוד
         var _radarReflSelect    = null; // סוג משטח מחזיר — dropdown (יבשה/ים)
@@ -2989,7 +2994,8 @@ def create_map(target='desktop', api_base='', output_path=None):
             if (isNaN(vCenter))    vCenter = 0;
             if (isNaN(vWidth))     vWidth = 4;
             var rn = {{n: ++_radialRunSeq, jobId: null, timer: null, status: 'starting', note: 'מתחיל…', prog: '', show: true, undone: false, row: null, layer: L.layerGroup().addTo(map),  // 28/11: חישוב חדש ברשימה
-                      label: '#' + (_radialRunSeq) + ' · ' + _jrHhmm() + ' · ' + rangeKm + ' ק"מ · ' + startDeg + '°–' + endDeg + '°'}};  // 28/11: שם
+                      label: '#' + (_radialRunSeq) + ' · ' + _jrHhmm() + ' · ' + rangeKm + ' ק"מ · ' + startDeg + '°–' + endDeg + '° · ' +  // 28/11: שם
+                             _rsHeightShort(_radialTgtInput ? parseFloat(_radialTgtInput.value) || 0 : 0, _radialTgtUnitSel ? _radialTgtUnitSel.value : 'm', _radialTgtRefSel ? _radialTgtRefSel.value : 'agl')}};  // FR-D-304: גובה הבחינה בשם (ממצא 3 מהבחינה)
             rn.radarLbl = (_rs && _rs.detached.radial) ? 'צופה נפרד (לא לפי מכ"ם)' : _rtActiveLabel();  // FR-D-288: לפי איזה מכ"ם חושב — נלכד בתחילת החישוב (28/11: לכל חישוב)
             rn.radarLbl += ' · גובה בחינה ' + _rsHeightText(_radialTgtInput, _radialTgtUnitSel, _radialTgtRefSel);  // FR-D-290: באיזה גובה נבדק
             _radialRuns.push(rn); _radialRow(rn);  // 28/11: לרשימה
@@ -3358,7 +3364,9 @@ def create_map(target='desktop', api_base='', output_path=None):
             var antennaType  = _radarAntennaSelect ? _radarAntennaSelect.value : 'generic';
             var boresightDeg = num(_radarBoresightInput, 0);
             var maxScanDeg   = num(_radarMaxScanInput, 60);
-            var rn = _radarNewRun('scan', '#' + (_radarRunSeq + 1) + ' · ' + _jrHhmm() + ' · סריקה ' + rangeKm + ' ק"מ · ' + startDeg + '°–' + endDeg + '°');  // 28/11: חישוב חדש ברשימה
+            var hs = _radarTargetHeights(); if (!hs) return;  // FR-D-304: גבהי היעד (אחד או כמה)
+            var hdg = _radarHeadingFromSource(headingDeg); if (!hdg) return;  // FR-D-304: כיוון המטרה — מהשדה או מהמסלול
+            headingDeg = hdg.deg;  // FR-D-304: הכיוון שבו מחושב
             document.title = '__radar_doppler_loading__';  // איתות ל-Python — שורת לוג
             if (radarInfoEl) radarInfoEl.textContent = 'מתחיל חישוב…';
             var url = 'http://localhost:5002/radar_doppler/start?lat=' + radarObs.lat + '&lon=' + radarObs.lng +
@@ -3372,19 +3380,49 @@ def create_map(target='desktop', api_base='', output_path=None):
                       '&target_heading_deg=' + headingDeg +
                       '&lobing_enabled=' + (lobingOn ? 'true' : 'false') + '&reflectivity=' + reflKey +
                       '&antenna_type=' + antennaType + '&boresight_deg=' + boresightDeg + '&max_scan_deg=' + maxScanDeg;
-            fetch(url)
-            .then(function(r) {{ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }})
-            .then(function(data) {{
-                if (data.error) throw new Error(data.error);
-                rn.jobId = data.job_id; rn.status = 'running'; _radarRow(rn);  // 28/11: מזהה ה-job של החישוב הזה
-                rn.timer = setInterval(function() {{ _pollRadarRun(rn); }}, 1000);  // בדיקת התקדמות כל שנייה (28/11: לכל חישוב בנפרד)
-            }})
-            .catch(function(err) {{
-                rn.status = 'error'; rn.note = err.message; _radarRow(rn);  // 28/11: בשורת החישוב
-                document.title = '__radar_doppler_error__';
-                if (radarInfoEl) radarInfoEl.textContent = '';
-                alert('שגיאה בהפעלת חישוב תצפית מכ"ם דופלר: ' + err.message);
-            }});
+            hs.forEach(function(h) {{  // FR-D-304: חישוב נפרד לכל גובה — כולם רצים במקביל, כל אחד בשורה ובשכבה משלו
+                var rn = _radarNewRun('scan', '#' + (_radarRunSeq + 1) + ' · ' + _jrHhmm() + ' · סריקה ' + rangeKm + ' ק"מ · ' + startDeg + '°–' + endDeg + '° · ' + h.txt + ' · כיוון ' + Math.round(headingDeg) + '°' + hdg.src);  // FR-D-304: הגובה והכיוון בשם החישוב
+                fetch(url + '&tgt_h=' + h.m + '&tgt_ref=' + h.ref)  // FR-D-304: גובה היעד במטרים וייחוסו
+                .then(function(r) {{ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }})
+                .then(function(data) {{
+                    if (data.error) throw new Error(data.error);
+                    rn.jobId = data.job_id; rn.status = 'running'; _radarRow(rn);  // 28/11: מזהה ה-job של החישוב הזה
+                    rn.timer = setInterval(function() {{ _pollRadarRun(rn); }}, 1000);  // בדיקת התקדמות כל שנייה (28/11: לכל חישוב בנפרד)
+                }})
+                .catch(function(err) {{
+                    rn.status = 'error'; rn.note = err.message; _radarRow(rn);  // 28/11: בשורת החישוב
+                    document.title = '__radar_doppler_error__';
+                    if (radarInfoEl) radarInfoEl.textContent = '';
+                    alert('שגיאה בהפעלת חישוב תצפית מכ"ם דופלר: ' + err.message);
+                }});
+            }});  // FR-D-304: סוף הלולאה על הגבהים
+        }}
+
+        function _radarTargetHeights() {{  // FR-D-304: גבהי היעד מהשדה — [{{m, ref, txt}}]; ריק = מטרה על הקרקע; ערך שגוי = הודעה ו-null
+            var raw = (_radarTgtHInput ? _radarTgtHInput.value : '').trim();  // הטקסט
+            var unit = _radarTgtUnitSel ? _radarTgtUnitSel.value : 'm', ref = _radarTgtRefSel ? _radarTgtRefSel.value : 'agl';  // יחידות וייחוס
+            var parts = raw ? raw.split(/[\\s,;]+/).filter(function(x) {{ return x; }}) : ['0'];  // ערכים מופרדים בפסיק/רווח
+            var out = [];  // התוצאה
+            for (var i = 0; i < parts.length; i++) {{  // כל ערך
+                var v = parseFloat(parts[i]);  // מספר
+                if (isNaN(v)) {{ alert('גובה בחינה לא תקין: "' + parts[i] + '". כתוב מספר אחד או כמה מופרדים בפסיק, למשל 32, 12, 10'); return null; }}  // שגיאה
+                out.push({{m: Math.round(_rsHeightM(v, unit) * 10) / 10, ref: ref, txt: _rsHeightShort(v, unit, ref)}});  // מטרים + תיאור
+            }}
+            if (out.length > 10) {{ alert('עד 10 גבהים בהרצה אחת'); return null; }}  // תקרה סבירה (כל גובה = חישוב נפרד)
+            return out;  // הגבהים
+        }}
+        function _radarHeadingFromSource(fieldDeg) {{  // FR-D-304: כיוון המטרה — מהשדה, או הכיוון הכללי של המסלול המתוכנן / טיסת FR24 (ונכתב לשדה)
+            var src = _radarHdgSrcSel ? _radarHdgSrcSel.value : 'field';  // המקור
+            if (src === 'field') return {{deg: fieldDeg, src: ''}};  // כמו קודם
+            var pts = src === 'custom' ? customRoutePoints.map(function(q) {{ return L.latLng(q.lat, q.lng); }})  // המסלול המתוכנן
+                : ((_lastFlightRouteData && _lastFlightRouteData.trail) || []).filter(function(q) {{ return q.lat != null && q.lng != null; }}).map(function(q) {{ return L.latLng(q.lat, q.lng); }});  // טיסת FR24
+            if (pts.length < 2) {{ alert(src === 'custom' ? 'צייר קודם מסלול (לפחות 2 נקודות) בכלי "מסלול טיסה מותאם"' : 'חפש קודם טיסה (FR24)'); return null; }}  // אין מסלול
+            var len = 0; for (var i = 1; i < pts.length; i++) len += pts[i - 1].distanceTo(pts[i]);  // אורך המסלול
+            var a = pts[0], b = pts[pts.length - 1];  // התחלה וסיום
+            if (a.distanceTo(b) < 0.1 * len) {{ alert('המסלול כמעט סגור (ההתחלה והסיום קרובים) — אין לו כיוון כללי. בחר כיוון קבוע, או בדוק את המסלול עצמו בכל גובה ("הערך מסלול").'); return null; }}  // מסלול מעגלי
+            var deg = Math.round(((_bearingDeg(a, b) % 360) + 360) % 360);  // הכיוון הכללי
+            if (_radarHeadingInput) _radarHeadingInput.value = deg;  // נכתב לשדה — שקיפות
+            return {{deg: deg, src: src === 'custom' ? ' (מסלול מתוכנן)' : ' (FR24)'}};  // הכיוון ומקורו
         }}
 
         var _radarRunH = {{cancel: function(rn) {{ _cancelRadarRun(rn); }}, remove: function(rn) {{ _removeRadarRun(rn); }}}};  // 28/11: פעולות השורה
@@ -3428,6 +3466,7 @@ def create_map(target='desktop', api_base='', output_path=None):
                         _drawRadarScanRun(rn, data.result);  // 28/11: לשכבה של החישוב הזה — התוצאות הקודמות נשארות
                         rn.note = data.result.range_km + ' ק"מ, ' + data.result.n_bearings + ' כיוונים, ' +
                             data.result.clear_count + ' מזוהים לגמרי, ' + data.result.doppler_blocked_rays + ' חסומי-דופלר' +
+                            (data.result.tgt_h ? ' · גובה יעד ' + Math.round(data.result.tgt_h) + " מ' " + (data.result.tgt_ref === 'msl' ? 'MSL' : 'AGL') : ' · מטרה על הקרקע') +  // FR-D-304: הגובה שבו חושב
                             '\\n📡 ' + rn.profLbl;  // FR-D-286: לפי איזה פרופיל (שורה נפרדת)
                     }}
                     if (radarInfoEl) {{ radarInfoEl.textContent = rn.label + ': ' + rn.note; radarInfoEl.style.whiteSpace = 'pre-line'; }}  // FR-D-286: מכבד את מעבר השורה (28/11: עם שם החישוב)
@@ -5305,6 +5344,13 @@ def create_map(target='desktop', api_base='', output_path=None):
                 _radarMdvInput     = _mkField('מהירות מינימלית לגילוי (קשר)', 20, 1, 0, 200, 'MDV — מטרה איטית מזה מסוננת כרקע נייח');
                 _radarSpeedInput   = _mkField('מהירות המטרה (קשר)', 250, 5, 0, 1500, 'מהירות התנועה המשוערת של המטרה הנבדקת');
                 _radarHeadingInput = _mkField('כיוון תנועת המטרה (°)', 0, 1, 0, 360, 'לאן המטרה טסה — קובע את המהירות הרדיאלית בכל אזימוט');
+                _radarHdgSrcSel = _mkSelect('מקור כיוון המטרה', [['כיוון קבוע (השדה למעלה)', 'field'], ['מהמסלול המתוכנן ("מסלול טיסה מותאם")', 'custom'], ['מטיסת FR24 שנטענה', 'fr24']], 0,
+                    'FR-D-304: מהמסלול — הכיוון הכללי מנקודת ההתחלה לנקודת הסיום של המסלול (נכתב גם לשדה). לבדיקת המסלול עצמו בכל גובה — "הערך מסלול"');  // FR-D-304: מקור הכיוון
+                _mkHeader('גובה היעד');  // FR-D-304: מטרה בגובה (ולא רק על הקרקע)
+                _radarTgtHInput = _mkField('גבהי בחינה (אחד או כמה)', 0, 1, -500, 100000, 'FR-D-304: גובה אחד, או כמה מופרדים בפסיק (למשל 32, 12, 10) — חישוב נפרד לכל גובה, כולם במקביל. 0 מעל הקרקע = מטרה על הקרקע (כמו קודם)');  // FR-D-304: שדה הגבהים
+                _radarTgtHInput.type = 'text'; _radarTgtHInput.placeholder = 'למשל 32, 12, 10'; _radarTgtHInput.style.width = '90px';  // FR-D-304: טקסט — מאפשר כמה ערכים
+                var _radarTgtRow = _rsBuildHeightRow(panelBody, null);  // FR-D-304: יחידות (מ'/רגל/א"ר) + ייחוס (AGL/MSL), כמו ברדיוס הראייה
+                _radarTgtUnitSel = _radarTgtRow.unit; _radarTgtRefSel = _radarTgtRow.ref;  // FR-D-304: לחישוב
 
                 _mkHeader('תפוצה — השתקפות קרקע/ים');
                 var lobingWrap = L.DomUtil.create('label', '', panelBody);
