@@ -8,7 +8,9 @@ import 'package:maps_gui_android/screens/user_guide_screen.dart';
 import 'package:maps_gui_android/state/area_fire_controller.dart';
 import 'package:maps_gui_android/state/map_state.dart';
 import 'package:maps_gui_android/state/radar_track_controller.dart'; // FR-D-309: בדיקות מעקב במקביל
-import 'package:maps_gui_android/widgets/radar_track_layers.dart'; // FR-D-308: גזרות המכ"מים המוצבים
+import 'package:maps_gui_android/widgets/radar_track_layers.dart';
+import 'package:maps_gui_android/widgets/scroll_pane.dart'; // FR-D-313: פס גלילה גלוי
+import 'package:flutter/material.dart'; // FR-D-313: בדיקת ווידג'ט // FR-D-308: גזרות המכ"מים המוצבים
 import 'package:maps_gui_android/models/route_point.dart'; // FR-D-304: מסלול מתוכנן בבדיקות
 import 'package:shared_preferences/shared_preferences.dart'; // FR-D-304: MapState טוען היסטוריה — אחסון מדומה
 
@@ -212,6 +214,19 @@ void main() {
       expect(c.sel, a); expect(c.result, same(a.result)); // האחרונה עם תוצאה נבחרה במקומה
       c.setBallistic(path: [{'t': 0, 'lat': 31.0, 'lon': 35.0}]); // מסלול בליסטי חדש
       expect(c.runs.contains(a), isTrue); // בדיקה ממקור אחר נשארת
+    });
+  });
+
+  group('פס גלילה בתפריטי הכלים (FR-D-313)', () {
+    testWidgets('תוכן ארוך בגובה מוגבל: יש פס גלילה גלוי, וגלילה חושפת את הפרמטר האחרון', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: Directionality(textDirection: TextDirection.rtl, child: Center(child: SizedBox(height: 200, width: 200, // אזור קטן
+          child: ScrollPane(child: Column(children: [for (var i = 0; i < 30; i++) SizedBox(height: 40, child: Text('פרמטר $i'))]))))))); // 30 שורות
+      final bar = tester.widget<Scrollbar>(find.byType(Scrollbar)); // הפס
+      expect(bar.thumbVisibility, isTrue); // גלוי תמיד
+      expect(bar.interactive, isTrue); // ניתן לגרירה
+      expect(find.text('פרמטר 29').hitTestable(), findsNothing); // האחרון מוסתר בהתחלה
+      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -2000)); await tester.pumpAndSettle(); // גלילה למטה
+      expect(find.text('פרמטר 29').hitTestable(), findsOneWidget); // האחרון נראה
     });
   });
 

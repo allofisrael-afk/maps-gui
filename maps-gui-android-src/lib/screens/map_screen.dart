@@ -26,6 +26,7 @@ import '../widgets/radar_track_layers.dart'; // שכבות המפה והגרפי
 import '../widgets/area_fire_panel.dart'; // A6: שכבות "מאזור לאזור"
 import '../state/area_fire_controller.dart'; // A6: הבקר (ציור בהקשות)
 import '../widgets/radar_track_panel.dart'; // הפאנל של הכלי
+import '../widgets/scroll_pane.dart'; // FR-D-313: אזור גלילה עם פס גלוי
 import 'user_guide_screen.dart'; // מדריך ההפעלה המוטמע — נפתח בהפעלה הראשונה
 
 class MapScreen extends StatefulWidget {
@@ -1060,7 +1061,7 @@ class _MapScreenState extends State<MapScreen> {
                     - MediaQuery.of(context).padding.bottom - 70
                     - MediaQuery.of(context).viewInsets.bottom,
               ),
-              child: SingleChildScrollView(
+              child: ScrollPane( // FR-D-313: פס גלילה גלוי וניתן לגרירה — רואים שיש עוד פרמטרים למטה
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
