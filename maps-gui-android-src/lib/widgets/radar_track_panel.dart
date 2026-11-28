@@ -454,6 +454,8 @@ class GlobalRadarBar extends StatefulWidget {
 class _GlobalRadarBarState extends State<GlobalRadarBar> {
   bool _open = false; // כפתורי הניהול גלויים
   String _msg = ''; // הודעה אחרונה
+  bool _min = false; // FR-D-312: הפס מכווץ לכפתור קטן — מפנה את המפה
+  String? _lastActive; // FR-D-312: המכ"ם הפעיל בציור הקודם — לזיהוי בחירה חדשה
 
   Future<void> _editDialog(RadarTrackController c, {String? oldName}) async {
     // חלון: שם וסוג — מכ"ם חדש, או עריכת המכ"ם הפעיל
@@ -549,6 +551,26 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
     final hasSite = c.site != null, locked = c.activeType?['lib'] == true; // מצב
     Widget btn(IconData ic, String tip, VoidCallback? fn) => Semantics(label: tip, button: true, child: IconButton( // כפתור ≥44×44
         tooltip: tip, onPressed: fn, icon: Icon(ic, size: 18), padding: const EdgeInsets.all(12), constraints: const BoxConstraints()));
+    if (c.activeSite != _lastActive) { // FR-D-312: המכ"ם הפעיל השתנה
+      final chosen = _lastActive != null && c.activeSite.isNotEmpty; // נבחר צופה (לא בציור הראשון, ולא מעבר לידני)
+      _lastActive = c.activeSite; // לפעם הבאה
+      if (chosen && !_open) WidgetsBinding.instance.addPostFrameCallback((_) { // אחרי הציור — לא בתוך build
+        if (mounted && !context.read<RadarTrackController>().sitePick) setState(() => _min = true); // מתכווץ — אלא אם ממתינים להקשה למיקום המכ"ם
+      });
+    }
+    if (_min && !c.sitePick) { // FR-D-312: כפתור קטן בלבד — שם הצופה; הקשה פותחת את הפס להחלפה
+      final s = c.site; // המכ"ם הפעיל
+      final lbl = s == null ? '📡 ידני — בחר צופה' : '📡 ${s['name']}'; // הטקסט
+      return Directionality(textDirection: TextDirection.rtl, child: Semantics(button: true, label: 'שינוי צופה. הצופה הנוכחי: ${s == null ? 'ידני' : s['name']}', // שם נגיש
+        child: Material(color: cs.surface.withAlpha(235), borderRadius: BorderRadius.circular(18), elevation: 3, // גלולה קטנה
+          child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => setState(() => _min = false), // פתיחת הפס
+            child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 36, maxWidth: 200), // גובה מגע סביר, רוחב מוגבל
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(child: Text(lbl, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: s == null ? cs.onSurfaceVariant : const Color(0xFF16A34A)))), // שם הצופה (ירוק = פעיל)
+                const SizedBox(width: 4),
+                Icon(Icons.swap_horiz, size: 16, color: cs.onSurfaceVariant), // סימן "החלפה"
+              ])))))));
+    }
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Semantics(container: true, label: 'בורר מכ"ם פעיל וניהול המכ"מים המוצבים', child: Material( // T12 (F-041): שם נגיש לבורר הגלובלי
@@ -559,6 +581,7 @@ class _GlobalRadarBarState extends State<GlobalRadarBar> {
             Row(children: [
               Expanded(child: ActiveProfileBar(cs: cs, notes: false)), // אותו פס כמו בכלים
               btn(_open ? Icons.expand_less : Icons.tune, _open ? 'הסתר ניהול מכ"מים' : 'ניהול מכ"מים מוצבים', () => setState(() => _open = !_open)), // הרחבה
+              btn(Icons.close_fullscreen, 'הסתר את הפס (נשאר כפתור קטן לשינוי צופה)', () => setState(() { _min = true; _open = false; })), // FR-D-312: פינוי המפה
             ]),
             if (c.sitePick) Text('הקש על המפה למיקום המכ"ם הפעיל', style: TextStyle(fontSize: 10, color: cs.primary)), // מצב מיקום
             if (_open || hasSite) // T1 (F-036, Q-R5-2): הבהרה בולטת כשמוצג שם מוצר או כשהניהול פתוח
