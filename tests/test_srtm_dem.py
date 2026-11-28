@@ -82,5 +82,22 @@ check("weather_server: נקודה שצריכה Open-Meteo + מכסה → אות�
 c = ws.app.test_client()  # לקוח בדיקה
 r = c.post("/elevation", json={"locations": [{"latitude": 31.5, "longitude": 34.5}]})  # נקודה מקומית
 check("/elevation: עונה מ-SRTM בלי Open-Meteo", r.status_code == 200 and r.get_json().get("source") == "srtm" and abs(r.get_json()["results"][0]["elevation"] - 850.0) < 0.6)  # מקומי
+# ── FR-D-306: פעולות האנדרואיד — radar_elevations (מקומי בלבד, סינכרוני) ו-radar_dem_fetch (הורדה ב-job) ──
+import json as _js  # noqa: E402  # קידוד
+import time as _tm  # noqa: E402  # המתנה ל-job
+import mpm_api  # noqa: E402  # נקודת הכניסה של האנדרואיד
+r = _js.loads(mpm_api.dispatch_json("radar_elevations", _js.dumps({"points": [[31.5, 34.5], [32.5, 34.05], [30.5, 34.5], [65.0, 20.0]]})))  # מקומי, ים, משבצת חסרה, מחוץ לכיסוי
+check("radar_elevations: מקומי, ים=0, חסר=None, והמשבצת החסרה מדווחת (לא מחוץ לכיסוי)", abs(r["elevations"][0] - 850.0) < 0.6 and r["elevations"][1] == 0.0 and r["elevations"][2] is None and r["missing_tiles"] == ["N30E034"], str(r))  # סינכרוני, בלי הורדה
+check("tile_status: have / none / missing / bad", d.tile_status("N31E034") == "have" and d.tile_status("N33E034") == "none" and d.tile_status("N30E034") == "missing" and d.tile_status("../x") == "bad")  # מצבים
+calls_dl = []  # הורדות שהתבקשו
+d._download = lambda name, path: (calls_dl.append(name) or None)  # הורדה מזויפת (כשל) — בלי רשת
+d._failed.clear()  # הכשל המוקדם בבדיקה (אותה משבצת) חוסם ניסיון חוזר ל-10 דק' — מנקים כדי לבדוק את ה-job
+j = _js.loads(mpm_api.dispatch_json("radar_dem_fetch", _js.dumps({"tiles": ["N30E034", "../../evil", "N31E034"]})))  # כולל שם זדוני
+for _ in range(80):  # המתנה
+    st = _js.loads(mpm_api.dispatch_json("radar_job_status", _js.dumps({"job_id": j["job_id"]})))  # מצב
+    if st["status"] != "running":  # הסתיים
+        break  # יציאה
+    _tm.sleep(0.05)  # המתנה
+check("radar_dem_fetch: שם לא תקין מסונן, הורדה רק למשבצת החסרה", st["status"] == "done" and calls_dl == ["N30E034"] and st["result"]["tiles"] == ["N31E034"], f"{calls_dl} {st.get('result')}")  # job
 print(f"\n{ok}/{ok + fail} passed")  # סיכום
 sys.exit(1 if fail else 0)  # קוד יציאה

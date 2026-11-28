@@ -19,6 +19,7 @@ import logging  # רישום הורדות וכשלים
 import math  # floor ובדיקת סופיות
 import mmap  # קריאה אקראית מהקובץ בלי לטעון 26MB לזיכרון
 import os  # נתיבים ומשתני סביבה
+import re  # FR-D-306: אימות שם משבצת
 import threading  # נעילה — הורדה אחת לכל משבצת גם מכמה threads
 import time  # זמן כשל אחרון (כדי לא להציף את השרת בניסיונות)
 import urllib.error  # שגיאות HTTP/רשת
@@ -132,6 +133,26 @@ def _tile(name, allow_download=True):  # (mmap, N) למשבצת, או None אם 
         with _lock:  # שמירה
             _open[name] = (mm, n)  # פתוחה
         return mm, n  # המשבצת
+
+
+TILE_NAME_RE = re.compile(r"^[NS][0-9]{2}[EW][0-9]{3}$")  # FR-D-306: שם משבצת תקין בלבד (נכנס לנתיב קובץ — הגנה מ-path traversal)
+
+
+def tile_status(name):  # FR-D-306: 'have' = במכשיר, 'none' = ידוע שאין (ים/מחוץ לכיסוי), 'missing' = צריך להוריד, 'bad' = שם לא תקין
+    if not TILE_NAME_RE.match(str(name)):  # שם לא תקין
+        return "bad"  # לא נוגעים בקבצים
+    d = tiles_dir()  # התיקייה
+    if os.path.exists(os.path.join(d, name + ".hgt")):  # יש
+        return "have"  # במכשיר
+    if os.path.exists(os.path.join(d, name + ".none")):  # ידוע שאין
+        return "none"  # אין משבצת
+    return "missing"  # צריך להוריד
+
+
+def ensure_tile(name):  # FR-D-306: מוריד משבצת אם חסרה (ל-job ברקע באנדרואיד). True = זמינה, False = אין/נכשל
+    if not TILE_NAME_RE.match(str(name)):  # שם לא תקין
+        return False  # לא מורידים
+    return _tile(name, allow_download=True) is not None  # ההורדה והפתיחה (אותו מנגנון כמו lookup)
 
 
 def _sample(mm, n, r, c):  # ערך דגימה בשורה r ועמודה c (או None לחור)

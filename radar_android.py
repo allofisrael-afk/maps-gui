@@ -270,6 +270,41 @@ def _cancel(params):
     return {"ok": True}  # אישור
 
 
+def _elevations(params):
+    """FR-D-306: גבהים לכלי ה-Dart (קו ראייה, רדיוס ראייה, דופלר, הערכת מסלול) — סינכרוני ומהיר, רץ על ה-thread של הממשק:
+    רק ממשבצות SRTM שכבר במכשיר (בלי הורדה — הורדה הייתה מקפיאה את הממשק). מחזיר גם אילו משבצות חסרות, כדי שה-Dart
+    יוריד אותן ב-job ברקע (radar_dem_fetch) ויבקש שוב. מה שנשאר None (חורים) ה-Dart משלים מ-Open-Meteo כמו קודם."""
+    import srtm_dem  # ייבוא מקומי — ארוז ב-APK
+    pts = [(float(a), float(b)) for a, b in (params.get("points") or [])][:5000]  # הנקודות (תקרה — מספיק לכל batch של הכלים)
+    vals = srtm_dem.lookup(pts, allow_download=False)  # מקומי בלבד
+    missing = set()  # משבצות שצריך להוריד
+    if srtm_dem.enabled():  # מקומי פעיל
+        for (la, lo), v in zip(pts, vals):  # כל נקודה
+            if v is None and -60.0 <= la < 60.0:  # חסר ובתחום הכיסוי של SRTM
+                name = srtm_dem.tile_name(la, lo)  # המשבצת
+                if srtm_dem.tile_status(name) == "missing":  # לא במכשיר וגם לא "אין"
+                    missing.add(name)  # להורדה
+    return {"elevations": vals, "missing_tiles": sorted(missing)[:50]}  # הגבהים והחסרות
+
+
+def _dem_fetch(params):
+    """FR-D-306: מוריד משבצות SRTM ברקע (‎~7MB כל אחת) — job רגיל עם התקדמות וביטול (radar_job_status / radar_job_cancel)."""
+    import srtm_dem  # ייבוא מקומי
+    names = [str(n) for n in (params.get("tiles") or []) if srtm_dem.TILE_NAME_RE.match(str(n))][:50]  # רק שמות תקינים
+
+    def work(job_id, _fetch):  # ההורדה
+        done = []  # מה ירד
+        for i, n in enumerate(names):  # כל משבצת
+            with _JOBS_LOCK:  # ביטול?
+                if _JOBS.get(job_id, {}).get("cancelled"):  # בוטל
+                    raise rs.Aborted()  # עצירה
+            _set(job_id, note=f"מוריד משבצת שטח {i + 1}/{len(names)} ({n}, ‏~7MB, פעם אחת)", batches_done=i, batches_total=len(names))  # התקדמות
+            if srtm_dem.ensure_tile(n):  # ההורדה
+                done.append(n)  # ירדה
+        return {"tiles": done}  # התוצאה
+    return {"job_id": _start(work)}  # job
+
+
 def _profiles_library(_params):
     """ספריית הפרופילים המובנית (FR-D-286) — אותה פונקציה כמו GET /radar_profiles/library בשרת. קריאה סינכרונית:
     11 קבצים קטנים, בלי רשת — מהיר מספיק לריצה על ה-thread של הממשק. התיקייה ארוזה ב-APK (build_apk.ps1)."""
@@ -367,7 +402,8 @@ _ACTIONS = {"radar_check_start": _check, "radar_profile_start": _profile, "radar
             "rocket_start": _rocket, "radar_job_status": _status, "radar_job_cancel": _cancel,
             "radar_profiles_library": _profiles_library,  # טבלת הפעולות (+ספריית הפרופילים, FR-D-286)
             "radar_area_estimate": _area_estimate, "radar_area_start": _area_start,  # A6: מאזור לאזור (הקידומת radar_ מנותבת לכאן)
-            "radar_area_visibility": _area_visibility, "radar_area_csv": _area_csv}  # A6: צביעה ו-CSV
+            "radar_area_visibility": _area_visibility, "radar_area_csv": _area_csv,  # A6: צביעה ו-CSV
+            "radar_elevations": _elevations, "radar_dem_fetch": _dem_fetch}  # FR-D-306: גבהים מקומיים לכלי ה-Dart
 
 
 def dispatch_json(action, params_json):
