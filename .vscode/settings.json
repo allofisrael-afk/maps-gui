@@ -2,5 +2,6 @@
     "python-envs.defaultEnvManager": "ms-python.python:system",
     "git.enableSmartCommit": false,
     "git.confirmSync": true,
-    "git.autofetch": false
+    "git.autofetch": false,
+    "python.terminal.useEnvFile": true
 }
