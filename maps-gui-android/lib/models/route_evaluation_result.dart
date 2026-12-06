@@ -14,7 +14,7 @@ class RouteEvalPoint {
   final double? altFt;
   final double? spdKt;
   final double distKm; // מרחק מהמשקיף, ק"מ
-  final String status; // 'detected' | 'doppler_blind' | 'blocked' | 'out_of_range'
+  final String status; // 'detected' | 'doppler_blind' | 'blocked' | 'out_of_range' | 'unknown' (FR-D-324: חסרים נתוני גובה)
   final String reason;  // 'ok' | 'terrain' | 'radar_range' | 'doppler' | 'out_of_range' | 'no_elevation_data'
 }
 
@@ -24,7 +24,9 @@ class RouteEvaluationResult {
     required this.points, required this.detectedCount, required this.dopplerBlindCount,
     required this.blockedCount, required this.outOfRangeCount, required this.pointsEvaluated,
     required this.pointsTotal, required this.rcsUsed, required this.aircraftLabel,
+    this.unknownCount = 0, // FR-D-324 (R-09): ברירת מחדל 0, כדי שבנאים קיימים לא ישתנו
   });
+  final int unknownCount; // FR-D-324 (D-M7): נקודות "לא ידוע" — חסרים נתוני גובה בנקודה או בדרך אליה
   final LatLng observer;
   final double observerElev;
   final double observerH;

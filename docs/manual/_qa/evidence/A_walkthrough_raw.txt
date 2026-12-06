@@ -1,0 +1,34 @@
+== netstat (ports 5002-5004, 5011) before tests:
+(none listening)
+
+== py launcher
+ -V:3.14t *       Python 3.14 (64-bit, freethreaded)
+ -V:3.14          Python 3.14 (64-bit)
+
+== FlightRadarAPI 1.4.0 metadata Requires-Dist (project .venv)
+Requires-Dist: brotli
+Requires-Dist: requests
+Requires-Dist: pytest; extra == 'tests'
+== FlightRadar24/api.py line with bs4:
+4:from bs4 import BeautifulSoup
+== requirements.txt (repo root)
+requests==2.33.0
+PyQt5==5.15.11
+PyQtWebEngine==5.15.7
+python-dotenv==1.2.2
+Flask==3.1.3
+flask-cors==6.0.2
+FlightRadarAPI==1.4.0
+curl_cffi==0.16.1
+psutil==7.2.2
+== web/requirements.txt bs4 line
+6:beautifulsoup4==4.15.0  # תלות-אמת של FlightRadarAPI (from bs4 import BeautifulSoup) שלא מוצהרת בע
+== curl_cffi in .venv:
+ModuleNotFoundError: No module named 'curl_cffi'
+== iso_env.sh ISO line
+5:export ISO="C:/Users/<user>/AppData/Local/Temp/claude/s/489794632556/scratchpad/iso/maps-gui"  # העותק המבודד (git archive HEAD, בלי .env)
+== emu.sh paths
+13:SDK="$HOME/.buildozer/android/platform/android-sdk"  # ה-SDK הקיים
+16:APK="/mnt/d/PY-IS/maps-gui/maps-gui-android/build/app/outputs/flutter-apk/app-release.apk"  # ה-APK הקיים (קריאה בלבד)
+== web build in clean copy
+build_web.py -> public/index.html 670084 bytes; app.test_client GET / -> 200

@@ -1,0 +1,8 @@
+t1_radar.json keys verdict
+ QA   {'pass': 87, 'fail': 5, 'unclear': 3}
+ ORIG {'pass': 87, 'fail': 5, 'unclear': 3}
+ differing ids: []
+t4_misc.json keys verdict
+ QA   {'pass': 44, 'fail': 1}
+ ORIG {'pass': 44, 'fail': 1}
+ differing ids: []

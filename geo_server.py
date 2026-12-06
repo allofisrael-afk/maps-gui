@@ -6,7 +6,7 @@ from flask import jsonify, request  # פענוח פרמטרים — Flask() עצ
 import requests  # קריאה ל-Google Geocoding API
 
 from server_common import create_app  # תשתית משותפת לשלושת השרתים — .env/logging/Flask/CORS/metrics
-from notam_drones import get_uas_notams  # שליפה/פרסור/cache של שכבת ה-NOTAM לרחפנים
+from notam_drones import get_uas_notams, last_unclassified_count  # שליפה/פרסור/cache של שכבת ה-NOTAM לרחפנים; FR-D-322: מונה "לא סווגו"
 from ports import GEO_PORT
 
 # יצירת מופע Flask (טעינת .env, logging, CORS, ו-/metrics כבר מוכנים בתוך create_app)
@@ -56,8 +56,9 @@ def get_geo_data():
         return jsonify({"error": "שגיאה: הזמן שהוקצב לחיבור פג"}), 408  # החזרת קוד שגיאה 408
 
     except requests.exceptions.RequestException as e:
-        logging.error(f"שגיאה בחיבור ל-Google API: {str(e)}")  # רישום שגיאה אם יש בעיה בחיבור
-        return jsonify({"error": f"שגיאה בחיבור ל-Google API: {str(e)}"}), 500  # החזרת קוד שגיאה 500 במקרה של שגיאה
+        status = getattr(getattr(e, "response", None), "status_code", None)  # FR-D-317: קוד הסטטוס של Google, אם התקבלה תשובה בכלל
+        logging.error(f"שגיאה בחיבור ל-Google API: {type(e).__name__}, סטטוס {status}")  # FR-D-317: רק סוג החריגה וקוד הסטטוס; str(e) כולל את ה-URL עם המפתח
+        return jsonify({"error": "שגיאה בחיבור ל-Google API"}), 500  # FR-D-317: הודעה קבועה למשתמש, בלי פרטי החריגה (שכללו את המפתח)
 
 @app.route("/uas_notams", methods=["GET"])
 def get_uas_notams_route():
@@ -72,6 +73,7 @@ def get_uas_notams_route():
     return jsonify({
         "zones": zones,
         "text_only_count": text_only_count,  # רשומות UAS/UAV שנמצאו אך בלי גיאומטריה ניתנת לזיהוי בטקסט
+        "unclassified_count": last_unclassified_count(),  # FR-D-322 (D-M8): פריטים שלא סווגו לאף קטגוריה ולכן לא מוצגים
         "fetched_at": fetched_at,
         "error": error,  # None אם הצליח; אחרת הודעת השגיאה מהניסיון האחרון (וייתכן שהוחזר cache ישן)
     })

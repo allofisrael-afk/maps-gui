@@ -515,6 +515,9 @@ class LayersPanel extends StatelessWidget {
             ]),
           ],
           if (state.uasNotamError != null) _ErrText(state.uasNotamError!, cs),
+          if (state.uasNotamLoaded && state.uasNotamUnclassified > 0) // FR-D-322: מוצג רק אחרי טעינה ורק אם יש פריטים שלא סווגו
+            Text('${state.uasNotamUnclassified} פריטי NOTAM לא סווגו לאף קטגוריה ולכן לא מוצגים', // FR-D-322: אותו נוסח כמו בשולחן העבודה
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)), // FR-D-322: טקסט קטן ומשני, לא הודעת שגיאה
           if (state.uasNotamZones.isNotEmpty) ...[
             const SizedBox(height: 6),
             Row(children: [

@@ -463,8 +463,16 @@ class ApiService {
 
     // FR-D-306: גבהים — קודם מקבצי SRTM שבמכשיר, ורק מה שחסר מ-Open-Meteo (בנתחים של 50, כמו קודם)
     final merged = await _elevationsMerged([for (final c in coords) LatLng(c[0], c[1])]); // מקומי + השלמה
-    if (merged.length < n || merged.any((e) => e == null)) throw Exception('נתוני גובה חסרים'); // נקודה בלי גובה
-    final elevs = [for (final e in merged) e!]; // רשימה מלאה
+    if (merged.length < n) throw Exception('נתוני גובה חסרים'); // תשובה קצרה מהצפוי
+    if (merged.first == null || merged[n - 1] == null) { // FR-D-324 (R-09): בלי גובה בצופה או ביעד אין חישוב בכלל
+      throw Exception('חסר גובה קרקע בנקודת הצופה או היעד, ולכן קו הראייה לא ידוע'); // FR-D-324: אותו נוסח כמו ב-Desktop
+    }
+    final missing = [for (final e in merged) e == null]; // FR-D-324 (D-M7): אילו דגימות בלי גובה ("לא ידוע")
+    final elevs = <double>[]; // FR-D-324: גבהים לציור; דגימה חסרה מקבלת את הגובה הידוע הקודם (לציור בלבד, לא לחישוב)
+    for (final e in merged) {
+      elevs.add(e ?? elevs.last); // FR-D-324: הראשונה ידועה תמיד (נבדק למעלה), ולכן elevs.last קיים
+    }
+    var gapSeen = false; // FR-D-324: האם כבר עברנו דגימה חסרה — מכאן והלאה "גלוי" הופך ל"לא ידוע"
 
     // ── אלגוריתם קו ראייה עם תיקון עקמומיות ──
     final marginSlope = tan(marginDeg.clamp(0.0, 10.0) * pi / 180); // FR-D-290: מרווח רכס כשיפוע (0 = כמו קודם)
@@ -473,11 +481,19 @@ class ApiService {
     double? firstBlockM;                        // מרחק החסימה הראשונה במטרים
     final result   = <LosPoint>[];
 
+    var unknownCount = 0; // FR-D-324: כמה דגימות "לא ידוע"
     for (int i = 0; i < n; i++) {
       final elev = elevs[i];
       final d    = totalM * (n > 1 ? i / (n - 1.0) : 0.0); // מרחק מנקודת המוצא
       bool visible;
       double losH;
+      if (missing[i]) { // FR-D-324 (D-M7): דגימה בלי גובה — לא משנה את האופק, ומסומנת "לא ידוע"
+        gapSeen = true; // FR-D-324: כל מה שאחריה לא ודאי
+        unknownCount++; // FR-D-324: ספירה
+        result.add(LosPoint(lat: coords[i][0], lon: coords[i][1], distKm: d / 1000, elevation: elev, // FR-D-324: גובה לציור בלבד
+            losH: hObs + (maxAngle.isFinite ? maxAngle : 0.0) * d, visible: false, unknown: true)); // FR-D-324: לא גלוי ולא חסום
+        continue; // FR-D-324: הדגימה הבאה
+      }
       if (d == 0) {
         visible = true; losH = hObs;            // נקודת מוצא תמיד גלויה
       } else {
@@ -496,11 +512,14 @@ class ApiService {
         }
         losH = hObs + maxAngle * d;              // גובה קו הראייה בנקודה זו
       }
-      if (!visible && firstBlockM == null) firstBlockM = d; // תעד חסימה ראשונה
+      final unknown = visible && gapSeen; // FR-D-324 (D-M7): גלוי לפי השטח הידוע, אבל חסר שטח לפניו — "לא ידוע"
+      if (unknown) unknownCount++; // FR-D-324: ספירה
+      if (!visible && firstBlockM == null) firstBlockM = d; // תעד חסימה ראשונה (FR-D-324: רק חסימה ידועה)
       result.add(LosPoint(
         lat:       coords[i][0], lon:       coords[i][1],
         distKm:    d / 1000,     elevation: elev,
-        losH:      losH,         visible:   visible,
+        losH:      losH,         visible:   visible && !unknown, // FR-D-324: "לא ידוע" אינו גלוי
+        unknown:   unknown,      // FR-D-324
       ));
     }
 
@@ -508,7 +527,7 @@ class ApiService {
       points:       result,
       totalKm:      totalM / 1000,
       firstBlockKm: firstBlockM != null ? firstBlockM / 1000 : null, // null = גלוי לגמרי
-      allVisible:   firstBlockM == null,
+      allVisible:   firstBlockM == null && unknownCount == 0, // FR-D-324: "הכול גלוי" רק כשאין גם "לא ידוע"
     );
   }
 
@@ -657,7 +676,7 @@ class ApiService {
 
     // שלב 3: צפיפות דגימה — מרבי בין "תקציב לפי כיוונים" (טווח קצר) ל"מרווח יעד קבוע" (טווח ארוך)
     final budgetBased = min(20, max(_radialSamplesMin, _radialBaseBudget ~/ nBearings));
-    final spacingBased = ((rangeKm - minRangeKm) / _radialTargetSpacingKm).round() + 1;
+    final spacingBased = (rangeKm / _radialTargetSpacingKm).round() + 1; // FR-D-323 (R-08): כל הקרן מ-0, כי גם השטח באזור העיוור בונה את האופק
     int samplesPerRay = max(_radialSamplesMin, min(_radialSamplesMax, max(budgetBased, spacingBased)));
     if (nBearings * samplesPerRay > _radialMaxTotalPoints) {
       samplesPerRay = max(_radialSamplesMin, _radialMaxTotalPoints ~/ nBearings); // שילוב קיצוני — מצמצם
@@ -668,8 +687,8 @@ class ApiService {
     final allDists = <double>[];
     for (final bearing in bearings) {
       for (int j = 0; j < samplesPerRay; j++) {
-        final frac = samplesPerRay > 1 ? j / (samplesPerRay - 1) : 0.0;
-        final dist = minRangeM + frac * (rangeM - minRangeM); // מרחק הדגימה ה-j לאורך הקרן
+        final frac = samplesPerRay > 1 ? j / (samplesPerRay - 1) : 0.0; // החלק היחסי לאורך הקרן
+        final dist = frac * rangeM; // FR-D-323 (R-08): מ-0 (היה מ-minRangeM), כדי שרכס באזור העיוור ייכנס לאופק. הטווח המינימלי מוחל בשלב 6
         allPoints.add(dist <= 0 ? observer : distCalc.offset(observer, dist, bearing));
         allDists.add(dist);
       }
@@ -704,9 +723,11 @@ class ApiService {
       final rayElevs = elevations.sublist(start, start + samplesPerRay);
       final survivingIdx = <int>[for (int i = 0; i < rayElevs.length; i++) if (rayElevs[i] != null) i]; // מסנן נקודות בלי גובה, שומר סדר
       final samplesOk = survivingIdx.length;
+      final gapIdx = rayElevs.indexWhere((e) => e == null); // FR-D-324 (R-09): הדגימה החסרה הראשונה (-1 = אין)
+      final gapM = gapIdx < 0 ? null : rayDists[gapIdx]; // FR-D-324: המרחק שלה
       if (samplesOk < 2) { // אין מספיק נתונים בכלל לאורך הקרן הזו
         rays.add(RadialLosRay(bearingDeg: bearings[rayIdx], clearDistKm: 0.0, point: observer,
-            blocked: true, ok: false, samplesOk: samplesOk));
+            blocked: false, unknown: true, ok: false, samplesOk: samplesOk)); // FR-D-324 (D-M7): "לא ידוע" ולא "חסום" (היה blocked: true)
         failedRays++;
         continue;
       }
@@ -722,15 +743,19 @@ class ApiService {
       double clearDistM = 0.0;
       LatLng clearPoint = observer;
       for (int i = 0; i < ratchet.length; i++) {
+        if (ratchet[i].distM < minRangeM - 1e-6) continue; // FR-D-323 (R-08): בתוך אזור העיוור — בנה את האופק, אבל לא נחשב כגלוי
+        if (gapM != null && ratchet[i].distM > gapM) continue; // FR-D-324 (D-M7): אחרי החור בנתונים — הנראות לא ודאית
         if (vis(i)) {
           clearDistM = ratchet[i].distM;
           clearPoint = rayPoints[survivingIdx[i]];
         }
       }
-      final blocked = !vis(ratchet.length - 1); // "פנוי לגמרי" רק אם הנקודה הרחוקה ביותר בקרן עצמה גלויה
-      if (!blocked) clearCount++;
+      final blocked = !vis(ratchet.length - 1); // "פנוי לגמרי" רק אם הנקודה הרחוקה ביותר בקרן עצמה גלויה (FR-D-324: חסימה לפי שטח ידוע נשארת חסימה)
+      final unknown = gapM != null && !blocked; // FR-D-324: גלוי לפי השטח הידוע, אבל חסר גובה בדרך — "לא ידוע"
+      if (!blocked && !unknown) clearCount++; // FR-D-324: "פנויה" רק בוודאות
       rays.add(RadialLosRay(bearingDeg: bearings[rayIdx], clearDistKm: clearDistM / 1000,
-          point: clearPoint, blocked: blocked, ok: samplesOk == samplesPerRay, samplesOk: samplesOk));
+          point: clearPoint, blocked: blocked, unknown: unknown, // FR-D-324
+          ok: samplesOk == samplesPerRay, samplesOk: samplesOk));
       if (samplesOk != samplesPerRay) failedRays++;
     }
 
@@ -909,7 +934,7 @@ class ApiService {
 
     // שלב 4: צפיפות דגימה — אותה נוסחה בדיוק כמו רדיוס-ראייה (קבועים גנריים משותפים)
     final budgetBased = min(20, max(_radialSamplesMin, _radialBaseBudget ~/ nBearings));
-    final spacingBased = ((rangeKm - minRangeKm) / _radialTargetSpacingKm).round() + 1;
+    final spacingBased = (rangeKm / _radialTargetSpacingKm).round() + 1; // FR-D-323 (R-08): כל הקרן מ-0, כמו ברדיוס הראייה
     int samplesPerRay = max(_radialSamplesMin, min(_radialSamplesMax, max(budgetBased, spacingBased)));
     if (nBearings * samplesPerRay > _radialMaxTotalPoints) {
       samplesPerRay = max(_radialSamplesMin, _radialMaxTotalPoints ~/ nBearings);
@@ -920,8 +945,8 @@ class ApiService {
     final allDists = <double>[];
     for (final bearing in bearings) {
       for (int j = 0; j < samplesPerRay; j++) {
-        final frac = samplesPerRay > 1 ? j / (samplesPerRay - 1) : 0.0;
-        final dist = minRangeM + frac * (rangeM - minRangeM);
+        final frac = samplesPerRay > 1 ? j / (samplesPerRay - 1) : 0.0; // החלק היחסי לאורך הקרן
+        final dist = frac * rangeM; // FR-D-323 (R-08): מ-0, כדי ששטח באזור העיוור ייכנס לאופק. הטווח המינימלי מוחל בשלב 6
         allPoints.add(dist <= 0 ? observer : distCalc.offset(observer, dist, bearing));
         allDists.add(dist);
       }
@@ -961,9 +986,11 @@ class ApiService {
       final rayElevs = elevations.sublist(start, start + samplesPerRay);
       final survivingIdx = <int>[for (int i = 0; i < rayElevs.length; i++) if (rayElevs[i] != null) i];
       final samplesOk = survivingIdx.length;
+      final gapIdx = rayElevs.indexWhere((e) => e == null); // FR-D-324 (R-09): הדגימה החסרה הראשונה (-1 = אין)
+      final gapM = gapIdx < 0 ? null : rayDists[gapIdx]; // FR-D-324: המרחק שלה
       if (samplesOk < 2) {
         rays.add(RadarDopplerRay(bearingDeg: bearing, radarDistKm: 0.0, point: observer,
-            dopplerOk: dopplerOk, blocked: true, ok: false, samplesOk: samplesOk));
+            dopplerOk: dopplerOk, blocked: false, unknown: true, ok: false, samplesOk: samplesOk)); // FR-D-324 (D-M7): "לא ידוע" ולא "חסום"
         failedRays++;
         continue;
       }
@@ -978,11 +1005,14 @@ class ApiService {
 
       // הנקודה הרחוקה ביותר שעדיין בטווח המכ"ם ולא חסומה שטח — נבדקות כל הנקודות, לא נעצר בכישלון הראשון
       double radarDistM = 0.0;
+      double radarDistAny = 0.0; // FR-D-324 (R-09): קצה הגילוי אילו מתעלמים מהחור בנתונים — להבחנה בין "חסום" ל"לא ידוע"
       LatLng radarPoint = observer;
       for (int i = 0; i < ratchet.length; i++) {
         if (!ratchet[i].visible) continue;
         if (tgtMsl && elevsOnly[i] > tgtH) continue; // FR-D-304: הקרקע מעל היעד — "בתוך ההר", לא גלוי
         final d = dists[i];
+        if (d < minRangeM - 1e-6) continue; // FR-D-323 (R-08): בתוך אזור העיוור — בנה את האופק, אבל המכ"ם לא מגלה כאן
+        final afterGap = gapM != null && d > gapM; // FR-D-324 (D-M7): אחרי החור בנתונים — הגילוי כאן לא ודאי
         final dz = legacy ? elevsOnly[i] - hObs : elevsOnly[i] + hOffsets[i] - d * d / (2 * 6371000.0) * (1 - 0.13) - hObs; // FR-D-304: הפרש הגובה אל היעד (עם עקמומיות+שבירה)
         final rng = legacy ? d : sqrt(d * d + dz * dz); // FR-D-304: טווח אלכסוני ליעד בגובה; מרחק קרקעי למטרה על הקרקע
         double ceiling;
@@ -994,19 +1024,24 @@ class ApiService {
         }
         ceiling *= rayScanLoss;
         if (rng <= ceiling) { // FR-D-304: טווח אלכסוני (או מרחק קרקעי, כמו קודם)
-          radarDistM = d;
-          radarPoint = rayPoints[survivingIdx[i]];
+          radarDistAny = d; // FR-D-324: נספר גם אחרי החור
+          if (!afterGap) { // FR-D-324: קצה הגילוי הוודאי — רק לפני החור
+            radarDistM = d;
+            radarPoint = rayPoints[survivingIdx[i]];
+          }
         }
       }
 
-      final blocked = radarDistM < dists.last - 1e-6;
+      final unknown = gapM != null && radarDistAny >= dists.last - 1e-6; // FR-D-324: בלי החור הגילוי היה מגיע לסוף — "לא ידוע"
+      final blocked = !unknown && radarDistM < dists.last - 1e-6; // FR-D-324: "חסום" רק כשלא "לא ידוע"
       if (dopplerOk) {
-        if (!blocked) clearCount++;
+        if (!blocked && !unknown) clearCount++; // FR-D-324: "פנויה" רק בוודאות
       } else {
         dopplerBlockedRays++;
       }
       rays.add(RadarDopplerRay(bearingDeg: bearing, radarDistKm: radarDistM / 1000, point: radarPoint,
-          dopplerOk: dopplerOk, blocked: blocked, ok: samplesOk == samplesPerRay, samplesOk: samplesOk));
+          dopplerOk: dopplerOk, blocked: blocked, unknown: unknown, // FR-D-324
+          ok: samplesOk == samplesPerRay, samplesOk: samplesOk));
       if (samplesOk != samplesPerRay) failedRays++;
     }
 
@@ -1082,13 +1117,13 @@ class ApiService {
     final rayScanLoss = antennaType == 'phased_array' ? _scanLossFactor(bearingDeg, boresightDeg, maxScanDeg) : 1.0;
 
     // שלב 3: נקודות הדגימה לאורך הקרן הזו בלבד — נצמד ל-100 (לא 150), בקשה אחת פשוטה
-    final spacingBased = ((rangeKm - minRangeKm) / _radialTargetSpacingKm).round() + 1;
+    final spacingBased = (rangeKm / _radialTargetSpacingKm).round() + 1; // FR-D-323 (R-08): כל הקרן מ-0, כמו בסריקה המלאה
     final samples = max(_radialSamplesMin, min(100, max(20, spacingBased)));
     final rayPoints = <LatLng>[];
     final rayDists = <double>[];
     for (int j = 0; j < samples; j++) {
-      final frac = samples > 1 ? j / (samples - 1) : 0.0;
-      final dist = minRangeM + frac * (rangeM - minRangeM);
+      final frac = samples > 1 ? j / (samples - 1) : 0.0; // החלק היחסי לאורך הקרן
+      final dist = frac * rangeM; // FR-D-323 (R-08): מ-0, כדי שהשטח באזור העיוור ייכנס לאופק ולגרף
       rayPoints.add(dist <= 0 ? observer : distCalc.offset(observer, dist, bearingDeg));
       rayDists.add(dist);
     }
@@ -1112,6 +1147,7 @@ class ApiService {
     for (int i = 0; i < ratchet.length; i++) {
       if (!ratchet[i].visible) continue;
       final d = dists[i];
+      if (d < minRangeM - 1e-6) continue; // FR-D-323 (R-08): בתוך אזור העיוור — לא מועמד לקצה הגילוי
       double ceiling;
       if (lobingEnabled) {
         final elevAngleDeg = d > 0 ? atan2(elevsOnly[i] - hObs, d) * 180 / pi : 90.0;
@@ -1132,7 +1168,7 @@ class ApiService {
           losH: ratchet[i].losH, visible: ratchet[i].visible,
         ),
     ];
-    final firstBlockIdx = ratchet.indexWhere((r) => !r.visible);
+    final firstBlockIdx = ratchet.indexWhere((r) => !r.visible && r.distM >= minRangeM - 1e-6); // FR-D-323 (R-08): רק מחוץ לאזור העיוור, כמו ב-Desktop
     return RadarRayProfile(
       bearingDeg: bearingDeg, points: points, totalKm: dists.last / 1000,
       firstBlockKm: firstBlockIdx == -1 ? null : ratchet[firstBlockIdx].distM / 1000,
@@ -1467,6 +1503,7 @@ class ApiService {
     // טווח מכ"ם/ריבוד לפי הגובה האמיתי + דופלר לפי המהירות/כיוון האמיתיים
     FlightTrailPoint? prevTp;
     int detected = 0, dopplerBlind = 0, blockedCnt = 0, outOfRangeCnt = 0;
+    int unknownCnt = 0; // FR-D-324 (R-09): נקודות "לא ידוע"
     final results = <RouteEvalPoint>[];
     for (int ri = 0; ri < raysMeta.length; ri++) {
       final r = raysMeta[ri];
@@ -1476,12 +1513,13 @@ class ApiService {
       final rayElevs = elevations.sublist(start, start + n);
       if (rayElevs.last == null) { // אין גובה בנקודת המטוס עצמה — אי אפשר לחשב h_offset נכון
         results.add(RouteEvalPoint(lat: tp.lat, lng: tp.lng, altFt: tp.altFt, spdKt: tp.spdKt,
-            distKm: distM / 1000, status: 'blocked', reason: 'no_elevation_data'));
-        blockedCnt++;
+            distKm: distM / 1000, status: 'unknown', reason: 'no_elevation_data')); // FR-D-324 (D-M7): "לא ידוע" (היה 'blocked')
+        unknownCnt++; // FR-D-324: נספר בנפרד, לא כחסום
         prevTp = tp;
         continue;
       }
       final survivingIdx = <int>[for (int i = 0; i < rayElevs.length; i++) if (rayElevs[i] != null) i];
+      final terrainGap = survivingIdx.length < rayElevs.length; // FR-D-324: חסר גובה לנקודת ביניים — שטח לא ידוע בדרך
       final dists = survivingIdx.map((i) => r.rayDistsM[i]).toList();
       final elevsOnly = survivingIdx.map((i) => rayElevs[i]!).toList();
       final targetTerrainElev = elevsOnly.last; // גובה קרקע בנקודת המטוס עצמה (אושר לא-null למעלה)
@@ -1525,9 +1563,13 @@ class ApiService {
       } else {
         status = 'detected'; reason = 'ok';
       }
+      if (terrainGap && (status == 'detected' || status == 'doppler_blind')) { // FR-D-324 (D-M7): לא נחסם מסיבה ידועה, אבל חסר שטח בדרך
+        status = 'unknown'; reason = 'no_elevation_data'; // FR-D-324: "לא ידוע" במקום "מזוהה"
+      }
       switch (status) {
         case 'detected': detected++; break;
         case 'doppler_blind': dopplerBlind++; break;
+        case 'unknown': unknownCnt++; break; // FR-D-324: ספירה נפרדת
         default: blockedCnt++;
       }
       results.add(RouteEvalPoint(lat: tp.lat, lng: tp.lng, altFt: tp.altFt, spdKt: tp.spdKt,
@@ -1553,6 +1595,7 @@ class ApiService {
       observer: observer, observerElev: observerElev, observerH: hObs, rangeKm: rangeKm,
       points: sortedResults, detectedCount: detected, dopplerBlindCount: dopplerBlind,
       blockedCount: blockedCnt, outOfRangeCount: outOfRangeCnt,
+      unknownCount: unknownCnt, // FR-D-324
       pointsEvaluated: evalPoints.length, pointsTotal: trail.length,
       rcsUsed: rcsM2, aircraftLabel: aircraftLabel,
     );
@@ -1701,7 +1744,12 @@ class ApiService {
     return notams;
   }
 
+  // FR-D-322: כמה פריטי NOTAM בטעינה האחרונה לא התאימו לאף קטגוריה ולכן לא הוצגו.
+  // שדה סטטי כדי לא לשנות את חתימת fetchUasNotamZones; נקרא מ-MapState אחרי הטעינה
+  static int lastNotamUnclassified = 0;
+
   static Future<List<UasNotamZone>> fetchUasNotamZones() async {
+    lastNotamUnclassified = 0; // FR-D-322: איפוס המונה לפני כל טעינה חדשה
     final resp = await http
         .get(Uri.parse(_notamUrl), headers: {'User-Agent': 'Mozilla/5.0'}) // UA דפדפן — נדרש כדי לעבור את הגנת ה-WAF של האתר
         .timeout(const Duration(seconds: 20));
@@ -1711,7 +1759,10 @@ class ApiService {
     final zones = <UasNotamZone>[];
     for (final n in notams) {
       final categories = classifyNotam(n.text); // התאמה ל-0 או יותר מ-7 הקטגוריות (ר' data/notam_categories.dart)
-      if (categories.isEmpty) continue; // לא תואם אף קטגוריה רלוונטית — לא נכלל בשכבה
+      if (categories.isEmpty) {
+        lastNotamUnclassified++; // FR-D-322: סופרים פריט שלא סווג, כדי לדווח עליו למשתמש
+        continue; // לא תואם אף קטגוריה רלוונטית — לא נכלל בשכבה
+      }
       final geo = _extractGeometry(n.text);
       if (geo == null) continue; // רשומה רלוונטית, אבל בלי גיאומטריה ניתנת לחילוץ מהטקסט
       final altText = _extractAltitudeText(n.text);

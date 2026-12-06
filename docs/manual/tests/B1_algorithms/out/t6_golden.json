@@ -1,0 +1,30 @@
+[
+ {
+  "id": "B1-41",
+  "process": "tests/test_r5_radar_algorithmic.py (golden)",
+  "category": "רגרסיה: תרחיש ייחוס של בדיקת המכ\"ם",
+  "kind": "valid",
+  "input": {
+   "args": "ללא דגלים",
+   "golden": "tests/golden/radar_scenario_golden.json"
+  },
+  "expected": {
+   "exit_code": 0,
+   "fail_lines": 0,
+   "golden_unchanged": true
+  },
+  "actual": {
+   "exit_code": 0,
+   "fail_lines": 0,
+   "golden_unchanged": true,
+   "tail": [
+    "[OK] Golden Master: התרחיש תואם לייחוס בטולרנס ",
+    "",
+    "30/30 passed"
+   ]
+  },
+  "verdict": "pass",
+  "source": "tests/test_r5_radar_algorithmic.py:225-240",
+  "note": ""
+ }
+]

@@ -1,0 +1,1632 @@
+[
+ {
+  "id": "B1-01a",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (v<MDV)",
+  "kind": "boundary",
+  "input": {
+   "v": 10.28887,
+   "mdv": 10.28888,
+   "lambda": 0.09993081933333334,
+   "prf": 1000.0
+  },
+  "expected": false,
+  "actual": false,
+  "verdict": "pass",
+  "source": "radar_physics.py:80",
+  "note": "מתחת ל-MDV = עיוור; שוויון מתגלה (< חד)"
+ },
+ {
+  "id": "B1-01b",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (v<MDV)",
+  "kind": "boundary",
+  "input": {
+   "v": 10.28888,
+   "mdv": 10.28888,
+   "lambda": 0.09993081933333334,
+   "prf": 1000.0
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "radar_physics.py:80",
+  "note": "מתחת ל-MDV = עיוור; שוויון מתגלה (< חד)"
+ },
+ {
+  "id": "B1-01c",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (v<MDV)",
+  "kind": "boundary",
+  "input": {
+   "v": 10.289,
+   "mdv": 10.28888,
+   "lambda": 0.09993081933333334,
+   "prf": 1000.0
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "radar_physics.py:80",
+  "note": "מתחת ל-MDV = עיוור; שוויון מתגלה (< חד)"
+ },
+ {
+  "id": "B1-02a",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (חור סביב v_b)",
+  "kind": "boundary",
+  "input": {
+   "v": 59.96440966666667,
+   "v_b": 49.965409666666666,
+   "mdv": 10.0
+  },
+  "expected": false,
+  "actual": false,
+  "verdict": "pass",
+  "source": "radar_physics.py:85-87",
+  "note": "חור ±MDV סביב n·v_b; |v−v_b|=MDV בדיוק = מתגלה"
+ },
+ {
+  "id": "B1-02b",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (חור סביב v_b)",
+  "kind": "boundary",
+  "input": {
+   "v": 59.965409666666666,
+   "v_b": 49.965409666666666,
+   "mdv": 10.0
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "radar_physics.py:85-87",
+  "note": "חור ±MDV סביב n·v_b; |v−v_b|=MDV בדיוק = מתגלה"
+ },
+ {
+  "id": "B1-02c",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (חור סביב v_b)",
+  "kind": "boundary",
+  "input": {
+   "v": 59.966409666666664,
+   "v_b": 49.965409666666666,
+   "mdv": 10.0
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "radar_physics.py:85-87",
+  "note": "חור ±MDV סביב n·v_b; |v−v_b|=MDV בדיוק = מתגלה"
+ },
+ {
+  "id": "B1-02d",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (חור סביב v_b, צד תחתון)",
+  "kind": "boundary",
+  "input": {
+   "v": 39.96440966666667,
+   "v_b": 49.965409666666666,
+   "mdv": 10.0
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "radar_physics.py:85-87",
+  "note": ""
+ },
+ {
+  "id": "B1-02e",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (חור סביב v_b, צד תחתון)",
+  "kind": "boundary",
+  "input": {
+   "v": 39.965409666666666,
+   "v_b": 49.965409666666666,
+   "mdv": 10.0
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "radar_physics.py:85-87",
+  "note": ""
+ },
+ {
+  "id": "B1-02f",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler_blind (חור סביב v_b, צד תחתון)",
+  "kind": "boundary",
+  "input": {
+   "v": 39.966409666666664,
+   "v_b": 49.965409666666666,
+   "mdv": 10.0
+  },
+  "expected": false,
+  "actual": false,
+  "verdict": "pass",
+  "source": "radar_physics.py:85-87",
+  "note": ""
+ },
+ {
+  "id": "B1-02g",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "v": [
+    45.0,
+    75.0
+   ],
+   "v_b": 49.9654,
+   "mdv": 10.28888
+  },
+  "expected": [
+   false,
+   true
+  ],
+  "actual": [
+   false,
+   true
+  ],
+  "verdict": "pass",
+  "source": "radar_physics.py:75-88",
+  "note": "v_b=49.965409666666666 מ'/ש'; 45 → n=1 עיוור; 75 → n=2 מתגלה"
+ },
+ {
+  "id": "B1-02h",
+  "process": "radar_physics._doppler_detectable",
+  "category": "doppler (MDV=0)",
+  "kind": "boundary",
+  "input": {
+   "v": 49.965409666666666,
+   "mdv": 0.0
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "radar_physics.py:86",
+  "note": "MDV=0: אין חורים כלל, גם בדיוק על v_b"
+ },
+ {
+  "id": "B1-03a",
+  "process": "radar_physics._scan_loss_factor",
+  "category": "blocked/sector",
+  "kind": "boundary",
+  "input": {
+   "bearing": 59.9999,
+   "boresight": 0,
+   "max_scan": 60
+  },
+  "expected": "covered",
+  "actual": 0.7071078499767265,
+  "verdict": "pass",
+  "source": "radar_physics.py:109-111",
+  "note": "שוויון לזווית המרבית = מכוסה"
+ },
+ {
+  "id": "B1-03b",
+  "process": "radar_physics._scan_loss_factor",
+  "category": "blocked/sector",
+  "kind": "boundary",
+  "input": {
+   "bearing": 60.0,
+   "boresight": 0,
+   "max_scan": 60
+  },
+  "expected": "covered",
+  "actual": 0.7071067811865476,
+  "verdict": "pass",
+  "source": "radar_physics.py:109-111",
+  "note": "שוויון לזווית המרבית = מכוסה"
+ },
+ {
+  "id": "B1-03c",
+  "process": "radar_physics._scan_loss_factor",
+  "category": "blocked/sector",
+  "kind": "boundary",
+  "input": {
+   "bearing": 60.0001,
+   "boresight": 0,
+   "max_scan": 60
+  },
+  "expected": 0.0,
+  "actual": 0.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:109-111",
+  "note": "שוויון לזווית המרבית = מכוסה"
+ },
+ {
+  "id": "B1-03d",
+  "process": "radar_physics._scan_loss_factor",
+  "category": "scan loss (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "bearing": 60,
+   "max_scan": 60
+  },
+  "expected": "≈0.7071",
+  "actual": 0.7071067811865476,
+  "verdict": "pass",
+  "source": "radar_physics.py:111",
+  "note": "√cos60°"
+ },
+ {
+  "id": "B1-04a",
+  "process": "radar_physics._scan_loss_factor",
+  "category": "blocked/sector (max_scan>90)",
+  "kind": "boundary",
+  "input": {
+   "bearing": 89.9999,
+   "boresight": 0,
+   "max_scan": 180
+  },
+  "expected": "ערך חוקי ≥0 (0 = לא מכוסה), בלי חריגה",
+  "actual": 0.0013211090992315247,
+  "verdict": "pass",
+  "source": "radar_physics.py:43, 109-111",
+  "note": "באג 1: √ של cos שלילי"
+ },
+ {
+  "id": "B1-04b",
+  "process": "radar_physics._scan_loss_factor",
+  "category": "blocked/sector (max_scan>90)",
+  "kind": "boundary",
+  "input": {
+   "bearing": 90.0,
+   "boresight": 0,
+   "max_scan": 180
+  },
+  "expected": "ערך חוקי ≥0 (0 = לא מכוסה), בלי חריגה",
+  "actual": 7.825109581173138e-09,
+  "verdict": "pass",
+  "source": "radar_physics.py:43, 109-111",
+  "note": "באג 1: √ של cos שלילי"
+ },
+ {
+  "id": "B1-04c",
+  "process": "radar_physics._scan_loss_factor",
+  "category": "blocked/sector (max_scan>90)",
+  "kind": "boundary",
+  "input": {
+   "bearing": 90.0001,
+   "boresight": 0,
+   "max_scan": 180
+  },
+  "expected": "ערך חוקי ≥0 (0 = לא מכוסה), בלי חריגה",
+  "actual": "EXC: ValueError: expected a nonnegative input, got -1.745329251949866e-06",
+  "verdict": "fail",
+  "source": "radar_physics.py:43, 109-111",
+  "note": "באג 1: √ של cos שלילי"
+ },
+ {
+  "id": "B1-04d",
+  "process": "radar_physics._scan_loss_factor",
+  "category": "blocked/sector (max_scan>90)",
+  "kind": "boundary",
+  "input": {
+   "bearing": 120.0,
+   "boresight": 0,
+   "max_scan": 180
+  },
+  "expected": "ערך חוקי ≥0 (0 = לא מכוסה), בלי חריגה",
+  "actual": "EXC: ValueError: expected a nonnegative input, got -0.4999999999999998",
+  "verdict": "fail",
+  "source": "radar_physics.py:43, 109-111",
+  "note": "באג 1: √ של cos שלילי"
+ },
+ {
+  "id": "B1-05a",
+  "process": "radar_physics._radar_max_range_m",
+  "category": "תקרת מכ\"ם (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "power_kw": 100,
+   "gain_dbi": 30,
+   "freq_mhz": 3000,
+   "rcs_m2": 2,
+   "sens_dbm": -100
+  },
+  "expected": "≈39875 מ' (±5)",
+  "actual": 39874.920023046165,
+  "verdict": "pass",
+  "source": "radar_physics.py:46-60",
+  "note": ""
+ },
+ {
+  "id": "B1-05b",
+  "process": "radar_physics._radar_max_range_m",
+  "category": "תקרת מכ\"ם (TPQ-50)",
+  "kind": "valid",
+  "input": {
+   "power_kw": 0.5,
+   "gain_dbi": 25,
+   "freq_mhz": 1300,
+   "rcs_m2": 0.0316,
+   "sens_dbm": -126.78
+  },
+  "expected": "≈15004 מ' (±15)",
+  "actual": 15003.602480718633,
+  "verdict": "pass",
+  "source": "radar_physics.py:46-60",
+  "note": "radar-profiles: range_km 15"
+ },
+ {
+  "id": "B1-05c",
+  "process": "radar_physics._max_unambiguous_range_m",
+  "category": "טווח חד-משמעי",
+  "kind": "valid",
+  "input": {
+   "prf": 1000
+  },
+  "expected": 149896.229,
+  "actual": 149896.229,
+  "verdict": "pass",
+  "source": "radar_physics.py:91-94",
+  "note": ""
+ },
+ {
+  "id": "B1-05d",
+  "process": "radar_physics._lobing_factor",
+  "category": "ריבוד θ=0",
+  "kind": "valid",
+  "input": {
+   "theta": 0,
+   "rho": 0.5
+  },
+  "expected": 1.5,
+  "actual": 1.5,
+  "verdict": "pass",
+  "source": "radar_physics.py:63-72",
+  "note": ""
+ },
+ {
+  "id": "B1-06a",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת range_km",
+  "kind": "invalid",
+  "input": {
+   "range_km": "nan"
+  },
+  "expected": 50.0,
+  "actual": 50.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "NaN → ברירת מחדל"
+ },
+ {
+  "id": "B1-06b",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת range_km",
+  "kind": "boundary",
+  "input": {
+   "range_km": 0.49
+  },
+  "expected": 0.5,
+  "actual": 0.5,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "מתחת למינימום → נצמד"
+ },
+ {
+  "id": "B1-06c",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת range_km",
+  "kind": "boundary",
+  "input": {
+   "range_km": 0.5
+  },
+  "expected": 0.5,
+  "actual": 0.5,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "בדיוק המינימום"
+ },
+ {
+  "id": "B1-06d",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת range_km",
+  "kind": "boundary",
+  "input": {
+   "range_km": 0.51
+  },
+  "expected": 0.51,
+  "actual": 0.51,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "מעל המינימום"
+ },
+ {
+  "id": "B1-06e",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת range_km",
+  "kind": "boundary",
+  "input": {
+   "range_km": 300
+  },
+  "expected": 300.0,
+  "actual": 300.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "בדיוק המקסימום"
+ },
+ {
+  "id": "B1-06f",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת range_km",
+  "kind": "boundary",
+  "input": {
+   "range_km": 300.01
+  },
+  "expected": 300.0,
+  "actual": 300.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "מעל המקסימום → נצמד"
+ },
+ {
+  "id": "B1-06g",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת range_km",
+  "kind": "invalid",
+  "input": {
+   "range_km": "abc"
+  },
+  "expected": 50.0,
+  "actual": 50.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "לא מספרי → ברירת מחדל"
+ },
+ {
+  "id": "B1-06h",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת min_range_km",
+  "kind": "invalid",
+  "input": {
+   "range_km": 10,
+   "min_range_km": 12
+  },
+  "expected": 10.0,
+  "actual": 10.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "min > range → נצמד ל-range"
+ },
+ {
+  "id": "B1-06i",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת max_scan_deg",
+  "kind": "boundary",
+  "input": {
+   "max_scan_deg": 4.9
+  },
+  "expected": 5.0,
+  "actual": 5.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": ""
+ },
+ {
+  "id": "B1-06j",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת max_scan_deg",
+  "kind": "boundary",
+  "input": {
+   "max_scan_deg": 180.1
+  },
+  "expected": 180.0,
+  "actual": 180.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": ""
+ },
+ {
+  "id": "B1-06k",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת mdv_kt",
+  "kind": "invalid",
+  "input": {
+   "mdv_kt": -1
+  },
+  "expected": 0.0,
+  "actual": 0.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": ""
+ },
+ {
+  "id": "B1-06l",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת target_heading_deg",
+  "kind": "valid",
+  "input": {
+   "target_heading_deg": -90
+  },
+  "expected": 270.0,
+  "actual": 270.0,
+  "verdict": "pass",
+  "source": "radar_physics.py:114-166",
+  "note": "mod 360"
+ },
+ {
+  "id": "B1-06m",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "צמידת h_antenna",
+  "kind": "invalid",
+  "input": {
+   "h_antenna": -50
+  },
+  "expected": "נצמד ל-≥0 או נדחה",
+  "actual": -50.0,
+  "verdict": "fail",
+  "source": "radar_physics.py:129",
+  "note": "באג 8: אין צמידה לגובה אנטנה"
+ },
+ {
+  "id": "B1-06n",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "reflectivity לא מוכר",
+  "kind": "ambiguous",
+  "input": {
+   "reflectivity": "ice"
+  },
+  "expected": "UNCLEAR: האם ערך לא מוכר צריך לחזור כשגיאה או להפוך בשקט ל-land?",
+  "actual": "land",
+  "verdict": "unclear",
+  "source": "radar_physics.py:147-149",
+  "note": "categories ❓: נופל בשקט לברירת המחדל"
+ },
+ {
+  "id": "B1-06o",
+  "process": "radar_physics._parse_radar_common_params",
+  "category": "antenna_type לא מוכר",
+  "kind": "ambiguous",
+  "input": {
+   "antenna_type": "aesa"
+  },
+  "expected": "UNCLEAR: האם ערך לא מוכר צריך לחזור כשגיאה או להפוך בשקט ל-generic?",
+  "actual": "generic",
+  "verdict": "unclear",
+  "source": "radar_physics.py:151-153",
+  "note": "categories ❓"
+ },
+ {
+  "id": "B1-07a",
+  "process": "radar_track.evaluate_points",
+  "category": "out_of_range",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 9999.899999999858,
+   "range_km": 10
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:320",
+  "note": "> חד: d=range בטווח"
+ },
+ {
+  "id": "B1-07b",
+  "process": "radar_track.evaluate_points",
+  "category": "out_of_range",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 9999.999999999827,
+   "range_km": 10
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:320",
+  "note": "> חד: d=range בטווח"
+ },
+ {
+  "id": "B1-07c",
+  "process": "radar_track.evaluate_points",
+  "category": "out_of_range",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 10000.100000000186,
+   "range_km": 10
+  },
+  "expected": "out_of_range/out_of_range",
+  "actual": "out_of_range/out_of_range",
+  "verdict": "pass",
+  "source": "radar_track.py:320",
+  "note": "> חד: d=range בטווח"
+ },
+ {
+  "id": "B1-08a",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/min_range",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 999.9000000000001,
+   "min_range_km": 1.0
+  },
+  "expected": "blocked/min_range",
+  "actual": "blocked/min_range",
+  "verdict": "pass",
+  "source": "radar_track.py:322",
+  "note": "< חד: slant=min לא חסום"
+ },
+ {
+  "id": "B1-08b",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/min_range",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 1000.0,
+   "min_range_km": 1.0
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:322",
+  "note": "< חד: slant=min לא חסום"
+ },
+ {
+  "id": "B1-08c",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/min_range",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 1000.0999999999999,
+   "min_range_km": 1.0
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:322",
+  "note": "< חד: slant=min לא חסום"
+ },
+ {
+  "id": "B1-08d",
+  "process": "radar_track.evaluate_points",
+  "category": "min_range מול range (חפיפה)",
+  "kind": "ambiguous",
+  "input": {
+   "dist_m": 500,
+   "dh_m": 2000,
+   "min_range_km": 1.0
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:320-322",
+  "note": "נקודה קרובה אופקית אבל גבוהה: slant 2.06 ק\"מ > min → לא 'אזור מת' (מתועד בחפיפה 6.1)"
+ },
+ {
+  "id": "B1-09a",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/elevation (גבול עליון)",
+  "kind": "boundary",
+  "input": {
+   "elev_deg": 1.9885547213753454,
+   "v_hi": 2.000000000000035
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:330",
+  "note": "קצוות כלולים"
+ },
+ {
+  "id": "B1-09b",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/elevation (גבול עליון)",
+  "kind": "boundary",
+  "input": {
+   "elev_deg": 2.000000000000035,
+   "v_hi": 2.000000000000035
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:330",
+  "note": "קצוות כלולים"
+ },
+ {
+  "id": "B1-09c",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/elevation (גבול עליון)",
+  "kind": "boundary",
+  "input": {
+   "elev_deg": 2.0114451189493865,
+   "v_hi": 2.000000000000035
+  },
+  "expected": "blocked/elevation",
+  "actual": "blocked/elevation",
+  "verdict": "pass",
+  "source": "radar_track.py:330",
+  "note": "קצוות כלולים"
+ },
+ {
+  "id": "B1-09d",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/elevation (גבול תחתון)",
+  "kind": "boundary",
+  "input": {
+   "elev_deg": -0.06539684014013639,
+   "v_lo": -0.07685597834544192
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:330",
+  "note": ""
+ },
+ {
+  "id": "B1-09e",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/elevation (גבול תחתון)",
+  "kind": "boundary",
+  "input": {
+   "elev_deg": -0.07685597834544192,
+   "v_lo": -0.07685597834544192
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:330",
+  "note": ""
+ },
+ {
+  "id": "B1-09f",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/elevation (גבול תחתון)",
+  "kind": "boundary",
+  "input": {
+   "elev_deg": -0.08831511040228787,
+   "v_lo": -0.07685597834544192
+  },
+  "expected": "blocked/elevation",
+  "actual": "blocked/elevation",
+  "verdict": "pass",
+  "source": "radar_track.py:330",
+  "note": ""
+ },
+ {
+  "id": "B1-10a",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/radar_range",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 5003.047721494022,
+   "ceiling_m": 5003.147721494022
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:351",
+  "note": "> חד: slant=ceiling בטווח"
+ },
+ {
+  "id": "B1-10b",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/radar_range",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 5003.047721494022,
+   "ceiling_m": 5003.047721494022
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:351",
+  "note": "> חד: slant=ceiling בטווח"
+ },
+ {
+  "id": "B1-10c",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/radar_range",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 5003.047721494022,
+   "ceiling_m": 5002.947721494022
+  },
+  "expected": "blocked/radar_range",
+  "actual": "blocked/radar_range",
+  "verdict": "pass",
+  "source": "radar_track.py:351",
+  "note": "> חד: slant=ceiling בטווח"
+ },
+ {
+  "id": "B1-10d",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/rain",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 5003.047721494022,
+   "ceiling_dry": 5946.727974305441,
+   "ceiling_wet": 5003.548026266171,
+   "rain_db": 3.0
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:347, 353",
+  "note": "רטוב < slant ≤ יבש → rain"
+ },
+ {
+  "id": "B1-10e",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/rain",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 5003.047721494022,
+   "ceiling_dry": 5946.133360969345,
+   "ceiling_wet": 5003.047721494022,
+   "rain_db": 3.0
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:347, 353",
+  "note": "רטוב < slant ≤ יבש → rain"
+ },
+ {
+  "id": "B1-10f",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/rain",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 5003.047721494022,
+   "ceiling_dry": 5945.538747633248,
+   "ceiling_wet": 5002.547416721873,
+   "rain_db": 3.0
+  },
+  "expected": "blocked/rain",
+  "actual": "blocked/rain",
+  "verdict": "pass",
+  "source": "radar_track.py:347, 353",
+  "note": "רטוב < slant ≤ יבש → rain"
+ },
+ {
+  "id": "B1-10g",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/sector",
+  "kind": "boundary",
+  "input": {
+   "bearing": 90.0,
+   "boresight": 30.001,
+   "max_scan": 60
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:349; radar_physics.py:109",
+  "note": ""
+ },
+ {
+  "id": "B1-10h",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/sector",
+  "kind": "boundary",
+  "input": {
+   "bearing": 90.0,
+   "boresight": 30.0,
+   "max_scan": 60
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:349; radar_physics.py:109",
+  "note": ""
+ },
+ {
+  "id": "B1-10i",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/sector",
+  "kind": "boundary",
+  "input": {
+   "bearing": 90.0,
+   "boresight": 29.999,
+   "max_scan": 60
+  },
+  "expected": "blocked/sector",
+  "actual": "blocked/sector",
+  "verdict": "pass",
+  "source": "radar_track.py:349; radar_physics.py:109",
+  "note": ""
+ },
+ {
+  "id": "B1-10j",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/terrain",
+  "kind": "boundary",
+  "input": {
+   "tgt_slope": 0.03492076949174834,
+   "horizon_slope": 0.03491976949174834,
+   "margin": 0
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:328",
+  "note": "< חד: שוויון = גלוי"
+ },
+ {
+  "id": "B1-10k",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/terrain",
+  "kind": "boundary",
+  "input": {
+   "tgt_slope": 0.03492076949174834,
+   "horizon_slope": 0.03492076949174834,
+   "margin": 0
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:328",
+  "note": "< חד: שוויון = גלוי"
+ },
+ {
+  "id": "B1-10l",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/terrain",
+  "kind": "boundary",
+  "input": {
+   "tgt_slope": 0.03492076949174834,
+   "horizon_slope": 0.03492176949174834,
+   "margin": 0
+  },
+  "expected": "blocked/terrain",
+  "actual": "blocked/terrain",
+  "verdict": "pass",
+  "source": "radar_track.py:328",
+  "note": "< חד: שוויון = גלוי"
+ },
+ {
+  "id": "B1-10m",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/terrain (מרווח רכס)",
+  "kind": "boundary",
+  "input": {
+   "tgt_slope": 0.03492076949174834,
+   "horizon_slope": 0.03492076949174834,
+   "ridge_margin_deg": 0.01
+  },
+  "expected": "blocked/terrain",
+  "actual": "blocked/terrain",
+  "verdict": "pass",
+  "source": "radar_track.py:305, 328",
+  "note": "על האופק בדיוק, אבל עם מרווח 0.01° → חסום"
+ },
+ {
+  "id": "B1-10n",
+  "process": "radar_track.evaluate_points",
+  "category": "doppler_blind",
+  "kind": "valid",
+  "input": {
+   "radial_ms": "≈5"
+  },
+  "expected": "doppler_blind/doppler",
+  "actual": "doppler_blind/doppler",
+  "verdict": "pass",
+  "source": "radar_track.py:355",
+  "note": ""
+ },
+ {
+  "id": "B1-10o",
+  "process": "radar_track.evaluate_points",
+  "category": "detected",
+  "kind": "valid",
+  "input": {
+   "radial_ms": "≈75"
+  },
+  "expected": "detected/ok",
+  "actual": "detected/ok",
+  "verdict": "pass",
+  "source": "radar_track.py:319",
+  "note": ""
+ },
+ {
+  "id": "B1-11a",
+  "process": "radar_track.evaluate_points",
+  "category": "blocked/terrain (רכס ידוע)",
+  "kind": "valid",
+  "input": {
+   "ridge_m": 600,
+   "target_alt": 300
+  },
+  "expected": "blocked/terrain",
+  "actual": "blocked/terrain",
+  "verdict": "pass",
+  "source": "radar_track.py:328",
+  "note": ""
+ },
+ {
+  "id": "B1-11b",
+  "process": "radar_track.evaluate_points",
+  "category": "שטח חסר (D-M7)",
+  "kind": "invalid",
+  "input": {
+   "terrain": "None בכל התאים",
+   "target_alt": 300
+  },
+  "expected": "unknown (לא detected ולא blocked)",
+  "actual": "detected/ok",
+  "verdict": "fail",
+  "source": "radar_track.py:278-279, 328",
+  "note": "D-M7: נקודה בלי נתוני שטח שמסומנת גלויה (detected) נרשמת כחריגה"
+ },
+ {
+  "id": "B1-11c",
+  "process": "radar_track.evaluate_points",
+  "category": "שטח חסר חלקית (D-M7)",
+  "kind": "invalid",
+  "input": {
+   "terrain": "None בתאי הרכס בלבד"
+  },
+  "expected": "unknown (לא detected ולא blocked)",
+  "actual": "detected/ok",
+  "verdict": "fail",
+  "source": "radar_track.py:250-252",
+  "note": "D-M7: תאי הרכס חסרים, השאר ידועים"
+ },
+ {
+  "id": "B1-12a",
+  "process": "radar_track.run_track_logic",
+  "category": "שבירת מעקב (coast)",
+  "kind": "boundary",
+  "input": {
+   "M/N": "2/3",
+   "revisit": 1,
+   "coast_s": 1.999,
+   "detections": [
+    0,
+    1
+   ],
+   "misses": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "expected": {
+   "t_start": 1.0,
+   "t_end": 3.0,
+   "end_reason": "terrain"
+  },
+  "actual": {
+   "t_start": 1.0,
+   "t_end": 3.0,
+   "end_reason": "terrain"
+  },
+  "verdict": "pass",
+  "source": "radar_track.py:527, 538",
+  "note": "פער=coast בדיוק → המעקב עדיין פתוח (> חד)"
+ },
+ {
+  "id": "B1-12b",
+  "process": "radar_track.run_track_logic",
+  "category": "שבירת מעקב (coast)",
+  "kind": "boundary",
+  "input": {
+   "M/N": "2/3",
+   "revisit": 1,
+   "coast_s": 2.0,
+   "detections": [
+    0,
+    1
+   ],
+   "misses": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "expected": {
+   "t_start": 1.0,
+   "t_end": 4.0,
+   "end_reason": "terrain"
+  },
+  "actual": {
+   "t_start": 1.0,
+   "t_end": 4.0,
+   "end_reason": "terrain"
+  },
+  "verdict": "pass",
+  "source": "radar_track.py:527, 538",
+  "note": "פער=coast בדיוק → המעקב עדיין פתוח (> חד)"
+ },
+ {
+  "id": "B1-12c",
+  "process": "radar_track.run_track_logic",
+  "category": "שבירת מעקב (coast)",
+  "kind": "boundary",
+  "input": {
+   "M/N": "2/3",
+   "revisit": 1,
+   "coast_s": 2.001,
+   "detections": [
+    0,
+    1
+   ],
+   "misses": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "expected": {
+   "t_start": 1.0,
+   "t_end": 4.0,
+   "end_reason": "terrain"
+  },
+  "actual": {
+   "t_start": 1.0,
+   "t_end": 4.0,
+   "end_reason": "terrain"
+  },
+  "verdict": "pass",
+  "source": "radar_track.py:527, 538",
+  "note": "פער=coast בדיוק → המעקב עדיין פתוח (> חד)"
+ },
+ {
+  "id": "B1-12d",
+  "process": "radar_track.track_states",
+  "category": "tracked/coasting/detected_untracked",
+  "kind": "valid",
+  "input": {
+   "t": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "expected": [
+   "detected_untracked",
+   "tracked",
+   "coasting",
+   "coasting",
+   "coasting",
+   "blocked"
+  ],
+  "actual": [
+   "detected_untracked",
+   "tracked",
+   "coasting",
+   "coasting",
+   "coasting",
+   "blocked"
+  ],
+  "verdict": "pass",
+  "source": "radar_track.py:573-588",
+  "note": "t=0 מזוהה לפני הפתיחה; 2-4 דעיכה עד השבירה ב-4; 5 אחרי השבירה"
+ },
+ {
+  "id": "B1-12e",
+  "process": "radar_track.track_states",
+  "category": "coasting בסוף מסלול",
+  "kind": "ambiguous",
+  "input": {
+   "t": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "coast": 8
+  },
+  "expected": "UNCLEAR: האם נקודות אחרי הגילוי האחרון במעקב שנמשך עד הסוף צריכות להיות coasting או tracked?",
+  "actual": [
+   "detected_untracked",
+   "tracked",
+   "tracked",
+   "tracked",
+   "tracked"
+  ],
+  "verdict": "unclear",
+  "source": "radar_track.py:582",
+  "note": "end_reason='end' → הקוד מציג tracked"
+ },
+ {
+  "id": "B1-12f",
+  "process": "radar_track.run_track_logic",
+  "category": "פתיחת מעקב M מתוך N",
+  "kind": "boundary",
+  "input": {
+   "M/N": "2/3",
+   "pattern": [
+    1,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  "expected": 2.0,
+  "actual": 2.0,
+  "verdict": "pass",
+  "source": "radar_track.py:525-527",
+  "note": "2 גילויים בחלון 3 → פתיחה בהזדמנות ה-3"
+ },
+ {
+  "id": "B1-12g",
+  "process": "radar_track.run_track_logic",
+  "category": "פתיחת מעקב M מתוך N",
+  "kind": "boundary",
+  "input": {
+   "M/N": "2/3",
+   "pattern": [
+    1,
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  "expected": [],
+  "actual": [],
+  "verdict": "pass",
+  "source": "radar_track.py:525-527",
+  "note": "הגילויים במרחק 3 הזדמנויות — לא באותו חלון של 3"
+ },
+ {
+  "id": "B1-13a",
+  "process": "radar_track.run_track_logic (tracker)",
+  "category": "angular_rate",
+  "kind": "boundary",
+  "input": {
+   "rate_dps": 29.899999999999977,
+   "max_ang_rate_dps": 30
+  },
+  "expected": {
+   "track_opened": true
+  },
+  "actual": {
+   "track_opened": true
+  },
+  "verdict": "pass",
+  "source": "radar_track.py:508",
+  "note": "> חד: קצב=מרבי עדיין נעקב"
+ },
+ {
+  "id": "B1-13b",
+  "process": "radar_track.run_track_logic (tracker)",
+  "category": "angular_rate",
+  "kind": "boundary",
+  "input": {
+   "rate_dps": 30.0,
+   "max_ang_rate_dps": 30
+  },
+  "expected": {
+   "track_opened": true
+  },
+  "actual": {
+   "track_opened": true
+  },
+  "verdict": "pass",
+  "source": "radar_track.py:508",
+  "note": "> חד: קצב=מרבי עדיין נעקב"
+ },
+ {
+  "id": "B1-13c",
+  "process": "radar_track.run_track_logic (tracker)",
+  "category": "angular_rate",
+  "kind": "boundary",
+  "input": {
+   "rate_dps": 30.100000000000023,
+   "max_ang_rate_dps": 30
+  },
+  "expected": {
+   "track_opened": false
+  },
+  "actual": {
+   "track_opened": false
+  },
+  "verdict": "pass",
+  "source": "radar_track.py:508",
+  "note": "> חד: קצב=מרבי עדיין נעקב"
+ },
+ {
+  "id": "B1-14",
+  "process": "radar_track.summarize",
+  "category": "coverage_pct (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "t": [
+    0,
+    1,
+    2
+   ],
+   "status": [
+    "detected",
+    "blocked",
+    "detected"
+   ]
+  },
+  "expected": 50.0,
+  "actual": 50.0,
+  "verdict": "pass",
+  "source": "radar_track.py:374-390",
+  "note": "משקלים 0.5/1/0.5"
+ },
+ {
+  "id": "B1-15",
+  "process": "radar_track.rain_specific_attenuation",
+  "category": "גשם (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "R_mmh": 10,
+   "f_GHz": 10,
+   "theta": 0,
+   "tau": 0
+  },
+  "expected": "≈0.22 dB/ק\"מ; kH≈0.01217, αH≈1.2571",
+  "actual": {
+   "gamma": 0.2199277009009404,
+   "kH": 0.012166987989459295,
+   "aH": 1.2570968548417663
+  },
+  "verdict": "pass",
+  "source": "radar_track.py:642-662",
+  "note": ""
+ },
+ {
+  "id": "B1-16a",
+  "process": "radar_track.rain_path_km",
+  "category": "אורך מסלול בגשם",
+  "kind": "valid",
+  "input": {
+   "slant_m": 20000,
+   "radar_h": 100,
+   "target_alt": 5000,
+   "rain_top": 3000
+  },
+  "expected": "≈11.84",
+  "actual": 11.83673469387755,
+  "verdict": "pass",
+  "source": "radar_track.py:665-673",
+  "note": ""
+ },
+ {
+  "id": "B1-16b",
+  "process": "radar_track.rain_path_km",
+  "category": "אורך מסלול בגשם",
+  "kind": "valid",
+  "input": {
+   "slant_m": 20000,
+   "radar_h": 3500,
+   "target_alt": 5000,
+   "rain_top": 3000
+  },
+  "expected": 0.0,
+  "actual": 0.0,
+  "verdict": "pass",
+  "source": "radar_track.py:665-673",
+  "note": ""
+ },
+ {
+  "id": "B1-16c",
+  "process": "radar_track.rain_path_km",
+  "category": "אורך מסלול בגשם",
+  "kind": "valid",
+  "input": {
+   "slant_m": 20000,
+   "radar_h": 100,
+   "target_alt": 2000,
+   "rain_top": 3000
+  },
+  "expected": 20.0,
+  "actual": 20.0,
+  "verdict": "pass",
+  "source": "radar_track.py:665-673",
+  "note": ""
+ },
+ {
+  "id": "B1-16d",
+  "process": "radar_track.rain_path_km",
+  "category": "אורך מסלול בגשם",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 20000,
+   "radar_h": 100,
+   "target_alt": 3000,
+   "rain_top": 3000
+  },
+  "expected": 20.0,
+  "actual": 20.0,
+  "verdict": "pass",
+  "source": "radar_track.py:665-673",
+  "note": "hi=top בדיוק → כל הקו בגשם"
+ },
+ {
+  "id": "B1-16e",
+  "process": "radar_track.rain_path_km",
+  "category": "אורך מסלול בגשם",
+  "kind": "boundary",
+  "input": {
+   "slant_m": 20000,
+   "radar_h": 3000,
+   "target_alt": 5000,
+   "rain_top": 3000
+  },
+  "expected": 0.0,
+  "actual": 0.0,
+  "verdict": "pass",
+  "source": "radar_track.py:665-673",
+  "note": "lo=top בדיוק → אין גשם"
+ },
+ {
+  "id": "B1-16f",
+  "process": "radar_track.rain_path_km",
+  "category": "אורך מסלול בגשם",
+  "kind": "valid",
+  "input": {
+   "slant_m": 20000,
+   "radar_h": 100,
+   "target_alt": 100,
+   "rain_top": 3000
+  },
+  "expected": 20.0,
+  "actual": 20.0,
+  "verdict": "pass",
+  "source": "radar_track.py:665-673",
+  "note": ""
+ },
+ {
+  "id": "B1-16g",
+  "process": "radar_track.rain_specific_attenuation",
+  "category": "בלי גשם",
+  "kind": "boundary",
+  "input": {
+   "R_mmh": 0
+  },
+  "expected": 0.0,
+  "actual": 0.0,
+  "verdict": "pass",
+  "source": "radar_track.py:656",
+  "note": ""
+ },
+ {
+  "id": "B1-17a",
+  "process": "radar_track.aspect_rcs",
+  "category": "RCS לפי זווית",
+  "kind": "valid",
+  "input": {
+   "aspect_deg": 45.0,
+   "nose/side/tail": [
+    0.01,
+    0.05,
+    0.02
+   ]
+  },
+  "expected": 0.02236,
+  "actual": 0.022360679774997897,
+  "verdict": "pass",
+  "source": "radar_track.py:687-697",
+  "note": ""
+ },
+ {
+  "id": "B1-17b",
+  "process": "radar_track.aspect_rcs",
+  "category": "RCS לפי זווית",
+  "kind": "valid",
+  "input": {
+   "aspect_deg": 0.0,
+   "nose/side/tail": [
+    0.01,
+    0.05,
+    0.02
+   ]
+  },
+  "expected": 0.01,
+  "actual": 0.01,
+  "verdict": "pass",
+  "source": "radar_track.py:687-697",
+  "note": ""
+ },
+ {
+  "id": "B1-17c",
+  "process": "radar_track.aspect_rcs",
+  "category": "RCS לפי זווית",
+  "kind": "boundary",
+  "input": {
+   "aspect_deg": 90.0,
+   "nose/side/tail": [
+    0.01,
+    0.05,
+    0.02
+   ]
+  },
+  "expected": 0.05,
+  "actual": 0.049999999999999996,
+  "verdict": "pass",
+  "source": "radar_track.py:687-697",
+  "note": ""
+ },
+ {
+  "id": "B1-17d",
+  "process": "radar_track.aspect_rcs",
+  "category": "RCS לפי זווית",
+  "kind": "valid",
+  "input": {
+   "aspect_deg": 180.0,
+   "nose/side/tail": [
+    0.01,
+    0.05,
+    0.02
+   ]
+  },
+  "expected": 0.02,
+  "actual": 0.020000000000000004,
+  "verdict": "pass",
+  "source": "radar_track.py:687-697",
+  "note": ""
+ },
+ {
+  "id": "B1-17e",
+  "process": "radar_track.aspect_rcs",
+  "category": "RCS לפי זווית",
+  "kind": "valid",
+  "input": {
+   "aspect_deg": 135.0,
+   "nose/side/tail": [
+    0.01,
+    0.05,
+    0.02
+   ]
+  },
+  "expected": 0.03162,
+  "actual": 0.03162277660168379,
+  "verdict": "pass",
+  "source": "radar_track.py:687-697",
+  "note": ""
+ },
+ {
+  "id": "B1-17f",
+  "process": "radar_track.aspect_angle_deg",
+  "category": "מטרה נייחת",
+  "kind": "boundary",
+  "input": {
+   "speed": 0
+  },
+  "expected": 90.0,
+  "actual": 90.0,
+  "verdict": "pass",
+  "source": "radar_track.py:679-680",
+  "note": ""
+ },
+ {
+  "id": "B1-18",
+  "process": "radar_service.run_check",
+  "category": "צינור מלא (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "radar": [
+    31.0,
+    35.0
+   ],
+   "traj": "3→8.2 ק\"מ צפונה, 600 מ' MSL, 130 מ'/ש', 40 שנ'",
+   "ridge": "700 מ' ב-5-5.5 ק\"מ",
+   "range_km": 15,
+   "beam": "-5°..15°",
+   "scan": "rotating 4s, M/N 2/3"
+  },
+  "expected": "מטרה מוסתרת חלקית מאחורי הרכס: coverage בין 0 ל-100, מעקב נפתח",
+  "actual": {
+   "coverage_pct": 38.8,
+   "counts": {
+    "detected": 16,
+    "blocked": 25
+   },
+   "first_detection_t": 0.0,
+   "track_initiated": true,
+   "warning_time_s": 36.0,
+   "ceiling_km": 39.875
+  },
+  "verdict": "pass",
+  "source": "radar_service.py:175-218",
+  "note": "ערכים מדויקים לציטוט במדריך"
+ }
+]

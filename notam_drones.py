@@ -85,7 +85,7 @@ _Q_LINE_RE = re.compile(
 )
 _MORE_INFO_DELAY_SEC = 0.3  # השהיה בין בקשות "הרחבה" עוקבות — קצב מתון, לא להציף את ה-WAF
 
-_cache = {"zones": [], "text_only_count": 0, "fetched_at": 0.0, "error": None}  # cache יחיד בזיכרון התהליך — משותף לכל הבקשות
+_cache = {"zones": [], "text_only_count": 0, "unclassified_count": 0, "fetched_at": 0.0, "error": None}  # cache יחיד בזיכרון התהליך — משותף לכל הבקשות
 
 
 def _coord_to_latlon(coord_str):
@@ -238,10 +238,12 @@ def _fetch_and_parse():
 
     zones = []
     text_only_count = 0
+    unclassified_count = 0  # FR-D-322 (D-M8): פריטים שלא התאימו לאף קטגוריה — נספרים ומדווחים, במקום להיעלם בשקט
     for n in notams:
-        categories = classify_notam(n["text"])  # התאמה ל-0 או יותר מ-7 הקטגוריות (ר' notam_categories.py) — על הטקסט המקוצר, מספיק לסיווג
+        categories = classify_notam(n["text"])  # התאמה ל-0 או יותר מ-7 הקטגוריות (ר' notam_categories.py) — על הטקסט המקוצר
         if not categories:
-            continue  # לא תואם אף קטגוריה רלוונטית — לא נכלל בשכבה, גם לא בהרחבה (חוסך בקשות מיותרות)
+            unclassified_count += 1  # FR-D-322: נספר כ"לא סווג"
+            continue  # לא נכלל בשכבה וגם לא מורחב (לא מעמיסים על אתר רת"א בבקשות לכל פריט)
 
         full_text = n["text"]
         try:
@@ -252,6 +254,9 @@ def _fetch_and_parse():
             pass  # בקשת ה"הרחבה" נכשלה — ממשיכים עם הטקסט המקוצר של ה-GET הראשוני כ-fallback, לא מפילים את כל הרענון
         finally:
             time.sleep(_MORE_INFO_DELAY_SEC)  # קצב מתון בין רשומות — לא להציף את ה-WAF, גם אם הבקשה נכשלה
+        for cat_id in classify_notam(full_text):  # FR-D-322: סיווג נוסף על הטקסט המלא — הטקסט המקוצר עלול לחתוך מילת מפתח
+            if cat_id not in categories:  # קטגוריה שלא זוהתה בטקסט המקוצר
+                categories.append(cat_id)  # מתווספת לפריט
 
         geometry = _extract_geometry(full_text)
         if geometry is None:
@@ -270,7 +275,12 @@ def _fetch_and_parse():
             "hebrew_gloss": render_hebrew_gloss(full_text),  # תרגום גס — תמיד לצד המקור האנגלי, לא במקומו
             "altitude_gloss": render_hebrew_gloss(altitude_text),
         })
-    return zones, text_only_count
+    return zones, text_only_count, unclassified_count  # FR-D-322: גם מספר הפריטים שלא סווגו
+
+
+def last_unclassified_count():
+    """ FR-D-322 (D-M8): מספר פריטי ה-NOTAM שלא סווגו לאף קטגוריה בשליפה האחרונה (ולכן לא מוצגים בשכבה). """
+    return _cache["unclassified_count"]  # מתוך ה-cache — אותה שליפה שממנה הגיעו האזורים
 
 
 def get_uas_notams(force_refresh=False):
@@ -282,8 +292,8 @@ def get_uas_notams(force_refresh=False):
         return _cache["zones"], _cache["text_only_count"], _cache["fetched_at"], None
 
     try:
-        zones, text_only_count = _fetch_and_parse()  # שליפה חיה — עלול לקחת כמה שניות בגלל ה-WAF
-        _cache.update(zones=zones, text_only_count=text_only_count, fetched_at=time.time(), error=None)  # עדכון ה-cache לניסיון הבא
+        zones, text_only_count, unclassified_count = _fetch_and_parse()  # שליפה חיה — עלול לקחת כמה שניות בגלל ה-WAF. FR-D-322: גם מונה "לא סווגו"
+        _cache.update(zones=zones, text_only_count=text_only_count, unclassified_count=unclassified_count, fetched_at=time.time(), error=None)  # עדכון ה-cache לניסיון הבא
         return zones, text_only_count, _cache["fetched_at"], None
     except (requests.exceptions.RequestException, re.error) as e:
         _cache["error"] = str(e)  # נשמר לתצוגה, אבל לא מוחק את הנתונים הישנים ב-cache

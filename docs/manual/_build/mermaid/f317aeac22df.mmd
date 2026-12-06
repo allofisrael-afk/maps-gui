@@ -1,0 +1,11 @@
+flowchart LR
+  MAINPY["main.py"] --> QS["QSettings היסטוריה"]
+  MAINPY --> LOGS["קבצי לוג בתיקיית ההרצה"]
+  WS["WeatherServer"] --> STJ["saved_stations.json"]
+  WS --> LOGS
+  WS --> CACHE["מטמוני גבהים מטאו ו-SRTM"]
+  PAGE["דף המפה"] --> LS["localStorage של הדף"]
+  PAGE --> WS
+  DART["Flutter Dart"] --> SP["SharedPreferences"]
+  DART --> PYA["Python במכשיר"]
+  PYA --> PCACHE["מטמונים בתיקייה הפרטית"]

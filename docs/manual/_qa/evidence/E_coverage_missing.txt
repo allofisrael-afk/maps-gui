@@ -1,0 +1,315 @@
+rows 442
+
+## Android – קוד מקור (Flutter) [הוחרג] 6
+   maps-gui-android-src/android_res/icon_master_1024.png
+   maps-gui-android-src/android_res/mipmap-hdpi/ic_launcher.png
+   maps-gui-android-src/android_res/mipmap-mdpi/ic_launcher.png
+   maps-gui-android-src/android_res/mipmap-xhdpi/ic_launcher.png
+   maps-gui-android-src/android_res/mipmap-xxhdpi/ic_launcher.png
+   maps-gui-android-src/android_res/mipmap-xxxhdpi/ic_launcher.png
+
+## Android – קוד מקור (Flutter) [נסרק] 13
+   maps-gui-android-src/lib/data/icao_glossary.dart
+   maps-gui-android-src/lib/models/airport_ctr_zone.dart
+   maps-gui-android-src/lib/models/city_result.dart
+   maps-gui-android-src/lib/models/flight_trail_point.dart
+   maps-gui-android-src/lib/models/grid_point.dart
+   maps-gui-android-src/lib/models/los_session.dart
+   maps-gui-android-src/lib/models/radar_doppler_result.dart
+   maps-gui-android-src/lib/models/radial_los_result.dart
+   maps-gui-android-src/lib/models/route_evaluation_result.dart
+   maps-gui-android-src/lib/models/route_point.dart
+   maps-gui-android-src/lib/models/uas_coordination_zone.dart
+   maps-gui-android-src/lib/models/uas_notam_zone.dart
+   maps-gui-android-src/lib/widgets/radar_track_layers.dart
+
+## Android – קוד מקור (Flutter) [נקרא] 8
+   maps-gui-android-src/android_build.gradle.kts
+   maps-gui-android-src/android_gradle-wrapper.properties
+   maps-gui-android-src/android_settings.gradle.kts
+   maps-gui-android-src/lib/data/airport_ctr_zones.dart
+   maps-gui-android-src/lib/data/uas_coordination_zones.dart
+   maps-gui-android-src/lib/services/file_bridge.dart
+   maps-gui-android-src/lib/services/mpm_bridge.dart
+   maps-gui-android-src/lib/widgets/scroll_pane.dart
+
+## Android – תיקיית Build [הוחרג] 134
+   maps-gui-android/.metadata
+   maps-gui-android/analysis_options.yaml
+   maps-gui-android/android/app/src/debug/AndroidManifest.xml
+   maps-gui-android/android/app/src/main/AndroidManifest.xml
+   maps-gui-android/android/app/src/main/res/drawable-v21/launch_background.xml
+   maps-gui-android/android/app/src/main/res/drawable/launch_background.xml
+   maps-gui-android/android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+   maps-gui-android/android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+   maps-gui-android/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+   maps-gui-android/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+   maps-gui-android/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+   maps-gui-android/android/app/src/main/res/values-night/styles.xml
+   maps-gui-android/android/app/src/main/res/values/styles.xml
+   maps-gui-android/android/app/src/profile/AndroidManifest.xml
+   maps-gui-android/android/build/reports/problems/problems-report.html
+   maps-gui-android/android/gradle.properties
+   maps-gui-android/android/gradle/wrapper/gradle-wrapper.properties
+   maps-gui-android/android/settings.gradle.kts
+   maps-gui-android/assets/user_guide.md
+   maps-gui-android/ios/Flutter/AppFrameworkInfo.plist
+   maps-gui-android/ios/Flutter/Debug.xcconfig
+   maps-gui-android/ios/Flutter/Release.xcconfig
+   maps-gui-android/ios/Runner.xcodeproj/project.pbxproj
+   maps-gui-android/ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata
+   maps-gui-android/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+   maps-gui-android/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings
+   maps-gui-android/ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme
+   maps-gui-android/ios/Runner.xcworkspace/contents.xcworkspacedata
+   maps-gui-android/ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+   maps-gui-android/ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings
+   maps-gui-android/ios/Runner/AppDelegate.swift
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json
+   maps-gui-android/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png
+   maps-gui-android/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png
+   maps-gui-android/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png
+   maps-gui-android/ios/Runner/Base.lproj/LaunchScreen.storyboard
+   maps-gui-android/ios/Runner/Base.lproj/Main.storyboard
+   maps-gui-android/ios/Runner/Info.plist
+   maps-gui-android/ios/Runner/Runner-Bridging-Header.h
+   maps-gui-android/ios/Runner/SceneDelegate.swift
+   maps-gui-android/ios/RunnerTests/RunnerTests.swift
+   maps-gui-android/lib/data/airport_ctr_zones.dart
+   maps-gui-android/lib/data/icao_glossary.dart
+   maps-gui-android/lib/data/uas_coordination_zones.dart
+   maps-gui-android/lib/models/airport_ctr_zone.dart
+   maps-gui-android/lib/models/city_result.dart
+   maps-gui-android/lib/models/flight_trail_point.dart
+   maps-gui-android/lib/models/grid_point.dart
+   maps-gui-android/lib/models/los_session.dart
+   maps-gui-android/lib/models/radar_doppler_result.dart
+   maps-gui-android/lib/models/radial_los_result.dart
+   maps-gui-android/lib/models/route_evaluation_result.dart
+   maps-gui-android/lib/models/route_point.dart
+   maps-gui-android/lib/models/uas_coordination_zone.dart
+   maps-gui-android/lib/models/uas_notam_zone.dart
+   maps-gui-android/lib/services/file_bridge.dart
+   maps-gui-android/lib/services/mpm_bridge.dart
+   maps-gui-android/lib/widgets/radar_track_layers.dart
+   maps-gui-android/lib/widgets/scroll_pane.dart
+   maps-gui-android/linux/CMakeLists.txt
+   maps-gui-android/linux/flutter/CMakeLists.txt
+   maps-gui-android/linux/flutter/generated_plugin_registrant.cc
+   maps-gui-android/linux/flutter/generated_plugin_registrant.h
+   maps-gui-android/linux/flutter/generated_plugins.cmake
+   maps-gui-android/linux/runner/CMakeLists.txt
+   maps-gui-android/linux/runner/main.cc
+   maps-gui-android/linux/runner/my_application.cc
+   maps-gui-android/linux/runner/my_application.h
+   maps-gui-android/macos/Flutter/Flutter-Debug.xcconfig
+   maps-gui-android/macos/Flutter/Flutter-Release.xcconfig
+   maps-gui-android/macos/Flutter/GeneratedPluginRegistrant.swift
+   maps-gui-android/macos/Runner.xcodeproj/project.pbxproj
+   maps-gui-android/macos/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+   maps-gui-android/macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme
+   maps-gui-android/macos/Runner.xcworkspace/contents.xcworkspacedata
+   maps-gui-android/macos/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+   maps-gui-android/macos/Runner/AppDelegate.swift
+   maps-gui-android/macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json
+   maps-gui-android/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png
+   maps-gui-android/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_128.png
+   maps-gui-android/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_16.png
+   maps-gui-android/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png
+   maps-gui-android/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_32.png
+   maps-gui-android/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png
+   maps-gui-android/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_64.png
+   maps-gui-android/macos/Runner/Base.lproj/MainMenu.xib
+   maps-gui-android/macos/Runner/Configs/AppInfo.xcconfig
+   maps-gui-android/macos/Runner/Configs/Debug.xcconfig
+   maps-gui-android/macos/Runner/Configs/Release.xcconfig
+   maps-gui-android/macos/Runner/Configs/Warnings.xcconfig
+   maps-gui-android/macos/Runner/DebugProfile.entitlements
+   maps-gui-android/macos/Runner/Info.plist
+   maps-gui-android/macos/Runner/MainFlutterWindow.swift
+   maps-gui-android/macos/Runner/Release.entitlements
+   maps-gui-android/macos/RunnerTests/RunnerTests.swift
+   maps-gui-android/web/favicon.png
+   maps-gui-android/web/icons/Icon-192.png
+   maps-gui-android/web/icons/Icon-512.png
+   maps-gui-android/web/icons/Icon-maskable-192.png
+   maps-gui-android/web/icons/Icon-maskable-512.png
+   maps-gui-android/web/manifest.json
+   maps-gui-android/windows/CMakeLists.txt
+   maps-gui-android/windows/flutter/CMakeLists.txt
+   maps-gui-android/windows/flutter/generated_plugin_registrant.cc
+   maps-gui-android/windows/flutter/generated_plugin_registrant.h
+   maps-gui-android/windows/flutter/generated_plugins.cmake
+   maps-gui-android/windows/runner/CMakeLists.txt
+   maps-gui-android/windows/runner/Runner.rc
+   maps-gui-android/windows/runner/flutter_window.cpp
+   maps-gui-android/windows/runner/flutter_window.h
+   maps-gui-android/windows/runner/main.cpp
+   maps-gui-android/windows/runner/resource.h
+   maps-gui-android/windows/runner/resources/app_icon.ico
+   maps-gui-android/windows/runner/runner.exe.manifest
+   maps-gui-android/windows/runner/utils.cpp
+   maps-gui-android/windows/runner/utils.h
+   maps-gui-android/windows/runner/win32_window.cpp
+   maps-gui-android/windows/runner/win32_window.h
+
+## Desktop ושרתים (שורש) [הוחרג] 1
+   מדריך-הפעלה-Android.pdf
+
+## maps-gui-secure (עותק ישן) [נסרק] 3
+   maps-gui-secure/apipyqt.py
+   maps-gui-secure/heatmap_layer.py
+   maps-gui-secure/weather_tool.py
+
+## אייקונים [הוחרג] 4
+   icons/bell_icon.png
+   icons/bell_icon_green.png
+   icons/bell_icon_red.png
+   icons/save_log.png
+
+## בדיקות [נסרק] 13
+   tests/test_area_fire_android.py
+   tests/test_area_fire_server.py
+   tests/test_area_track.py
+   tests/test_doppler_heights.py
+   tests/test_los_target_ref.py
+   tests/test_met_cache.py
+   tests/test_r5_server_security.py
+   tests/test_radar_android.py
+   tests/test_radar_compare.py
+   tests/test_radar_physics_oracle.py
+   tests/test_radar_placement.py
+   tests/test_radar_service.py
+   tests/test_srtm_dem.py
+
+## בדיקות [נקרא] 6
+   tests/golden/radar_scenario_golden.json
+   tests/test_f011_radar_cancel_return.py
+   tests/test_f012_no_stray_webmap.py
+   tests/test_f013_osm_attribution.py
+   tests/test_f014_secret_env_vars_coverage.py
+   tests/test_radar_physics.py
+
+## כלי עזר wa-status [הוחרג] 2
+   wa-status/CLAUDE_SNIPPET.md
+   wa-status/config.example.json
+
+## נתוני קליע [נסרק] 1
+   data/projectiles/generic_155_aero.csv
+
+## פרופילי מכ"ם (נתונים) [נסרק] 12
+   radar-profiles/ARTHUR_ModC_public_data.json
+   radar-profiles/COBRA_public_data.json
+   radar-profiles/ELM-2084_rotating_public_data.json
+   radar-profiles/ELM-2084_sector_public_data.json
+   radar-profiles/ELM-2311_rotating_public_data.json
+   radar-profiles/ELM-2311_sector_public_data.json
+   radar-profiles/RADA_ieMHR_4panel_public_data.json
+   radar-profiles/RADA_ieMHR_single_public_data.json
+   radar-profiles/TPQ-36_public_data.json
+   radar-profiles/TPQ-37_public_data.json
+   radar-profiles/TPQ-53_360deg_public_data.json
+   radar-profiles/TPQ-53_90deg_public_data.json
+
+## פרופילי מכ"ם (נתונים) [נקרא] 1
+   radar-profiles/TPQ-50_public_data.json
+
+## תוצרי QA קודמים [הוחרג] 14
+   .qa/executive-summary.docx
+   .qa/findings.xlsx
+   .qa/findings_before_reanalysis.xlsx
+   .qa/findings_run4.xlsx
+   .qa/run5/mut/.mutmut-cache
+   .qa/run5/visual/baseline/ballistic_radar_tab.png
+   .qa/run5/visual/baseline/map_default.png
+   .qa/run5/visual/baseline/radar_panel.png
+   .qa/run5/visual/baseline/radar_panel_small.png
+   .qa/run5/visual/current/ballistic_radar_tab.png
+   .qa/run5/visual/current/map_default.png
+   .qa/run5/visual/current/radar_panel.png
+   .qa/run5/visual/current/radar_panel_small.png
+   .qa/severity_chart.png
+
+## תוצרי QA קודמים [נסרק] 56
+   .qa/asvs_l1_desktop_compliance.md
+   .qa/bandit_report.json
+   .qa/bandit_report_round4.json
+   .qa/baseline_git_status.txt
+   .qa/build_executive_docx.py
+   .qa/build_executive_html.py
+   .qa/build_findings_form.py
+   .qa/build_findings_xlsx.py
+   .qa/executive-summary.html
+   .qa/export_data_json.py
+   .qa/findings_form.html
+   .qa/mypy_report.txt
+   .qa/mypy_report_round4.txt
+   .qa/pip_audit_req_round4_stderr.txt
+   .qa/pip_audit_requirements.json
+   .qa/pip_audit_requirements_round4.json
+   .qa/pip_audit_requirements_stderr.txt
+   .qa/pip_audit_web.json
+   .qa/pip_audit_web_round4.json
+   .qa/pip_audit_web_round4_stderr.txt
+   .qa/pip_audit_web_stderr.txt
+   .qa/progress.md
+   .qa/qa_data.json
+   .qa/ruff_report.json
+   .qa/ruff_report_round4.json
+   .qa/ruff_round4_stderr.txt
+   .qa/run5/QA_REPORT_RUN5.md
+   .qa/run5/_tables.md
+   .qa/run5/apply_decisions_r5.py
+   .qa/run5/bandit_delta.json
+   .qa/run5/build_r5.py
+   .qa/run5/coverage_radar.json
+   .qa/run5/findings_r5.py
+   .qa/run5/func_cov.py
+   .qa/run5/fuzz_nan_results.json
+   .qa/run5/licenses_env.csv
+   .qa/run5/mut/ast_mutate.py
+   .qa/run5/mut/mutmut_results.txt
+   .qa/run5/mut/run_tests.bat
+   .qa/run5/mut/setup.cfg
+   .qa/run5/mut/tests/test_radar_physics.py
+   .qa/run5/mutation_radar_physics.json
+   .qa/run5/nan_rot.err
+   .qa/run5/nan_rot.out
+   .qa/run5/ok_rot.out
+   .qa/run5/perf_baseline.json
+   .qa/run5/pip_audit_req.json
+   .qa/run5/ruff_delta.json
+   .qa/run5/sbom-desktop-env.cdx.json
+   .qa/run5/server_security_results.json
+   .qa/run5/ui_report.json
+   .qa/sbom-desktop.json
+   .qa/sbom-web.json
+   .qa/stage0_android.md
+   .qa/stage0_desktop.md
+   .qa/stage0_web.md
+
+## תוצרי QA קודמים [נקרא] 2
+   .qa/f028_fr24_licensing.md
+   .qa/fix-plan.md
+
+## תצורה ומטא-נתונים [נקרא] 2
+   .vscode/extensions.json
+   LICENSE
+
+TOTAL missing 278

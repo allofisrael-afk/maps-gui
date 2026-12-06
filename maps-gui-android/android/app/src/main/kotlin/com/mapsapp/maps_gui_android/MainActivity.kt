@@ -26,6 +26,9 @@ class MainActivity : FlutterActivity() {
     private val MAX_OPEN_BYTES = 20L * 1024 * 1024  // T17 (F-049): תקרת קובץ לפתיחה — 20MB (מסלול CSV/ייבוא JSON גדולים הרבה פחות)
     private var pendingResult: MethodChannel.Result? = null  // התשובה שממתינה לחלון הקבצים
     private var pendingText: String? = null  // הטקסט שממתין לשמירה
+    private val REQ_SAVE_ASSET = 7103  // FR-D-325: קוד בקשה לשמירת נכס מתוך ה-APK (המדריך המלא, Word)
+    private var pendingAsset: String? = null  // FR-D-325: נתיב הנכס (כמו ב-pubspec.yaml) שממתין לשמירה
+    private var pendingAssetMime: String? = null  // FR-D-325: סוג ה-MIME של הנכס, לפתיחה אחרי השמירה
 
     @Suppress("DEPRECATION")  // onActivityResult — ה-API שזמין ל-FlutterActivity בלי תלות ב-AndroidX Activity Result
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -35,8 +38,40 @@ class MainActivity : FlutterActivity() {
         val uri = data?.data  // הקובץ שנבחר
         if (resultCode != Activity.RESULT_OK || uri == null) {  // המשתמש ביטל
             pendingText = null
+            pendingAsset = null  // FR-D-325: גם נכס שממתין — בוטל
             res.success(null)  // null = בוטל
             return
+        }
+        if (requestCode == REQ_SAVE_ASSET) {  // FR-D-325: שמירת נכס גדול (כ-27MB) — העתקה ברקע, כדי לא לתקוע את המסך
+            val asset = pendingAsset ?: ""  // FR-D-325: הנכס המבוקש
+            val mime = pendingAssetMime ?: "application/octet-stream"  // FR-D-325: הסוג, לפתיחה
+            pendingAsset = null  // FR-D-325: הבקשה נלקחה
+            Thread {  // FR-D-325: תהליכון רקע להעתקה
+                try {
+                    val key = io.flutter.FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(asset)  // FR-D-325: הנתיב הפנימי של נכס Flutter בתוך ה-APK
+                    assets.open(key).use { input ->  // FR-D-325: קריאה מתוך ה-APK, בזרם (לא כולו לזיכרון)
+                        contentResolver.openOutputStream(uri)?.use { output -> input.copyTo(output, 64 * 1024) }  // FR-D-325: העתקה בחלקים של 64KB לקובץ שהמשתמש בחר
+                            ?: throw java.io.IOException("לא ניתן לכתוב לקובץ שנבחר")  // FR-D-325: ספק הקבצים לא החזיר זרם כתיבה
+                    }
+                    var opened = false  // FR-D-325: האם נפתח באפליקציה חיצונית
+                    runOnUiThread {  // FR-D-325: פתיחה ותשובה — רק מהתהליכון הראשי
+                        try {
+                            val view = Intent(Intent.ACTION_VIEW).apply {  // FR-D-325: בקשה לפתוח את הקובץ שנשמר
+                                setDataAndType(uri, mime)  // FR-D-325: הקובץ וסוגו (Word)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)  // FR-D-325: הרשאת קריאה זמנית לאפליקציה שתפתח אותו
+                            }
+                            startActivity(view)  // FR-D-325: פותח ב-Word / Google Docs / כל מציג אחר שמותקן
+                            opened = true  // FR-D-325: נפתח
+                        } catch (e: android.content.ActivityNotFoundException) {  // FR-D-325: אין במכשיר אפליקציה שפותחת Word
+                            opened = false  // FR-D-325: נשמר בלבד
+                        }
+                        res.success(if (opened) "opened" else "saved")  // FR-D-325: "opened" = נשמר ונפתח, "saved" = נשמר בלבד
+                    }
+                } catch (e: Exception) {  // FR-D-325: נכס חסר או כשל כתיבה — הודעה ברורה ל-Dart
+                    runOnUiThread { res.error("FILE_IO", e.message ?: "asset copy error", null) }  // FR-D-325: התשובה מהתהליכון הראשי
+                }
+            }.start()  // FR-D-325: הפעלת ההעתקה
+            return  // FR-D-325: התשובה תישלח מהתהליכון
         }
         try {
             if (requestCode == REQ_SAVE) {  // שמירה
@@ -91,6 +126,17 @@ class MainActivity : FlutterActivity() {
                         type = "*/*"  // ספקי קבצים מסמנים CSV/JSON בסוגים שונים — מסננים לפי התוכן ב-Dart
                     }
                     @Suppress("DEPRECATION") startActivityForResult(intent, REQ_OPEN)
+                }
+                "saveAsset" -> {  // FR-D-325: שמירת נכס מתוך ה-APK (המדריך המלא) לקובץ שהמשתמש בוחר, ואז פתיחה
+                    pendingAsset = call.argument<String>("asset")  // FR-D-325: נתיב הנכס, כמו ב-pubspec.yaml
+                    pendingAssetMime = call.argument<String>("mime") ?: "application/octet-stream"  // FR-D-325: סוג הקובץ
+                    pendingResult = result  // FR-D-325: התשובה ממתינה לחלון הקבצים
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {  // FR-D-325: חלון "שמירה בשם" המובנה — בלי הרשאות אחסון
+                        addCategory(Intent.CATEGORY_OPENABLE)  // FR-D-325: רק מיקומים שאפשר לכתוב אליהם
+                        type = pendingAssetMime  // FR-D-325: סוג הקובץ
+                        putExtra(Intent.EXTRA_TITLE, call.argument<String>("fileName") ?: "manual.docx")  // FR-D-325: שם מוצע
+                    }
+                    @Suppress("DEPRECATION") startActivityForResult(intent, REQ_SAVE_ASSET)  // FR-D-325: התוצאה חוזרת ב-onActivityResult
                 }
                 else -> result.notImplemented()
             }

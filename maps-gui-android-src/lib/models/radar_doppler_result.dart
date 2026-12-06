@@ -14,8 +14,10 @@ class RadarDopplerRay {
     required this.blocked,
     required this.ok,
     required this.samplesOk,
+    this.unknown = false, // FR-D-324 (R-09): ברירת מחדל — קרן ידועה, כמו קודם
   });
 
+  final bool unknown;       // FR-D-324 (D-M7): true = חסרים נתוני גובה בדרך, ובלעדיהם הגילוי היה מגיע לסוף — "לא ידוע" (אז blocked=false)
   final double bearingDeg;
   final double radarDistKm; // המרחק הרחוק ביותר שעדיין בטווח המכ"ם ולא חסום שטח (בלי קשר לדופלר)
   final LatLng point;       // הנקודה שבה radarDistKm — קודקוד הפוליגון לכיוון הזה

@@ -200,6 +200,11 @@ $guideFiles = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*-Android.md' 
 if ($guideFiles.Count -ne 1) { Err "Expected exactly one *-Android.md user guide in the repo root, found $($guideFiles.Count)" }  # stop if missing/ambiguous
 New-Item -ItemType Directory -Force "$PROJECT_DIR\assets" | Out-Null  # assets folder of the Flutter project
 Copy-Item -LiteralPath $guideFiles[0].FullName "$PROJECT_DIR\assets\user_guide.md" -Force  # path declared in pubspec.yaml
+# FR-D-325: the full manual (Word, with the worked examples and screenshots) ships in the APK; fresh copy on every build,
+# so docs/manual/manual-he.docx stays the single source of truth (rebuilt by docs/manual/tools/build_docx.py).
+$manualDocx = "$PSScriptRoot\docs\manual\manual-he.docx"  # FR-D-325: the built manual
+if (-not (Test-Path -LiteralPath $manualDocx)) { Err "Full manual not found: $manualDocx (run docs/manual/tools/build_docx.py first)" }  # FR-D-325: stop rather than ship an APK whose button fails
+Copy-Item -LiteralPath $manualDocx "$PROJECT_DIR\assets\manual-he.docx" -Force  # FR-D-325: path declared in pubspec.yaml (assets/manual-he.docx)
 Ok "Source files copied"
 
 # T28 (F-060): license gate before every APK build (CLAUDE.md: re-run the license audit before any APK build).

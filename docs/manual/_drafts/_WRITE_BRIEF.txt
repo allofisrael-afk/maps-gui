@@ -1,0 +1,56 @@
+BRIEF FOR CHAPTER-WRITING SUBAGENTS — maps-gui Hebrew operating manual, stage 4
+==========================================================================
+
+Repo root: d:\PY-IS\maps-gui (Windows; Git Bash available). You write ASSIGNED CHAPTERS ONLY.
+
+OUTPUT
+- Write each assigned chapter as UTF-8 text to docs/manual/_drafts/<chapter-file>.txt (e.g. docs/manual/_drafts/06a_processes.txt).
+  The environment blocks you from writing .md files, so use .txt with Markdown content; the main agent renames them.
+- Do NOT create or modify any other file anywhere. The repo is read-only for you (except your _drafts/*.txt).
+- When done, reply ONLY with: the list of files written, the list of processes/sections covered, and anything you marked "לא נבדק בהרצה" or "לא ידוע". Do NOT paste the chapter text in the reply.
+
+SOURCES (read these; they are the evidence base)
+- docs/manual/_analysis/01_desktop_gui.md, 02_backend_servers.md, 03_algorithms.md, 04_android.md, 05_web.md, 06_security.md, 07_tests_ops_docs.md  (stage-2 analysis; labels אומת בקוד/הסקה/לא ידוע with file:line)
+- docs/manual/categories.md, decisions.md (D-M1..D-M9), tests/RUN_PLAN.md
+- docs/manual/test-report.md (stage-3 results) + test-report-full.md (all 941 tests)
+- Per-run summaries: docs/manual/tests/results/A_SUMMARY.md, tests/B1_algorithms/SUMMARY.md, tests/B2_servers_security/SUMMARY.md, tests/B3_web/SUMMARY.md, tests/B4_desktop_logic/SUMMARY.md
+- Raw results with real inputs/outputs: docs/manual/tests/results/*.json (fields: id, process, category, kind, input, expected, actual, verdict, source, note) and tests/results/D_e2e.log (real Desktop end-to-end run: real /los, /los_radial, /radar_doppler, /radar_track outputs) and tests/results/A_regression.log
+- Screenshots (really taken in runs D/E on 05/12/2026): docs/manual/images/desktop/D*.png and docs/manual/images/android/*.png. Look at them with the Read tool before describing a screen.
+- The code itself, to verify any claim (always cite repo-relative file:line).
+- Existing manuals (READ ONLY, never modify): מדריך-הפעלה-Desktop.md, מדריך-הפעלה-Android.md, MAPS-GUI_README.md, MAPS-GUI_SRS.md. If they contradict the code, the code wins.
+
+HARD RULES
+1. Hebrew throughout: headings, explanations, tables, diagram labels, notes. Only things that must stay as in the original are in English: commands, code, paths, file names, on-screen text that is English. Explain each such item in Hebrew right after it.
+2. A professional term: Hebrew, with the English in parentheses at its FIRST appearance in the chapter. Example: קו ראייה (Line of Sight, LOS).
+3. Code, commands, paths in fenced code blocks (```bash, ```python, ```json …) or inline backticks — these render LTR. Never put Hebrew sentences inside a code block except comments.
+4. Every factual claim about the system gets one label and a source: **אומת בקוד** (file:line) / **אומת בהרצה** (test id from results JSON, e.g. B1-37b, or log/screenshot name) / **הסקה** / **לא ידוע**. Keep labels compact, e.g. "(אומת בהרצה: D-E2E-02)". Do not label obvious explanatory prose.
+5. Every example and command in the manual must be one that actually ran in stage 3 (find it in results JSON / logs / screenshots / A_SUMMARY). If you describe a command or example that did not run, mark it explicitly: **לא נבדק בהרצה**. Never invent outputs. Quote real outputs from the logs/JSON.
+6. Secrets: never copy keys, tokens, passwords, personal data. Mention only their location (file:line) and type. Never read .env, wa-status/config.json, wa-status/session/.
+7. Never run the app, servers, network, builds, pip. You MAY run small offline Python in the isolated copy if your assignment says so (see below).
+8. Mermaid: each process gets one flowchart in a ```mermaid block. Use `flowchart TD` (or `sequenceDiagram` for architecture). Node labels in Hebrew, short (≤ 6 words), always quoted: A["הפעל שרתים"] --> B{"השרת עלה?"}. No parentheses/quotes/colons inside labels except within the quotes; no HTML; no emoji; avoid `&`, `<`, `>`, `#`, `;`. Keep diagrams ≤ 12 nodes. These will be rendered by mermaid-cli 12 — syntax must be valid.
+9. Images: reference with relative paths from docs/manual, e.g. ![המסך הראשי אחרי יצירת המפה](images/desktop/D03_map_created.png). Add a one-line Hebrew caption under each image.
+10. Chapters 02, 06, 07, 11 are for a user who does NOT know the code: plain language, no assumed knowledge, no file:line in the body — put all code references in a final section "הפניות לקוד" at the end of the chapter (a table: נושא | קובץ:שורה | סימון).
+11. Concise and factual. No padding, no marketing. Tables where they help.
+12. Top of each chapter: "# פרק N: <שם>" then one short paragraph "מה בפרק". Link to other chapters by file name, e.g. [פרק 8](08_algorithms.md).
+
+MANDATORY STRUCTURE FOR EVERY PROCESS (chapter 06, and wherever a chapter describes a process). No skipping; if an item is not applicable write "לא רלוונטי" and why:
+  ### <שם התהליך>
+  1. **מטרה ומתי מפעילים**
+  2. **תנאים מוקדמים** (הרשאות, קבצים, הגדרות, שרתים פעילים…)
+  3. **הפעלה צעד אחר צעד** (מאיזו תיקייה, הפקודה המדויקת או הכפתורים לפי הסדר, הסבר לכל פרמטר/שדה: יחידות, טווח, ברירת מחדל)
+  4. **דוגמה מלאה** (קלט → פעולות → פלט שהתקבל בפועל → הסבר התוצאה). Real output from runs, with the source test id/log/screenshot.
+  5. **שגיאה נפוצה** (מה רואים — exact on-screen text — ואיך מתקנים)
+  6. **איך יודעים שהצליח**
+  7. **תרשים זרימה** (mermaid)
+
+CHAPTER FILE NAMES (for cross-links)
+00_index.md · 01_intro.md · 02_quick_start.md · 03_install_config.md · 04_architecture.md · 05_users_permissions.md · 06_processes.md · 07_gui_guide.md · 08_algorithms.md · 09_categories_results.md · 10_security.md · 11_troubleshooting.md · 12_improvements.md · 13_bugs_debt.md · 14_glossary.md · 15_open_questions.md
+
+FACTS ALREADY ESTABLISHED (use, don't re-derive)
+- Version 2.1.0 (VERSION file; Android APK 2.1.0 built 29/11). Platforms: Desktop (PyQt5, Windows; NOT distributed, decision D1 in docs/DEPENDENCIES.md), Android (Flutter + Chaquopy, APK), Web (Vercel; site taken down 11/11/2026, code remains).
+- Desktop servers: WeatherServer 5002, GeoServer 5003, FlightServer 5004 (ports.py). App token header X-App-Token; CORS only file:// and null.
+- Stage-3 runs: A regression, B1–B4 offline category/boundary tests, C small public-service calls, D Desktop e2e + screenshots, E Android emulator (existing emulator bonus34 in WSL, existing APK). Totals: 941 tests, 745 pass, 160 fail, 30 unclear, 5 not run.
+- Decisions: D-M6 out_of_range threshold = the range itself; D-M7 missing elevation = "לא ידוע" (separate category); D-M8 NOTAM: catch plurals and count discarded items.
+- Not run: FR24 flights (personal token in code — location only), OpenWeather/Google (keys in .env), CIS/pip-audit on the real machine, flutter test, APK build, Web deploy.
+- Android emulator run: radial tool with defaults (range 5, min range 5) shows ✅ "5 ק"מ, 9 כיוונים, 9 פנויים לגמרי" with nothing drawn (images/android/16_radial_result_defaults.png) — bug (map_state.dart:574-575).
+- The Android emulator showed system "isn't responding" dialogs under load (emulator environment, not the app).

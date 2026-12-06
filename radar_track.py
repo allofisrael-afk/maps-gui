@@ -32,6 +32,8 @@ STATUS_DETECTED = "detected"  # מזוהה — ירוק
 STATUS_DOPPLER_BLIND = "doppler_blind"  # גלוי ובטווח, אבל הדופלר לא מבחין בו — כתום
 STATUS_BLOCKED = "blocked"  # חסום (שטח/זווית/סקטור/תקרה/אזור-עיוור) — אדום
 STATUS_OUT_OF_RANGE = "out_of_range"  # מעבר לטווח הבדיקה שהוגדר — אפור
+STATUS_UNKNOWN = "unknown"  # FR-D-324 (R-09, D-M7): חסרים נתוני גובה בדרך, ולכן לא ידוע אם השטח חוסם — סגול, נספר בנפרד
+REASON_NO_ELEVATION = "no_elevation"  # FR-D-324: הסיבה של "לא ידוע" — אין נתוני גובה לחלק מהשטח בין המכ"ם לנקודה
 
 
 # ═══════════════════════════ גיאודזיה כדורית ═══════════════════════════
@@ -251,9 +253,11 @@ def build_horizon_profiles(plan, elevations, radar_h_msl):
     מחזיר {bin_idx: (רשימת מרחקים, רשימת שיפוע-מרבי-מצטבר)}.
     """
     per_bin = {}  # פח -> [(d, שיפוע)]
+    missing = {}  # FR-D-324 (R-09): פח -> מרחקי הדגימות שאין להן גובה, כדי לסמן "לא ידוע" במקום להתעלם
     for s in plan["samples"]:  # כל דגימה
         elev = elevations[s["cell"]]  # הגובה של התא שאליו היא נצמדה
         if elev is None:  # שליפה שנכשלה לתא הזה
+            missing.setdefault(s["bin"], []).append(s["d"])  # FR-D-324: זוכרים איפה חסר גובה
             continue  # מדלגים — לא ממציאים שטח
         slope = (elev - curvature_drop_m(s["d"]) - radar_h_msl) / s["d"]  # שיפוע השטח מהאנטנה, כמו bare_angle ב-_horizon_ratchet
         per_bin.setdefault(s["bin"], []).append((s["d"], slope))  # לפח שלה
@@ -266,6 +270,7 @@ def build_horizon_profiles(plan, elevations, radar_h_msl):
             ds.append(d)  # המרחק
             cum.append(best)  # האופק עד המרחק הזה
         profiles[idx] = (ds, cum)  # נשמר לפח
+    profiles["_missing"] = {idx: sorted(ds) for idx, ds in missing.items()}  # FR-D-324: מפתח לא-מספרי, נקרא רק ע"י terrain_missing_before
     return profiles  # כל הפרופילים
 
 
@@ -284,6 +289,16 @@ def horizon_slope_before(profiles, plan, brg, dist_m):
     return cum[k - 1]  # האופק הגבוה ביותר עד שם
 
 
+def terrain_missing_before(profiles, plan, brg, dist_m):
+    """FR-D-324 (R-09, D-M7): האם חסר גובה לדגימה כלשהי בין המכ"ם לנקודה בכיוון brg.
+    True = יש חור בנתוני השטח לפני הנקודה, ולכן אי אפשר לקבוע שהשטח לא חוסם."""
+    if not plan["n_bins"] or dist_m <= 0:  # אין תוכנית שטח, או נקודה ישר מעל המכ"ם (אין שטח ביניהם)
+        return False  # אין מה שחסר
+    idx = min(plan["n_bins"] - 1, int(((brg - plan["start"]) % 360.0) / plan["bin_deg"]))  # הפח של הכיוון, כמו ב-horizon_slope_before
+    gaps = profiles.get("_missing", {}).get(idx, [])  # מרחקי הדגימות החסרות בפח הזה
+    return bool(gaps) and gaps[0] < dist_m - HORIZON_SELF_GAP_M  # הדגימה החסרה הקרובה ביותר נמצאת לפני הנקודה
+
+
 # ═══════════════════════════ הערכה פר-נקודה ═══════════════════════════
 
 def evaluate_points(traj, radar, params, physics, plan, profiles):
@@ -297,6 +312,8 @@ def evaluate_points(traj, radar, params, physics, plan, profiles):
       6. מעבר לתקרת המכ"ם (משוואת מכ"ם × ריבוד × הפסד-סריקה) לפי טווח אלכסוני -> blocked/radar_range
       7. דופלר לא מבחין (MDV / מהירות עיוורת) לפי מהירות רדיאלית תלת-ממדית -> doppler_blind
       אחרת -> detected.
+      FR-D-324 (R-09): נקודה שיצאה detected או doppler_blind, אבל חסר גובה לשטח שלפניה -> unknown/no_elevation.
+      נקודה שנחסמה מסיבה ידועה (כולל שטח ידוע) נשארת חסומה גם כשחלק מהשטח חסר.
     params: הפרמטרים המשותפים של כלי הדופלר (_parse_radar_common_params). physics: dict של פונקציות
     מוזרקות — 'ceiling_m' (מספר), 'lobing'(עילוי)->גורם, 'scan_loss'(אזימוט)->גורם, 'doppler_ok'(מ'/ש')->bool.
     """
@@ -354,6 +371,9 @@ def evaluate_points(traj, radar, params, physics, plan, profiles):
                     status, reason = STATUS_BLOCKED, "rain"  # אדום, סיבה נפרדת
                 elif not physics["doppler_ok"](vr):  # 7. הדופלר לא מבחין
                     status, reason = STATUS_DOPPLER_BLIND, "doppler"  # כתום
+            if status in (STATUS_DETECTED, STATUS_DOPPLER_BLIND) and \
+                    terrain_missing_before(profiles, plan, g["bearing_deg"], g["dist_m"]):  # FR-D-324: לא נחסם מסיבה ידועה, אבל חסר שטח בדרך
+                status, reason = STATUS_UNKNOWN, REASON_NO_ELEVATION  # FR-D-324 (D-M7): "לא ידוע" במקום "מזוהה"
         rec["status"], rec["reason"] = status, reason  # התוצאה הסופית לנקודה
         out.append(rec)  # לרשימה
     return out  # כל התוצאות

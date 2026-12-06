@@ -504,10 +504,12 @@ def run(req, fetch_cells, met_fetch=None, progress=None, cancelled=None, map_fn=
             if idx % 2000 == 0:  # 28/11: מדי פעם — גם השלב הזה יכול לקחת דקות ארוכות
                 tick(stage="pairs", area=li, frac=0.5 + 0.5 * idx / max(1, len(pending)), note=f"בדיקת מעבר מעל השטח באזור שיגור {li + 1}: {idx:,}/{len(pending):,}")  # 28/11: התקדמות + זמן שנותר
             min_margin = None  # מרווח מינימלי
+            terrain_gap = False  # FR-D-324 (R-09, D-M7): האם חסר גובה לדגימה כלשהי בדרך — אז המעבר מעל השטח "לא ידוע"
             if p["crest"]:  # בדיקה
                 for f, c in cells_for[idx]:  # כל דגימה
                     te = terr.get(c)  # גובה השטח
                     if te is None:  # חסר — לא מכריעים לפיו
+                        terrain_gap = True  # FR-D-324: מסמנים, כדי שהמסלול לא "יעבור" בשקט
                         continue  # הבא
                     pos = f * (PROFILE_N - 1)  # מיקום בפרופיל
                     j = min(PROFILE_N - 2, int(pos))  # אינדקס
@@ -537,6 +539,7 @@ def run(req, fetch_cells, met_fetch=None, progress=None, cancelled=None, map_fn=
                          "range_m": round(rng, 1), "qe": both(mils_to_rad(sol["qe"])), "fire_azimuth": both(fire_az % (2 * math.pi)),  # פתרון
                          "target_azimuth": both(math.radians(az)), "tof_s": round(sol["tof"], 2), "apex_msl_m": round(sol["apex"], 1),  # מדדים
                          "min_terrain_margin_m": None if min_margin is None else round(min_margin, 1), "path": draw,  # רכס + ציור
+                         "terrain_unknown": terrain_gap,  # FR-D-324: True = חסרים נתוני גובה בדרך; המרווח מחושב רק מהשטח הידוע
                          "_slope": sol["slope"], "_gun_alt": elev[g]})  # לאימות (נמחקים בסוף)
             key_l = (li, gi)  # מפתח נקודת שיגור
             per_launch[key_l] = per_launch.get(key_l, 0) + 1  # ספירה
@@ -554,6 +557,7 @@ def run(req, fetch_cells, met_fetch=None, progress=None, cancelled=None, map_fn=
         "summary": {"launch_points": pl["launch_points"], "target_points": pl["target_points"], "pairs": pl["pairs"],  # גדלים
                     "pairs_feasible": pairs_ok, "trajectories_feasible": len(rows), "trajectories_checked": pl["trajectories_max"],  # ספירות (החלטה 10)
                     "rejected": rejects, "groups": p["groups"], "elapsed_s": round(time.time() - t_start, 1),  # פסילות, זמן
+                    "terrain_unknown": sum(1 for r in rows if r.get("terrain_unknown")),  # FR-D-324: מסלולים שבדיקת הרכס שלהם חלקית (חסר גובה בדרך)
                     "met": " · ".join(dict.fromkeys(m["met"].get("description") or "" for m in tables_meta if m["met"].get("description"))),  # FR-D-299: מקור המטאו (תחזית חיה: שעה, וגיל אם שמורה)
                     "met_stale": any("שמורה מלפני" in (m["met"].get("description") or "") for m in tables_meta)},  # FR-D-299: תחזית שמורה בגלל כשל שליפה — אזהרה בתצוגה
         "verification": verify, "tables": tables_meta,  # אימות וטבלאות
@@ -654,9 +658,10 @@ def visibility(rows, radars, fetch_cells, progress=None, cancelled=None):  # ל�
         if progress:  # מאזין
             progress(kw)  # דיווח
     masks = [[0] * len(r["path"]) for r in rows]  # ברירת מחדל: אף מכ"ם לא רואה
+    unknown = [[0] * len(r["path"]) for r in rows]  # FR-D-324 (R-09, D-M7): ביטי המכ"מים שעבורם חסר גובה בדרך, ולכן לא ידוע אם הם רואים
     stats = []  # סטטיסטיקה לכל מכ"ם
     if not radars or not rows:  # אין מכ"מים או מסלולים
-        return {"masks": masks, "radars": [], "summary": {"radars": 0, "points": sum(map(len, masks)), "points_seen": 0}}  # הכול אדום
+        return {"masks": masks, "unknown": unknown, "radars": [], "summary": {"radars": 0, "points": sum(map(len, masks)), "points_seen": 0, "points_unknown": 0}}  # הכול אדום (FR-D-324: + מסיכת "לא ידוע" ריקה)
     lat_ref = sum(r["launch"][0] for r in rows) / len(rows)  # רוחב ייחוס לרשת השטח (כמו ב-run)
     lat_step = TERRAIN_RES_M / M_PER_DEG_LAT  # צעד רוחב
     lon_step = TERRAIN_RES_M / (M_PER_DEG_LAT * math.cos(math.radians(lat_ref)))  # צעד אורך
@@ -702,8 +707,11 @@ def visibility(rows, radars, fetch_cells, progress=None, cancelled=None):  # ל�
         for b, pts in cand.items():  # כל קרן
             dists_b = [d for d, _ in rays[b]]  # מרחקי הדגימות (לחיפוש בינארי)
             horizon, hmax = [], -float("inf")  # אופק מצטבר (prefix max) לכל דגימה
+            first_gap = float("inf")  # FR-D-324: המרחק של הדגימה החסרה הראשונה בקרן (אינסוף = אין חסרות)
             for d, c in rays[b]:  # הדגימות לפי סדר מרחק
                 e = terr.get(c)  # גובה
+                if e is None and d < first_gap:  # FR-D-324: דגימה בלי גובה
+                    first_gap = d  # FR-D-324: נזכרת הראשונה בלבד, כי כל נקודה אחריה מושפעת
                 if e is not None:  # יש נתון
                     drop = d * d / (2 * R_EARTH) * (1 - REFRACTION_K)  # עקמומיות + שבירה
                     hmax = max(hmax, (e - drop - h_obs) / d)  # עדכון האופק (שטח גולמי בלבד)
@@ -713,15 +721,19 @@ def visibility(rows, radars, fetch_cells, progress=None, cancelled=None):  # ל�
                 hz = horizon[j] if 0 <= j < len(horizon) else -float("inf")  # האופק לפניה
                 drop = d * d / (2 * R_EARTH) * (1 - REFRACTION_K)  # עקמומיות + שבירה
                 if (palt - drop - h_obs) / d >= hz + margin:  # מעל האופק + מרווח
+                    if first_gap < d:  # FR-D-324: גלוי לפי השטח הידוע, אבל חסר שטח לפניו — אולי חסום
+                        unknown[ri][k] |= (1 << bit)  # FR-D-324: "לא ידוע" למכ"ם הזה, לא "רואה"
+                        continue  # FR-D-324: לא נספר כנצפה
                     masks[ri][k] |= (1 << bit)  # המכ"ם הזה רואה
                     seen += 1  # ספירה
         stats.append({"name": rd["name"], "points_seen": seen, "cells": len(cells)})  # סיכום למכ"ם
     total = sum(map(len, masks))  # כל הנקודות
     any_seen = sum(1 for m in masks for x in m if x)  # נקודות שמכ"ם כלשהו רואה
+    any_unknown = sum(1 for m, u in zip(masks, unknown) for x, y in zip(m, u) if not x and y)  # FR-D-324: נקודות שאף מכ"ם לא רואה בוודאות, אבל לפחות אחד "לא ידוע"
     rows_any = sum(1 for m in masks if any(m))  # מסלולים שנצפים בחלקם
     rows_full = sum(1 for m in masks if all(m))  # מסלולים שנצפים במלואם
-    return {"masks": masks, "radars": stats,  # המסיכות והסטטיסטיקה
-            "summary": {"radars": len(stats), "points": total, "points_seen": any_seen,  # נקודות
+    return {"masks": masks, "unknown": unknown, "radars": stats,  # המסיכות והסטטיסטיקה (FR-D-324: + מסיכת "לא ידוע")
+            "summary": {"radars": len(stats), "points": total, "points_seen": any_seen, "points_unknown": any_unknown,  # נקודות (FR-D-324: + לא ידוע)
                         "trajectories_seen_any": rows_any, "trajectories_seen_full": rows_full,  # מסלולים
                         "trajectories_unseen": len(rows) - rows_any}}  # לא נצפים כלל
 

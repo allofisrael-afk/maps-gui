@@ -44,8 +44,10 @@ List<Widget> buildAreaFireLayers(AreaFireController c) {
         final path = ((rows[i] as Map)['path'] as List).cast<List>(); // 21 נקודות
         final m = AreaFireController.maskOf(rn, i); // מסיכת הנראות (null = לא חושבה → הכול אדום)
         final st = full ? ((rn.vis!['states'] as List)[i] as List) : null; // FR-D-310: מצבי הנקודות בבדיקה המלאה
+        final u = full ? null : ((rn.vis?['unknown'] as List?)?[i] as List?); // FR-D-324 (R-09): מסיכת "לא ידוע" של המסלול (קו ראייה)
         Color col(int k) => st != null ? (rtColors[AreaFireController.codeKey((st[k] as num).toInt(), trk)] ?? const Color(0xFF6C7086)) // אותם צבעים כמו בבדיקת המעקב
-            : (m != null && m[k] != 0 ? _green : _red); // קו ראייה
+            : (m != null && m[k] != 0 ? _green // קו ראייה: לפחות מכ"ם אחד רואה בוודאות
+                : (u != null && (u[k] as num) != 0 ? rtColors['unknown']! : _red)); // FR-D-324: "לא ידוע" (חסר גובה בדרך) או אדום
         var seg = <LatLng>[LatLng(_d(path[0][0]), _d(path[0][1]))]; // קטע נוכחי
         var cur = col(0); // צבעו
         for (var k = 1; k < path.length; k++) { // כל נקודה
@@ -247,8 +249,8 @@ class _AreaFirePanelState extends State<AreaFirePanel> {
           if (c.isStale(sites)) Expanded(child: Text('⚠️ המכ"מים השתנו — הצביעה ישנה', style: TextStyle(fontSize: 9, color: cs.error))),
         ]),
         Text(c.isFull // FR-D-310: מקרא לפי סוג הצביעה, כמו בדסקטופ
-            ? '🟢 במעקב · 🟩 דעיכה · 🔵 גילוי בלי מעקב · 🟧 עיוור לדופלר (מהירות רדיאלית מתחת לסף, למשל מסלול משיק למכ"ם) · 🟥 חסום (שטח / תקרת מכ"ם / שדה ראייה) · ⬜ מחוץ לטווח. אותו מנוע כמו "בדוק מעקב מכ"ם", הטוב מכל המכ"מים בכל נקודה.'
-            : '🟩 ירוק = לפחות מכ"ם מוצב אחד רואה את הקטע · 🟥 אדום = אף מכ"ם לא רואה (או שלא נצבע). "רואה" = בטווח, בגזרה ולא מוסתר ע"י השטח (קו ראייה — קירוב, בלי דופלר ומשוואת מכ"ם). לבדיקה מלאה בחר "בדיקת מעקב מלאה" ו"עדכן צביעה".',
+            ? '🟢 במעקב · 🟩 דעיכה · 🔵 גילוי בלי מעקב · 🟧 עיוור לדופלר (מהירות רדיאלית מתחת לסף, למשל מסלול משיק למכ"ם) · 🟥 חסום (שטח / תקרת מכ"ם / שדה ראייה) · 🟪 לא ידוע (חסרים נתוני גובה) · ⬜ מחוץ לטווח. אותו מנוע כמו "בדוק מעקב מכ"ם", הטוב מכל המכ"מים בכל נקודה.'
+            : '🟩 ירוק = לפחות מכ"ם מוצב אחד רואה את הקטע · 🟥 אדום = אף מכ"ם לא רואה (או שלא נצבע) · 🟪 לא ידוע = חסרים נתוני גובה בדרך. "רואה" = בטווח, בגזרה ולא מוסתר ע"י השטח (קו ראייה — קירוב, בלי דופלר ומשוואת מכ"ם). לבדיקה מלאה בחר "בדיקת מעקב מלאה" ו"עדכן צביעה".',
             style: TextStyle(fontSize: 8.5, color: cs.onSurfaceVariant)), // מקרא
         Wrap(spacing: 8, children: [ // שכבות
           _chk('מסלולים', c.showPaths, (v) => c.update(() => c.showPaths = v)),

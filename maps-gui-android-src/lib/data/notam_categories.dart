@@ -25,20 +25,34 @@ const List<NotamCategory> kNotamCategories = [
 // מילות מפתח לכל קטגוריה — זהות בדיוק ל-notam_categories.py (השווה בעדכון עתידי)
 const Map<String, List<String>> _categoryKeywords = {
   'prohibited': ['PROHIBITED'],
-  'restricted': ['RESTRICTED'],
+  'restricted': ['RESTRICTED', 'RESTRICTION'], // FR-D-322: נוסף RESTRICTION, כמו ב-Python
   'danger': ['DANGER'],
-  'uas': ['UAS', 'UAV'],
+  'uas': ['UAS', 'UAV', 'RPAS'], // FR-D-322: נוסף RPAS (כלי טיס בהטסה מרחוק), כמו ב-Python
   'heliport_control': ['HELIPORT', 'HELIPAD'],
   'helicopter': ['HELICOPTER'],
   'airport_control': ['AERODROME', 'AIRPORT', 'CTR', 'ATZ'],
+};
+
+// FR-D-322: תבניות נוספות לכל קטגוריה, זהות ל-_EXTRA_PATTERNS ב-notam_categories.py.
+// אלה ביטויים רגולריים מוכנים (לא עוברים escape ולא מקבלים S? של רבים)
+const Map<String, List<String>> _extraPatterns = {
+  'prohibited': [r'LLP\d+'], // אזור אסור לפי מספר, למשל LLP4
+  'restricted': [r'LLR\d+'], // אזור מוגבל לפי מספר, למשל LLR27
+  'danger': [r'LLD\d+'], // אזור מסוכן לפי מספר, למשל LLD5
+  'airport_control': [r'AD'], // AD = Aerodrome, שדה תעופה
 };
 
 // regex יחיד לכל קטגוריה, \b כדי שלא יתפוס תת-מחרוזת בתוך מילה אחרת (למשל AIRPORT בתוך SEAPORT)
 final Map<String, RegExp> _categoryPatterns = {
   for (final entry in _categoryKeywords.entries)
     entry.key: RegExp(
-      r'\b(?:' + entry.value.map(RegExp.escape).join('|') + r')\b',
-      caseSensitive: false,
+      r'\b(?:' + // תחילת גבול מילה וקבוצת חלופות
+          [
+            ...entry.value.map((k) => '${RegExp.escape(k)}S?'), // FR-D-322: כל מילת מפתח נתפסת גם ברבים (UAVS, AIRPORTS)
+            ...(_extraPatterns[entry.key] ?? const <String>[]), // FR-D-322: התבניות הנוספות של הקטגוריה
+          ].join('|') + // מחברים את כל החלופות ב-"או"
+          r')\b', // סוף קבוצת החלופות וגבול מילה
+      caseSensitive: false, // ללא תלות באותיות גדולות/קטנות, כמו re.IGNORECASE ב-Python
     ),
 };
 

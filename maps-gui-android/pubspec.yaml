@@ -2,7 +2,7 @@ name: maps_gui_android
 description: מפה אינטראקטיבית — גבהים, טמפרטורות, מסלולי טיסה ומזג אוויר
 publish_to: 'none'  # קוד קנייני (All Rights Reserved) — מונע פרסום בטעות ל-pub.dev
 homepage: https://israelalaluf.com  # אתר הבעלים (Israel Alalouf) — ר' LICENSE
-version: 2.1.0+3  # FR-D-311: versionName 2.1.0, versionCode 3 — אנדרואיד מזהה את ה-APK כעדכון
+version: 2.2.0+4  # FR-D-325: versionName 2.2.0, versionCode 4 (היה 3) — אנדרואיד מזהה את ה-APK כעדכון של 2.1.0
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -28,3 +28,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/user_guide.md  # מדריך ההפעלה — build_apk.ps1 מעתיק אליו את מדריך-הפעלה-Android.md בכל בנייה
+    - assets/manual-he.docx  # FR-D-325: המדריך המלא (Word, עם הדוגמאות והצילומים) — build_apk.ps1 מעתיק אליו את docs/manual/manual-he.docx בכל בנייה

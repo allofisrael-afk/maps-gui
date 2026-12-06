@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+/// FR-D-324 (R-09, D-M7): צבע "לא ידוע" (חסרים נתוני גובה) — אחיד בכל הכלים, זהה ל-#d946ef ב-Desktop
+const Color kUnknownColor = Color(0xFFD946EF);
+
 // נקודה בודדת לאורך פרופיל קו הראייה
 class LosPoint {
   final double lat;        // קו רוחב של הנקודה על המסלול
@@ -11,6 +14,7 @@ class LosPoint {
   final double elevation;  // גובה שטח במטרים מעל פני הים
   final double losH;       // גובה קו הראייה הגיאומטרי המחושב בנקודה זו
   final bool visible;      // האם הנקודה גלויה מנקודת התצפית (ללא חסימה בשטח)
+  final bool unknown;      // FR-D-324 (R-09, D-M7): true = "לא ידוע" (חסר גובה בנקודה או לפניה); אז visible=false ואינו "חסום"
 
   const LosPoint({
     required this.lat,
@@ -19,6 +23,7 @@ class LosPoint {
     required this.elevation,
     required this.losH,
     required this.visible,
+    this.unknown = false, // FR-D-324: ברירת מחדל — נקודה ידועה, כמו קודם
   });
 
   // בניית אובייקט מתגובת JSON שהתקבלה מהשרת
@@ -26,9 +31,10 @@ class LosPoint {
     lat:       (j['lat']       as num).toDouble(), // קו רוחב מה-JSON
     lon:       (j['lon']       as num).toDouble(), // קו אורך מה-JSON
     distKm:    (j['dist_km']   as num).toDouble(), // מרחק מהמוצא בק"מ
-    elevation: (j['elevation'] as num).toDouble(), // גובה שטח מ-open-meteo
-    losH:      (j['los_h']     as num).toDouble(), // גובה קו הראייה המחושב
-    visible:   j['visible']    as bool,            // סטטוס נראות מהשרת
+    elevation: (j['elevation'] as num?)?.toDouble() ?? 0.0, // גובה שטח מ-open-meteo (FR-D-324: null = חסר → 0 לציור בלבד)
+    losH:      (j['los_h']     as num?)?.toDouble() ?? 0.0, // גובה קו הראייה המחושב (FR-D-324: null = חסר)
+    visible:   j['visible'] == true,               // סטטוס נראות מהשרת (FR-D-324: null אינו "גלוי")
+    unknown:   j['visible'] == null,               // FR-D-324: null מהשרת = "לא ידוע"
   );
 }
 

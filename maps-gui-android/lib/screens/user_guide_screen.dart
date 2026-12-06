@@ -5,9 +5,31 @@
 import 'package:flutter/material.dart'; // רכיבי הממשק
 import 'package:flutter/services.dart' show rootBundle; // קריאת הנכס מתוך ה-APK
 import 'package:shared_preferences/shared_preferences.dart'; // זיכרון "המדריך כבר הוצג" בין הפעלות
+import '../services/file_bridge.dart'; // FR-D-325: שמירת המדריך המלא דרך חלון הקבצים של אנדרואיד
 
 /// נתיב הנכס בתוך ה-APK — חייב להתאים ל-pubspec.yaml ול-build_apk.ps1
 const String kUserGuideAsset = 'assets/user_guide.md';
+
+/// FR-D-325: המדריך המלא (Word, עם הדוגמאות והצילומים) — חייב להתאים ל-pubspec.yaml ול-build_apk.ps1
+const String kFullManualAsset = 'assets/manual-he.docx';
+
+/// FR-D-325: סוג הקובץ של Word (docx), לחלון השמירה ולפתיחה
+const String _kDocxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/// FR-D-325: שומר את המדריך המלא לקובץ שהמשתמש בוחר ופותח אותו, ומדווח בשורת הודעה
+Future<void> saveFullManual(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context); // FR-D-325: לשורת ההודעה (נלקח לפני ה-await)
+  messenger.showSnackBar(const SnackBar(content: Text('בוחרים מקום לשמירת המדריך המלא (כ-27 מגה)…'), duration: Duration(seconds: 2))); // FR-D-325: מה עומד לקרות
+  try {
+    final r = await FileBridge.saveAsset(kFullManualAsset, 'מדריך-maps-gui.docx', _kDocxMime); // FR-D-325: שמירה ופתיחה
+    if (r == null) return; // FR-D-325: המשתמש ביטל — בלי הודעה
+    messenger.showSnackBar(SnackBar(content: Text(r == 'opened' // FR-D-325: התוצאה
+        ? 'המדריך נשמר ונפתח' // FR-D-325: נפתח באפליקציה חיצונית
+        : 'המדריך נשמר. כדי לפתוח אותו צריך אפליקציה שקוראת קובצי Word (Word / Google Docs)'))); // FR-D-325: אין מציג במכשיר
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('$e'))); // FR-D-325: כשל — ההודעה מהגשר
+  }
+}
 
 /// מפתח ההעדפה: המדריך הוצג אוטומטית אחרי ההתקנה (פעם אחת בלבד)
 const String _kGuideShownKey = 'user_guide_shown_v1';
@@ -36,7 +58,16 @@ class UserGuideScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl, // עברית — מימין לשמאל
       child: Scaffold(
-        appBar: AppBar(title: const Text('📖 מדריך הפעלה')), // כותרת + חזרה
+        appBar: AppBar(
+          title: const Text('📖 מדריך הפעלה'), // כותרת + חזרה
+          actions: [ // FR-D-325: כפתור המדריך המלא בפס העליון
+            Builder(builder: (ctx) => TextButton.icon( // FR-D-325: Builder — הקשר מתחת ל-Scaffold, לשורת ההודעה
+              onPressed: () => saveFullManual(ctx), // FR-D-325: שמירה ופתיחה
+              icon: const Text('📄', style: TextStyle(fontSize: 18)), // FR-D-325: סמל מסמך
+              label: const Text('מדריך מלא (Word)'), // FR-D-325: התווית
+            )),
+          ],
+        ),
         body: FutureBuilder<String>(
           future: rootBundle.loadString(kUserGuideAsset), // הקובץ מתוך ה-APK
           builder: (context, snap) {

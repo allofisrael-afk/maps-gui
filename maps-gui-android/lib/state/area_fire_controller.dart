@@ -252,6 +252,9 @@ class AreaFireController extends ChangeNotifier {
     final lines = <String>['✅ ${s['pairs_feasible']} מתוך ${s['pairs']} זוגות אפשריים · ${s['trajectories_feasible']} מסלולים אפשריים (מתוך ${s['trajectories_checked']} שנבדקו).']; // ספירות
     final rej = (s['rejected'] as Map).entries.where((e) => (e.value as num) > 0).map((e) => '${rejectNames[e.key] ?? e.key}: ${e.value}').toList(); // פסילות
     if (rej.isNotEmpty) lines.add('נפסלו: ${rej.join(' · ')}'); // פירוט
+    if (((s['terrain_unknown'] as num?) ?? 0) > 0) { // FR-D-324 (R-09, D-M7): מסלולים שבדיקת הרכס שלהם חלקית
+      lines.add('❓ ${s['terrain_unknown']} מסלולים עם בדיקת רכס חלקית: חסרים נתוני גובה בדרך, ולכן לא ידוע אם הם עוברים מעל השטח.'); // FR-D-324: נוסח כמו בדסקטופ
+    }
     if ((v['checked'] ?? 0) as num > 0) lines.add('דיוק (מדגם ${v['checked']}): החטאה מרבית ${v['miss_max_m']} מ\', RMS ${v['miss_rms_m']} מ\'; שגיאת הגבהה עד ${v['qe_err_max_mils']} מיל.'); // אימות
     if ((s['met'] ?? '').toString().isNotEmpty) lines.add('${s['met_stale'] == true ? '⚠️ ' : ''}מטאו: ${s['met']}'); // FR-D-299: מקור התחזית, ואזהרה אם היא שמורה (השליפה נכשלה)
     if (r['rows_sampled'] == true) lines.add('🗺️ במפה מדגם אחיד של ${(r['rows'] as List).length} מסלולים מתוך ${r['rows_total']}. הסינון, הציור והצביעה הם על המדגם; הסיכום, מפות החום וה-CSV — על כולם.'); // FR-D-310: מדגם
@@ -265,10 +268,13 @@ class AreaFireController extends ChangeNotifier {
           '${detected - (trk ? tracked : detected)} זוהו בלי מעקב, ${fs['trajectories_unseen']} לא זוהו כלל.'); // מסלולים
       String pc(String k) => '${(100 * ((pb[k] as num?) ?? 0) / pt).round()}%'; // אחוז נקודות
       final errs = [for (final x in (vv['radars'] as List?) ?? const []) if ((x as Map)['error'] != null) ' ⚠️ ${x['name']}: ${x['error']}'].join(); // שגיאות מכ"ם
-      lines.add('נקודות: עיוור לדופלר ${pc('doppler_blind')} · חסום ${pc('blocked')} · מחוץ לטווח ${pc('out_of_range')}.$errs'); // למה לא נצפה
+      lines.add('נקודות: עיוור לדופלר ${pc('doppler_blind')} · חסום ${pc('blocked')} · '
+          '${((pb['unknown'] as num?) ?? 0) > 0 ? 'לא ידוע (חסרים נתוני גובה) ${pc('unknown')} · ' : ''}' // FR-D-324 (R-09): אחוז "לא ידוע"
+          'מחוץ לטווח ${pc('out_of_range')}.$errs'); // למה לא נצפה
     } else if (vv != null) { // קו ראייה
       final vs = vv['summary'] as Map; // סיכום
-      lines.add('🎨 ${vs['radars']} מכ"מים: ${vs['trajectories_seen_any']} מסלולים נצפים בחלקם, ${vs['trajectories_seen_full']} במלואם, ${vs['trajectories_unseen']} לא נצפים כלל.'); // שורה
+      lines.add('🎨 ${vs['radars']} מכ"מים: ${vs['trajectories_seen_any']} מסלולים נצפים בחלקם, ${vs['trajectories_seen_full']} במלואם, ${vs['trajectories_unseen']} לא נצפים כלל.'
+          '${((vs['points_unknown'] as num?) ?? 0) > 0 ? ' ${vs['points_unknown']} נקודות "לא ידוע" (חסרים נתוני גובה).' : ''}'); // שורה. FR-D-324: + ספירת "לא ידוע"
     } else if (cur?.visSig != null && (sitesSrc?.call() ?? const []).isEmpty) { // בלי מכ"מים
       lines.add('אין מכ"מים מוצבים — הכול אדום.'); // החלטה 14
     }
@@ -298,7 +304,7 @@ class AreaFireController extends ChangeNotifier {
   /// FR-D-310: קוד מצב (area_track.CODES) → מפתח הצבע של בדיקת המעקב; 3 במצב מעקב = "גילוי בלי מעקב", כמו בדסקטופ.
   static String codeKey(int c, bool trackMode) {
     if (c == 3) return trackMode ? 'detected_untracked' : 'detected'; // מזוהה
-    const keys = ['out_of_range', 'blocked', 'doppler_blind', 'detected', 'coasting', 'tracked']; // שאר המצבים
+    const keys = ['out_of_range', 'blocked', 'doppler_blind', 'detected', 'coasting', 'tracked', 'unknown']; // שאר המצבים (FR-D-324: 6 = לא ידוע)
     return c >= 0 && c < keys.length ? keys[c] : 'out_of_range'; // המפתח
   }
 
@@ -307,7 +313,7 @@ class AreaFireController extends ChangeNotifier {
     final v = rn?.vis; if (v == null) return null; // לא נצבע
     if (v['mode'] == 'full') { // בדיקה מלאה
       final st = (v['states'] as List)[i] as List, by = (((v['rows'] as List)[i] as Map)['by'] as num?)?.toInt() ?? 0; // מצבים וביטים
-      return [for (final c in st) (c as num) >= 3 ? (by == 0 ? 1 : by) : 0]; // מסיכה
+      return [for (final c in st) ((c as num) >= 3 && c <= 5) ? (by == 0 ? 1 : by) : 0]; // מסיכה. FR-D-324: קודים 3–5 בלבד (6 = לא ידוע, לא נצפה)
     }
     final m = (v['masks'] as List?)?[i] as List?; // קו ראייה
     return m == null ? null : [for (final x in m) (x as num).toInt()]; // המסיכה

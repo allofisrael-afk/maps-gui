@@ -1,0 +1,273 @@
+
+######## 02_quick_start.md: 23 English tokens
+G 02_quick_start.md:4 Line || - **מסלול א, Desktop ב-Windows:** פותחים את האפליקציה, מפעילים את השרתים, יוצרים מפה ומחשבים קו ראייה (Line of Sight) ראשון.
+G 02_quick_start.md:4 of || - **מסלול א, Desktop ב-Windows:** פותחים את האפליקציה, מפעילים את השרתים, יוצרים מפה ומחשבים קו ראייה (Line of Sight) ראשון.
+G 02_quick_start.md:4 Sight || - **מסלול א, Desktop ב-Windows:** פותחים את האפליקציה, מפעילים את השרתים, יוצרים מפה ומחשבים קו ראייה (Line of Sight) ראשון.
+- 02_quick_start.md:10 harness || - **Desktop:** האפליקציה הופעלה מעותק מבודד של הקוד, עם סביבת ה-Python הקיימת של הפרויקט. לא הותקנה אף חבילה. סקריפט בדיקה (harness) הפעיל את החלון הא
+- 02_quick_start.md:11 adb || - **Android:** קובץ ה-APK הקיים (גרסה 2.1.0) הותקן באמולטור הקיים (Pixel 6, ‏Android 14) בעזרת הכלי adb.
+G 02_quick_start.md:71 Above || | ייחוס | מעל הקרקע (Above Ground Level, ‏AGL) או מעל פני הים (Mean Sea Level, ‏MSL) | מעל הקרקע (AGL) |
+G 02_quick_start.md:71 Ground || | ייחוס | מעל הקרקע (Above Ground Level, ‏AGL) או מעל פני הים (Mean Sea Level, ‏MSL) | מעל הקרקע (AGL) |
+G 02_quick_start.md:71 Level || | ייחוס | מעל הקרקע (Above Ground Level, ‏AGL) או מעל פני הים (Mean Sea Level, ‏MSL) | מעל הקרקע (AGL) |
+G 02_quick_start.md:71 Mean || | ייחוס | מעל הקרקע (Above Ground Level, ‏AGL) או מעל פני הים (Mean Sea Level, ‏MSL) | מעל הקרקע (AGL) |
+G 02_quick_start.md:71 Sea || | ייחוס | מעל הקרקע (Above Ground Level, ‏AGL) או מעל פני הים (Mean Sea Level, ‏MSL) | מעל הקרקע (AGL) |
+- 02_quick_start.md:121 WeatherServer || | ביומן: "שגיאה בהפעלת WeatherServer: …" | השרת לא הצליח לעלות | בודקים שהסביבה מותקנת ([פרק 3](03_install_config.md)), ומנסים "עצור שרתים" ואז "הפעל 
+- 02_quick_start.md:135 GeoServer || - ב"דשבורד תהליכים", בלשונית "שרתים ומטריקות", שלושת השרתים מסומנים "● פעיל": ‏GeoServer על 5003, ‏WeatherServer על 5002 ו-FlightServer על 5004 (אומת 
+- 02_quick_start.md:135 FlightServer || - ב"דשבורד תהליכים", בלשונית "שרתים ומטריקות", שלושת השרתים מסומנים "● פעיל": ‏GeoServer על 5003, ‏WeatherServer על 5002 ו-FlightServer על 5004 (אומת 
+- 02_quick_start.md:189 contributors || - **למטה:** שורת הייחוס "© OpenStreetMap contributors · Data: Open-Meteo.com · SRTM courtesy of USGS", ושלוש לשוניות: "טיסות", "מיקום" ו"שכבות".
+- 02_quick_start.md:189 Data || - **למטה:** שורת הייחוס "© OpenStreetMap contributors · Data: Open-Meteo.com · SRTM courtesy of USGS", ושלוש לשוניות: "טיסות", "מיקום" ו"שכבות".
+G 02_quick_start.md:189 com || - **למטה:** שורת הייחוס "© OpenStreetMap contributors · Data: Open-Meteo.com · SRTM courtesy of USGS", ושלוש לשוניות: "טיסות", "מיקום" ו"שכבות".
+- 02_quick_start.md:189 courtesy || - **למטה:** שורת הייחוס "© OpenStreetMap contributors · Data: Open-Meteo.com · SRTM courtesy of USGS", ושלוש לשוניות: "טיסות", "מיקום" ו"שכבות".
+G 02_quick_start.md:200 RUN || | קלט | ‏APK גרסה 2.1.0, אמולטור Pixel 6 עם Android 14. האפליקציה לא הייתה מותקנת לפני כן | | RUN_PLAN, ‏E-01 |
+- 02_quick_start.md:200 PLAN || | קלט | ‏APK גרסה 2.1.0, אמולטור Pixel 6 עם Android 14. האפליקציה לא הייתה מותקנת לפני כן | | RUN_PLAN, ‏E-01 |
+G 02_quick_start.md:213 debug || | ההתקנה של גרסה חדשה מעל ישנה נכשלת | הקובץ החדש נחתם במפתח אחר. הקבצים נחתמים במפתח debug של המחשב שבנה אותם | מסירים את הגרסה הקודמת ומתקינים מחדש.
+- 02_quick_start.md:216 isn't || | הודעת מערכת "isn't responding" באמולטור | עומס על האמולטור, לא האפליקציה | מקישים "Wait" (אומת בהרצה: הרצה E) |
+- 02_quick_start.md:216 responding || | הודעת מערכת "isn't responding" באמולטור | עומס על האמולטור, לא האפליקציה | מקישים "Wait" (אומת בהרצה: הרצה E) |
+- 02_quick_start.md:216 Wait || | הודעת מערכת "isn't responding" באמולטור | עומס על האמולטור, לא האפליקציה | מקישים "Wait" (אומת בהרצה: הרצה E) |
+
+######## 06_processes.md: 123 English tokens
+- 06_processes.md:30 wa-status || | 6.20 | עדכוני סטטוס לוואטסאפ (wa-status) | תפעול | א |
+- 06_processes.md:58 Tiles || - חיבור לאינטרנט: ספריית המפה (Leaflet) ואריחי המפה (Tiles, התמונות שמרכיבות את המפה) נטענים מהרשת (אומת בקוד).
+- 06_processes.md:60 Ports || - **אזהרה:** כל תוכנה אחרת במחשב שמשתמשת בפורטים (Ports, "דלתות" תקשורת מקומיות) 5002, 5003 או 5004 תיסגר בכוח בפתיחת האפליקציה, בלי שאלה (אומת בקוד).
+- 06_processes.md:63 Terminal || 1. פותחים חלון פקודות (Terminal) **בתיקייה הראשית של הפרויקט** (התיקייה שבה נמצא הקובץ `main.py`).
+G 06_processes.md:70 Token || - נוצר טוקן הפעלה (Token, סיסמה זמנית) שמגן על השרתים המקומיים מפני דפים זרים.
+- 06_processes.md:109 Servers || מפעילים את שלושת השרתים (Servers) המקומיים שמבצעים את החישובים ומביאים נתונים: WeatherServer (פורט 5002: מזג אוויר, גבהים, כל כלי המכ"ם והבליסטיקה), G
+- 06_processes.md:109 WeatherServer || מפעילים את שלושת השרתים (Servers) המקומיים שמבצעים את החישובים ומביאים נתונים: WeatherServer (פורט 5002: מזג אוויר, גבהים, כל כלי המכ"ם והבליסטיקה), G
+- 06_processes.md:109 GeoServer || מפעילים את שלושת השרתים (Servers) המקומיים שמבצעים את החישובים ומביאים נתונים: WeatherServer (פורט 5002: מזג אוויר, גבהים, כל כלי המכ"ם והבליסטיקה), G
+- 06_processes.md:109 FlightServer || מפעילים את שלושת השרתים (Servers) המקומיים שמבצעים את החישובים ומביאים נתונים: WeatherServer (פורט 5002: מזג אוויר, גבהים, כל כלי המכ"ם והבליסטיקה), G
+- 06_processes.md:140 PID || - **פלט בדשבורד** (לשונית "שרתים ומטריקות", 1:18 דקות אחרי ההפעלה): GeoServer בפורט 5003, ‏WeatherServer בפורט 5002 ו-FlightServer בפורט 5004, כולם "●
+- 06_processes.md:177 Ctrl+Z || 4. **מה האיפוס לא מנקה:** הכלי הבליסטי, בדיקות מעקב המכ"ם, הצבת המכ"ם, ירי מאזור לאזור, המכ"מים המוצבים ומחסנית הביטול (Ctrl+Z) (אומת בהרצה: B4-RST-02
+- 06_processes.md:194 console || - **הסבר:** שלוש ההודעות באותה שנייה מעידות שהמפה נוצרה ונטענה כמו שצריך. בהרצה זו לא היו שגיאות בדף המפה (אומת בהרצה: D-E2E-08, "console errors: none
+- 06_processes.md:194 errors || - **הסבר:** שלוש ההודעות באותה שנייה מעידות שהמפה נוצרה ונטענה כמו שצריך. בהרצה זו לא היו שגיאות בדף המפה (אומת בהרצה: D-E2E-08, "console errors: none
+- 06_processes.md:194 none || - **הסבר:** שלוש ההודעות באותה שנייה מעידות שהמפה נוצרה ונטענה כמו שצריך. בהרצה זו לא היו שגיאות בדף המפה (אומת בהרצה: D-E2E-08, "console errors: none
+- 06_processes.md:254 Coordinates || מציגים על המפה סמן בנקודה שהקלדתם, עם מזג האוויר והגובה במקום. "נ.צ" = נקודת ציון (Coordinates): קו רוחב (LAT) וקו אורך (LON) במעלות עשרוניות.
+G 06_processes.md:254 LAT || מציגים על המפה סמן בנקודה שהקלדתם, עם מזג האוויר והגובה במקום. "נ.צ" = נקודת ציון (Coordinates): קו רוחב (LAT) וקו אורך (LON) במעלות עשרוניות.
+- 06_processes.md:254 LON || מציגים על המפה סמן בנקודה שהקלדתם, עם מזג האוויר והגובה במקום. "נ.צ" = נקודת ציון (Coordinates): קו רוחב (LAT) וקו אורך (LON) במעלות עשרוניות.
+G 06_processes.md:308 Geocoding || מקלידים שם של מקום ומקבלים את מזג האוויר שם, וגם את גבולות המקום מסומנים באדום על המפה. איתור מקום לפי שם נקרא גיאוקוד (Geocoding). השירות שמבצע אותו 
+G 06_processes.md:318 Enter || 3. לוחצים Enter או "שלח". השם נרשם בקובץ `city_log.txt`.
+- 06_processes.md:326 rings || - **פלט:** קו רוחב 31.7788472, קו אורך 35.2257856, גבול קיים, 4 חלקים (rings=4).
+- 06_processes.md:328 qzxqzxqzx-nowhere || - **מקום שלא קיים:** "qzxqzxqzx-nowhere" החזיר "לא נמצא" (אומת בהרצה: C-GEO-03).
+G 06_processes.md:332 Area || - **מקום אחר לגמרי בעולם.** החיפוש לא מוגבל לישראל. "Area C" החזיר מקום בקנדה (אומת בהרצה: C-GEO-02). **תיקון:** לבדוק על המפה היכן הסמן נחת. להוסיף ל
+G 06_processes.md:388 Quota || - **"לא ניתן להחזיר נתוני מזג האוויר: HTTP 429"**: המכסה (Quota, מספר הבקשות המותר) של השירות נוצלה. ההודעה לא מסבירה זאת (אומת בהרצה: B4-WX-07). **תי
+- 06_processes.md:436 southwest || | בלי הפינה הצפון-מזרחית | 400 "חסרים southwest/northeast" (B2-TG-02) |
+- 06_processes.md:436 northeast || | בלי הפינה הצפון-מזרחית | 400 "חסרים southwest/northeast" (B2-TG-02) |
+G 06_processes.md:505 Notice || מציגים על המפה אזורים מתוך הודעות NOTAM (Notice to Airmen, הודעות לטייסים) של רשות שדות התעופה, שרלוונטיות לרחפנים. האזורים מוצגים **כדי להימנע מהם**,
+G 06_processes.md:505 to || מציגים על המפה אזורים מתוך הודעות NOTAM (Notice to Airmen, הודעות לטייסים) של רשות שדות התעופה, שרלוונטיות לרחפנים. האזורים מוצגים **כדי להימנע מהם**,
+G 06_processes.md:505 Airmen || מציגים על המפה אזורים מתוך הודעות NOTAM (Notice to Airmen, הודעות לטייסים) של רשות שדות התעופה, שרלוונטיות לרחפנים. האזורים מוצגים **כדי להימנע מהם**,
+- 06_processes.md:527 UAVS || - **אזורים חסרים:** הודעות שבהן מילת המפתח מופיעה ברבים (למשל UAVS או HELICOPTERS) לא מסווגות ונזרקות בלי ספירה (אומת בהרצה: B2-NOTAM-CAT-07 עד 10, ‏B
+- 06_processes.md:527 HELICOPTERS || - **אזורים חסרים:** הודעות שבהן מילת המפתח מופיעה ברבים (למשל UAVS או HELICOPTERS) לא מסווגות ונזרקות בלי ספירה (אומת בהרצה: B2-NOTAM-CAT-07 עד 10, ‏B
+G 06_processes.md:550 UAV || - **"🛡️ אזורי תיאום כטב"ם"**: אזורים שבהם הטסת כטב"ם (UAV, כלי טיס בלתי מאויש) דורשת אישור מראש.
+G 06_processes.md:551 Control || - **"✈️ גבולות CTR שדות תעופה"**: אזורי הפיקוח של שדות התעופה (CTR, Control Zone). המקור לפי הקוד הוא פרסום תעופתי רשמי (AIP).
+G 06_processes.md:551 Zone || - **"✈️ גבולות CTR שדות תעופה"**: אזורי הפיקוח של שדות התעופה (CTR, Control Zone). המקור לפי הקוד הוא פרסום תעופתי רשמי (AIP).
+- 06_processes.md:551 AIP || - **"✈️ גבולות CTR שדות תעופה"**: אזורי הפיקוח של שדות התעופה (CTR, Control Zone). המקור לפי הקוד הוא פרסום תעופתי רשמי (AIP).
+- 06_processes.md:653 ELY12 || - **התאמה חלקית:** הקלט "LY1" החזיר את הטיסה "ELY12" (B2-FLT-M-01, נכשל).
+- 06_processes.md:682 Log || היומן (Log) מציג כל פעולה ותוצאתה, עם תאריך ושעה. משתמשים בו כדי לבדוק אם פעולה הצליחה, ולאבחן תקלות. אפשר לשמור אותו לקובץ.
+- 06_processes.md:691 txt || 4. **💾 "שמור לוגים לקובץ טקסט":** נפתח חלון "שמור לוגים לקובץ", בוחרים שם קובץ עם סיומת ‎.txt. נשמרות עד 500 השורות האחרונות, בקידוד UTF-8, וביומן מופ
+- 06_processes.md:691 UTF-8 || 4. **💾 "שמור לוגים לקובץ טקסט":** נפתח חלון "שמור לוגים לקובץ", בוחרים שם קובץ עם סיומת ‎.txt. נשמרות עד 500 השורות האחרונות, בקידוד UTF-8, וביומן מופ
+- 06_processes.md:770 Dashboard || חלון מעקב (Dashboard) שמראה אם השרתים חיים, כמה משאבים הם צורכים, אילו בקשות הגיעו אליהם, ומריץ בדיקת תקינות (Health Check) וסריקת אבטחה (Security Sca
+G 06_processes.md:770 Health || חלון מעקב (Dashboard) שמראה אם השרתים חיים, כמה משאבים הם צורכים, אילו בקשות הגיעו אליהם, ומריץ בדיקת תקינות (Health Check) וסריקת אבטחה (Security Sca
+G 06_processes.md:770 Check || חלון מעקב (Dashboard) שמראה אם השרתים חיים, כמה משאבים הם צורכים, אילו בקשות הגיעו אליהם, ומריץ בדיקת תקינות (Health Check) וסריקת אבטחה (Security Sca
+G 06_processes.md:770 Security || חלון מעקב (Dashboard) שמראה אם השרתים חיים, כמה משאבים הם צורכים, אילו בקשות הגיעו אליהם, ומריץ בדיקת תקינות (Health Check) וסריקת אבטחה (Security Sca
+G 06_processes.md:770 Scan || חלון מעקב (Dashboard) שמראה אם השרתים חיים, כמה משאבים הם צורכים, אילו בקשות הגיעו אליהם, ומריץ בדיקת תקינות (Health Check) וסריקת אבטחה (Security Sca
+- 06_processes.md:779 CPU || 2. **לשונית "סקירה":** רשת של 3×3 שעונים: GeoServer, ‏WeatherServer ו-FlightServer מול "תקינות", "עומס" ו"אבטחה". השעונים מתמלאים רק אחרי "▶ הרץ הכל".
+G 06_processes.md:796 ms || | WeatherServer | 3.0% | 119 MB | 2 ms | 2/45 |
+- 06_processes.md:813 medium || - **סריקת האבטחה לא הורצה על המחשב האמיתי.** היא נבדקה רק עם קריאות מערכת מדומות בהרצה B2, ובלי אף קריאה אמיתית למערכת (אומת בהרצה: B2-DASH-21). תצוגת
+G 06_processes.md:845 Regression || מוודאים שהמנועים והשרתים עדיין עובדים כמו קודם. חבילת רגרסיה (Regression suite) היא סדרת בדיקות שחוזרים עליה אחרי כל שינוי. מריצים לפני כל שחרור גרסה,
+- 06_processes.md:845 suite || מוודאים שהמנועים והשרתים עדיין עובדים כמו קודם. חבילת רגרסיה (Regression suite) היא סדרת בדיקות שחוזרים עליה אחרי כל שינוי. מריצים לפני כל שחרור גרסה,
+G 06_processes.md:863 fuzz || - השלישית מריצה את הרגרסיה המלאה. `--full` מוסיף בדיקת קלט חריג ארוכה (fuzz).
+- 06_processes.md:884 default || - **הסבר התוצאה:** הכישלון היחיד, בבדיקה "default_path מחוץ לריפו", נגרם מסביבת הבידוד עצמה. בהרצה חוזרת, עם הגדרה מתוקנת, עברו 13 מתוך 13. בבדיקות הש
+G 06_processes.md:884 path || - **הסבר התוצאה:** הכישלון היחיד, בבדיקה "default_path מחוץ לריפו", נגרם מסביבת הבידוד עצמה. בהרצה חוזרת, עם הגדרה מתוקנת, עברו 13 מתוך 13. בבדיקות הש
+- 06_processes.md:913 Package || יוצרים קובץ התקנה לאנדרואיד (APK, Android Package) מקוד המקור. עושים זאת רק כשסוגרים גרסה, ורק באישור.
+- 06_processes.md:935 release || - הורדת חבילות, ובניית גרסת release.
+G 06_processes.md:968 Emulator || מתקינים את האפליקציה על טלפון אנדרואיד, או על אמולטור (Emulator, טלפון מדומה במחשב) לבדיקה.
+G 06_processes.md:973 Debug || - **אמולטור:** בשלב הבדיקות שימש האמולטור הקיים `bonus34`, שרץ בתוך WSL, עם כלי השליטה `adb` (Android Debug Bridge) מה-SDK שכבר היה מותקן (אומת בהרצה:
+- 06_processes.md:973 Bridge || - **אמולטור:** בשלב הבדיקות שימש האמולטור הקיים `bonus34`, שרץ בתוך WSL, עם כלי השליטה `adb` (Android Debug Bridge) מה-SDK שכבר היה מותקן (אומת בהרצה:
+- 06_processes.md:998 isn't || - **חלונות מערכת "isn't responding" באמולטור**, עם הכפתורים "Close app" ו-"Wait". זה נובע מהאמולטור העמוס, לא מהאפליקציה (אומת בהרצה, הרצה E). **תיקון
+- 06_processes.md:998 responding || - **חלונות מערכת "isn't responding" באמולטור**, עם הכפתורים "Close app" ו-"Wait". זה נובע מהאמולטור העמוס, לא מהאפליקציה (אומת בהרצה, הרצה E). **תיקון
+- 06_processes.md:998 Close || - **חלונות מערכת "isn't responding" באמולטור**, עם הכפתורים "Close app" ו-"Wait". זה נובע מהאמולטור העמוס, לא מהאפליקציה (אומת בהרצה, הרצה E). **תיקון
+G 06_processes.md:998 app || - **חלונות מערכת "isn't responding" באמולטור**, עם הכפתורים "Close app" ו-"Wait". זה נובע מהאמולטור העמוס, לא מהאפליקציה (אומת בהרצה, הרצה E). **תיקון
+- 06_processes.md:998 Wait || - **חלונות מערכת "isn't responding" באמולטור**, עם הכפתורים "Close app" ו-"Wait". זה נובע מהאמולטור העמוס, לא מהאפליקציה (אומת בהרצה, הרצה E). **תיקון
+- 06_processes.md:1026 Apache-2 || - Python, והספרייה `neonize` בגרסה 0.12.4 (Apache-2.0) (אומת בקוד, לפי ה-README).
+- 06_processes.md:1026 README || - Python, והספרייה `neonize` בגרסה 0.12.4 (Apache-2.0) (אומת בקוד, לפי ה-README).
+- 06_processes.md:1057 Task || 6. פקודות נוספות: `test` (הודעת בדיקה), ‏`daily` (סיכום יומי, לתזמון ב-Task Scheduler) ו-`send-file --path <קובץ>` (שליחת קובץ, למשל APK) (אומת בקוד).
+- 06_processes.md:1057 Scheduler || 6. פקודות נוספות: `test` (הודעת בדיקה), ‏`daily` (סיכום יומי, לתזמון ב-Task Scheduler) ו-`send-file --path <קובץ>` (שליחת קובץ, למשל APK) (אומת בקוד).
+- 06_processes.md:1059 password || 8. **סינון אוטומטי לפני כל שליחה:** מילים כמו token, ‏password ו-key עם הערך שאחריהן, שורות בסגנון `.env`, כתובות דוא"ל, מספרי טלפון, זוגות קואורדינטו
+G 06_processes.md:1059 key || 8. **סינון אוטומטי לפני כל שליחה:** מילים כמו token, ‏password ו-key עם הערך שאחריהן, שורות בסגנון `.env`, כתובות דוא"ל, מספרי טלפון, זוגות קואורדינטו
+- 06_processes.md:1106 SUMMARY || לא רלוונטי. בהרצה B3 נבדק שרת ה-Web בסביבה מבודדת, בלי פריסה: 67 בדיקות עברו ו-30 נכשלו (אומת בהרצה: B3 SUMMARY).
+G 06_processes.md:1142 Line || הכלי בודק אם יש קו ראייה (Line of Sight, LOS) בין צופה לבין יעד מעל פני השטח. הוא מתחשב בעקמומיות כדור הארץ ובשבירת האור באטמוספרה. מפעילים אותו כשרוצ
+G 06_processes.md:1142 of || הכלי בודק אם יש קו ראייה (Line of Sight, LOS) בין צופה לבין יעד מעל פני השטח. הוא מתחשב בעקמומיות כדור הארץ ובשבירת האור באטמוספרה. מפעילים אותו כשרוצ
+G 06_processes.md:1142 Sight || הכלי בודק אם יש קו ראייה (Line of Sight, LOS) בין צופה לבין יעד מעל פני השטח. הוא מתחשב בעקמומיות כדור הארץ ובשבירת האור באטמוספרה. מפעילים אותו כשרוצ
+G 06_processes.md:1168 Above || מונחים: **מעל הקרקע** (Above Ground Level, AGL) פירושו גובה מעל השטח בנקודה. **מעל פני הים** (Mean Sea Level, MSL) פירושו גובה מוחלט. "א"ר" הם אלפי רג
+G 06_processes.md:1168 Ground || מונחים: **מעל הקרקע** (Above Ground Level, AGL) פירושו גובה מעל השטח בנקודה. **מעל פני הים** (Mean Sea Level, MSL) פירושו גובה מוחלט. "א"ר" הם אלפי רג
+G 06_processes.md:1168 Level || מונחים: **מעל הקרקע** (Above Ground Level, AGL) פירושו גובה מעל השטח בנקודה. **מעל פני הים** (Mean Sea Level, MSL) פירושו גובה מוחלט. "א"ר" הם אלפי רג
+G 06_processes.md:1168 Mean || מונחים: **מעל הקרקע** (Above Ground Level, AGL) פירושו גובה מעל השטח בנקודה. **מעל פני הים** (Mean Sea Level, MSL) פירושו גובה מוחלט. "א"ר" הם אלפי רג
+G 06_processes.md:1168 Sea || מונחים: **מעל הקרקע** (Above Ground Level, AGL) פירושו גובה מעל השטח בנקודה. **מעל פני הים** (Mean Sea Level, MSL) פירושו גובה מוחלט. "א"ר" הם אלפי רג
+- 06_processes.md:1223 tooltip || - הכפתור 👁 נמצא בסרגל העליון (tooltip `קו ראייה` / `בטל קו ראייה`). הטופס נפתח בצד שמאל למעלה (אומת בקוד).
+G 06_processes.md:1233 Radial || ### 6.23 רדיוס ראייה (Radial LOS)
+G 06_processes.md:1264 min || המגבלות שבמסך (min/max) לא נאכפות במסך עצמו. השרת הוא שמצמיד את הערכים, בלי הודעה (אומת בקוד).
+- 06_processes.md:1264 max || המגבלות שבמסך (min/max) לא נאכפות במסך עצמו. השרת הוא שמצמיד את הערכים, בלי הודעה (אומת בקוד).
+G 06_processes.md:1329 Doppler || הכלי מדמה מכ"ם דופלר (Doppler) ומראה באילו כיוונים ועד איזה מרחק הוא יגלה מטרה. הוא משלב שלוש בדיקות לכל קרן:
+- 06_processes.md:1356 L-band || | | `תדר עבודה` | L-band 1.3 / S-band 3 / C-band 5 / X-band 10 GHz | GHz | 0.1–20 בשרת | S-band 3 GHz |
+- 06_processes.md:1356 S-band || | | `תדר עבודה` | L-band 1.3 / S-band 3 / C-band 5 / X-band 10 GHz | GHz | 0.1–20 בשרת | S-band 3 GHz |
+- 06_processes.md:1356 X-band || | | `תדר עבודה` | L-band 1.3 / S-band 3 / C-band 5 / X-band 10 GHz | GHz | 0.1–20 בשרת | S-band 3 GHz |
+G 06_processes.md:1362 PRF || | `דופלר — האם התנועה מתגלה` | `תדר חזרת פולסים (Hz)` | PRF | Hz | 50–20000 | 1000 |
+G 06_processes.md:1363 MDV || | | `מהירות מינימלית לגילוי (קשר)` | MDV | קשר | 0–200 | 20 |
+G 06_processes.md:1372 Pulse || - **תדר חזרת פולסים** (Pulse Repetition Frequency, PRF) קובע גם את הטווח החד-משמעי (unambiguous range): המרחק המרבי שהמכ"ם יכול למדוד בלי בלבול, c/(2·
+G 06_processes.md:1372 Repetition || - **תדר חזרת פולסים** (Pulse Repetition Frequency, PRF) קובע גם את הטווח החד-משמעי (unambiguous range): המרחק המרבי שהמכ"ם יכול למדוד בלי בלבול, c/(2·
+G 06_processes.md:1372 Frequency || - **תדר חזרת פולסים** (Pulse Repetition Frequency, PRF) קובע גם את הטווח החד-משמעי (unambiguous range): המרחק המרבי שהמכ"ם יכול למדוד בלי בלבול, c/(2·
+G 06_processes.md:1372 unambiguous || - **תדר חזרת פולסים** (Pulse Repetition Frequency, PRF) קובע גם את הטווח החד-משמעי (unambiguous range): המרחק המרבי שהמכ"ם יכול למדוד בלי בלבול, c/(2·
+G 06_processes.md:1372 range || - **תדר חזרת פולסים** (Pulse Repetition Frequency, PRF) קובע גם את הטווח החד-משמעי (unambiguous range): המרחק המרבי שהמכ"ם יכול למדוד בלי בלבול, c/(2·
+G 06_processes.md:1373 Minimum || - **מהירות מינימלית לגילוי** (Minimum Detectable Velocity, MDV) היא המהירות הרדיאלית שמתחתיה המטרה "עיוורת לדופלר".
+G 06_processes.md:1373 Detectable || - **מהירות מינימלית לגילוי** (Minimum Detectable Velocity, MDV) היא המהירות הרדיאלית שמתחתיה המטרה "עיוורת לדופלר".
+G 06_processes.md:1373 Velocity || - **מהירות מינימלית לגילוי** (Minimum Detectable Velocity, MDV) היא המהירות הרדיאלית שמתחתיה המטרה "עיוורת לדופלר".
+G 06_processes.md:1374 Radar || - **שטח חתך רדארי** (Radar Cross Section, RCS) מתאר את גודל המטרה בעיני המכ"ם.
+G 06_processes.md:1374 Cross || - **שטח חתך רדארי** (Radar Cross Section, RCS) מתאר את גודל המטרה בעיני המכ"ם.
+G 06_processes.md:1374 Section || - **שטח חתך רדארי** (Radar Cross Section, RCS) מתאר את גודל המטרה בעיני המכ"ם.
+G 06_processes.md:1375 lobing || - **ריבוד** (lobing) הוא חיזוק ונחלשות של האות בגלל החזרה מהקרקע.
+- 06_processes.md:1540 lng || | `N3127.551 E3359.569 3000` | lat 31.459183, lng 33.992817, alt 3000 | תקין (B4-CR-01) |
+G 06_processes.md:1540 alt || | `N3127.551 E3359.569 3000` | lat 31.459183, lng 33.992817, alt 3000 | תקין (B4-CR-01) |
+G 06_processes.md:1598 Modified || הכלי מחשב מסלול של פגז ארטילרי לפי מודל נקודת מסה מתוקן (Modified Point Mass, MPM), עם רוח, מזג אוויר, קוריוליס (Coriolis) ועקמומיות כדור הארץ. יש בו 
+G 06_processes.md:1598 Point || הכלי מחשב מסלול של פגז ארטילרי לפי מודל נקודת מסה מתוקן (Modified Point Mass, MPM), עם רוח, מזג אוויר, קוריוליס (Coriolis) ועקמומיות כדור הארץ. יש בו 
+G 06_processes.md:1598 Mass || הכלי מחשב מסלול של פגז ארטילרי לפי מודל נקודת מסה מתוקן (Modified Point Mass, MPM), עם רוח, מזג אוויר, קוריוליס (Coriolis) ועקמומיות כדור הארץ. יש בו 
+- 06_processes.md:1598 Coriolis || הכלי מחשב מסלול של פגז ארטילרי לפי מודל נקודת מסה מתוקן (Modified Point Mass, MPM), עם רוח, מזג אוויר, קוריוליס (Coriolis) ועקמומיות כדור הארץ. יש בו 
+- 06_processes.md:1598 Generic || הכלי מחשב מסלול של פגז ארטילרי לפי מודל נקודת מסה מתוקן (Modified Point Mass, MPM), עם רוח, מזג אוויר, קוריוליס (Coriolis) ועקמומיות כדור הארץ. יש בו 
+G 06_processes.md:1598 mm || הכלי מחשב מסלול של פגז ארטילרי לפי מודל נקודת מסה מתוקן (Modified Point Mass, MPM), עם רוח, מזג אוויר, קוריוליס (Coriolis) ועקמומיות כדור הארץ. יש בו 
+G 06_processes.md:1619 hPa || | `טמפ' בקרקע [°C] (ריק=סטנדרט)`, `לחץ בקרקע [hPa] (ריק=סטנדרט)` | °C, hPa | נשלחים **רק** במצב "סטנדרטית" | ריק |
+G 06_processes.md:1627 mil || **מיל** (mil, NATO): 6400 מילים = מעגל מלא, ו-1600 מילים = 90° (אומת בהרצה: B1-23e). **הגבהה** (Quadrant Elevation, QE) היא זווית הקנה מעל האופק.
+G 06_processes.md:1627 NATO || **מיל** (mil, NATO): 6400 מילים = מעגל מלא, ו-1600 מילים = 90° (אומת בהרצה: B1-23e). **הגבהה** (Quadrant Elevation, QE) היא זווית הקנה מעל האופק.
+G 06_processes.md:1627 Quadrant || **מיל** (mil, NATO): 6400 מילים = מעגל מלא, ו-1600 מילים = 90° (אומת בהרצה: B1-23e). **הגבהה** (Quadrant Elevation, QE) היא זווית הקנה מעל האופק.
+G 06_processes.md:1627 Elevation || **מיל** (mil, NATO): 6400 מילים = מעגל מלא, ו-1600 מילים = 90° (אומת בהרצה: B1-23e). **הגבהה** (Quadrant Elevation, QE) היא זווית הקנה מעל האופק.
+- 06_processes.md:1660 step0 || | `טווח זוויות לא תקין` | בטבלה הצעד 0, או "עד" קטן מ"מ-" (אומת בהרצה: B3-29-step0, B3-29-reversed) | לתקן את טווח ההגבהות |
+- 06_processes.md:1660 reversed || | `טווח זוויות לא תקין` | בטבלה הצעד 0, או "עד" קטן מ"מ-" (אומת בהרצה: B3-29-step0, B3-29-reversed) | לתקן את טווח ההגבהות |
+G 06_processes.md:1701 M-of-N || הכלי בודק אם מכ"ם יגלה **ויעקוב** אחרי מטרה לאורך מסלול שלם בזמן. הוא מביא בחשבון את השטח, את משוואת המכ"ם, את הדופלר, את אופן הסריקה (אנטנה מסתובבת א
+G 06_processes.md:1701 coasting || הכלי בודק אם מכ"ם יגלה **ויעקוב** אחרי מטרה לאורך מסלול שלם בזמן. הוא מביא בחשבון את השטח, את משוואת המכ"ם, את הדופלר, את אופן הסריקה (אנטנה מסתובבת א
+- 06_processes.md:1978 M-2084 || - **מצב התחלתי אמיתי** (אומת בהרצה: D-E2E-01, `D_e2e.log`): `{"active_now":"","sites":["EL/M-2084 MMR מסתובב"]}`. כלומר יש מכ"ם מוצב אחד בשם "EL/M-208
+- 06_processes.md:1978 MMR || - **מצב התחלתי אמיתי** (אומת בהרצה: D-E2E-01, `D_e2e.log`): `{"active_now":"","sites":["EL/M-2084 MMR מסתובב"]}`. כלומר יש מכ"ם מוצב אחד בשם "EL/M-208
+- 06_processes.md:2036 Undo || ### 6.32 ביטול וחזרה (Undo/Redo)
+- 06_processes.md:2036 Redo || ### 6.32 ביטול וחזרה (Undo/Redo)
+- 06_processes.md:2061 a1 || - 51 פעולות a1 עד a51: נשארו 50, מ-a2 עד a51.
+- 06_processes.md:2061 a51 || - 51 פעולות a1 עד a51: נשארו 50, מ-a2 עד a51.
+- 06_processes.md:2061 a2 || - 51 פעולות a1 עד a51: נשארו 50, מ-a2 עד a51.
+- 06_processes.md:2070 Backspace || | `Ctrl+Z` בזמן הקלדה בשדה מבטל פעולה על המפה, ולא את ההקלדה | הקיצור מוגדר לכל הדף ומבטל את הביטול הרגיל של השדה (אומת בהרצה: B4-UN-03). זה **באג** |
+
+######## 07_gui_guide.md: 87 English tokens
+G 07_gui_guide.md:1 GUI || # פרק 7: מדריך ה-GUI מסך אחר מסך
+G 07_gui_guide.md:16 Line || | קו ראייה (Line of Sight, LOS) | האם אפשר לראות נקודה אחת מנקודה אחרת, בלי שהשטח מסתיר |
+G 07_gui_guide.md:16 of || | קו ראייה (Line of Sight, LOS) | האם אפשר לראות נקודה אחת מנקודה אחרת, בלי שהשטח מסתיר |
+G 07_gui_guide.md:16 Sight || | קו ראייה (Line of Sight, LOS) | האם אפשר לראות נקודה אחת מנקודה אחרת, בלי שהשטח מסתיר |
+G 07_gui_guide.md:17 Radial || | רדיוס ראייה (Radial LOS) | קווי ראייה מנקודה אחת לכל הכיוונים בגזרה, עד טווח מסוים |
+G 07_gui_guide.md:18 Doppler || | מכ"ם דופלר (Doppler Radar) | מכ"ם שמזהה מטרה לפי התנועה שלה. מטרה שנעה לאט מדי ביחס למכ"ם "נעלמת" לו |
+G 07_gui_guide.md:18 Radar || | מכ"ם דופלר (Doppler Radar) | מכ"ם שמזהה מטרה לפי התנועה שלה. מטרה שנעה לאט מדי ביחס למכ"ם "נעלמת" לו |
+G 07_gui_guide.md:19 Cross || | חתך מכ"ם (Radar Cross Section, RCS) | עד כמה המטרה "נראית" למכ"ם, במטרים רבועים |
+G 07_gui_guide.md:19 Section || | חתך מכ"ם (Radar Cross Section, RCS) | עד כמה המטרה "נראית" למכ"ם, במטרים רבועים |
+G 07_gui_guide.md:21 Above || | AGL / MSL | גובה מעל הקרקע (Above Ground Level) / גובה מעל פני הים (Mean Sea Level) |
+G 07_gui_guide.md:21 Ground || | AGL / MSL | גובה מעל הקרקע (Above Ground Level) / גובה מעל פני הים (Mean Sea Level) |
+G 07_gui_guide.md:21 Level || | AGL / MSL | גובה מעל הקרקע (Above Ground Level) / גובה מעל פני הים (Mean Sea Level) |
+G 07_gui_guide.md:21 Mean || | AGL / MSL | גובה מעל הקרקע (Above Ground Level) / גובה מעל פני הים (Mean Sea Level) |
+G 07_gui_guide.md:21 Sea || | AGL / MSL | גובה מעל הקרקע (Above Ground Level) / גובה מעל פני הים (Mean Sea Level) |
+G 07_gui_guide.md:24 Attribution || | ייחוס (Attribution) | שורת הקרדיט לספקי המפות והנתונים בתחתית המפה. לפי כללי הפרויקט היא חייבת להישאר גלויה |
+- 07_gui_guide.md:64 Ctrl+Z || | מתחתיהם | שני חיצים מעוקלים (ביטול / ביצוע חוזר) | ביטול הפעולה האחרונה על המפה, וביצוע חוזר. קיצורים: Ctrl+Z, ‏Ctrl+Y. עד 50 פעולות אחורה (אומת בהר
+- 07_gui_guide.md:64 Ctrl+Y || | מתחתיהם | שני חיצים מעוקלים (ביטול / ביצוע חוזר) | ביטול הפעולה האחרונה על המפה, וביצוע חוזר. קיצורים: Ctrl+Z, ‏Ctrl+Y. עד 50 פעולות אחורה (אומת בהר
+- 07_gui_guide.md:79 GeoServer || | | **הפעל שרתים** / **עצור שרתים** | מפעיל או עוצר את שלושת השרתים (GeoServer, ‏WeatherServer, ‏FlightServer) | תמיד |
+- 07_gui_guide.md:79 WeatherServer || | | **הפעל שרתים** / **עצור שרתים** | מפעיל או עוצר את שלושת השרתים (GeoServer, ‏WeatherServer, ‏FlightServer) | תמיד |
+- 07_gui_guide.md:79 FlightServer || | | **הפעל שרתים** / **עצור שרתים** | מפעיל או עוצר את שלושת השרתים (GeoServer, ‏WeatherServer, ‏FlightServer) | תמיד |
+G 07_gui_guide.md:84 LAT || | מיקום | **דקור נ.צ** | פותח שתי לשוניות: **קואורדינטות** (שדות LAT, ‏LON וכפתור **שלח**) ו-**עיר** (שדה "הכנס שם עיר" וכפתור **שלח**). מציג סמן עם מ
+- 07_gui_guide.md:84 LON || | מיקום | **דקור נ.צ** | פותח שתי לשוניות: **קואורדינטות** (שדות LAT, ‏LON וכפתור **שלח**) ו-**עיר** (שדה "הכנס שם עיר" וכפתור **שלח**). מציג סמן עם מ
+G 07_gui_guide.md:90 Notice || | | **✈️ NOTAM** (תפריט) | שבע תיבות סימון של אזורי פעילות טיסה (הודעות לטייסים, Notice to Air Missions). הסימון הראשון טוען את הנתונים מהאינטרנט | אח
+G 07_gui_guide.md:90 to || | | **✈️ NOTAM** (תפריט) | שבע תיבות סימון של אזורי פעילות טיסה (הודעות לטייסים, Notice to Air Missions). הסימון הראשון טוען את הנתונים מהאינטרנט | אח
+G 07_gui_guide.md:90 Air || | | **✈️ NOTAM** (תפריט) | שבע תיבות סימון של אזורי פעילות טיסה (הודעות לטייסים, Notice to Air Missions). הסימון הראשון טוען את הנתונים מהאינטרנט | אח
+G 07_gui_guide.md:90 Missions || | | **✈️ NOTAM** (תפריט) | שבע תיבות סימון של אזורי פעילות טיסה (הודעות לטייסים, Notice to Air Missions). הסימון הראשון טוען את הנתונים מהאינטרנט | אח
+- 07_gui_guide.md:162 maps-gui || **הודעות:** "נדרשים שם וסוג", "השם כבר קיים", "בחר קודם מכ"ם פעיל", "לחץ על המפה למיקום המכ"ם", "✔ נשמר", "✔ המכ"ם הוצב", "הקובץ אינו JSON תקין", "זה 
+- 07_gui_guide.md:238 S-band || | | **תדר עבודה** | S-band (3 GHz). אפשרויות: L-band ‏1.3, ‏S-band ‏3, ‏C-band ‏5, ‏X-band ‏10 GHz (פסי תדר של מכ"ם) |
+- 07_gui_guide.md:238 L-band || | | **תדר עבודה** | S-band (3 GHz). אפשרויות: L-band ‏1.3, ‏S-band ‏3, ‏C-band ‏5, ‏X-band ‏10 GHz (פסי תדר של מכ"ם) |
+- 07_gui_guide.md:238 X-band || | | **תדר עבודה** | S-band (3 GHz). אפשרויות: L-band ‏1.3, ‏S-band ‏3, ‏C-band ‏5, ‏X-band ‏10 GHz (פסי תדר של מכ"ם) |
+- 07_gui_guide.md:242 Phased || | **סוג אנטנה** | **סוג אנטנה** | גנרי (רווח אחיד בכל כיוון). חלופה: מערך-מופעים (Phased Array), עם **כיוון-פנים (°)** 0 ו-**זווית סריקה מקסימלית (°)*
+- 07_gui_guide.md:242 Array || | **סוג אנטנה** | **סוג אנטנה** | גנרי (רווח אחיד בכל כיוון). חלופה: מערך-מופעים (Phased Array), עם **כיוון-פנים (°)** 0 ו-**זווית סריקה מקסימלית (°)*
+G 07_gui_guide.md:249 lobing || | **תפוצה — השתקפות קרקע/ים** (בגלילה) | **הצג השפעת ריבוד (lobing)**, **סוג משטח מחזיר** | כבוי; יבשה מחוספסת |
+- 07_gui_guide.md:254 abc || **שגיאות:** "עד 10 גבהים בהרצה אחת"; "גובה בחינה לא תקין: <ערך>". שימו לב: ערך כמו "12abc" מתקבל בשקט כ-12, בלי הודעה (אומת בהרצה: B4-TH-07).
+- 07_gui_guide.md:296 Generic || | **פגז ותותח** | אזהרה: **⚠ Generic 155mm HE — להדגמה בלבד, לא לירי אמיתי** | פגז כללי, לא אמיתי |
+G 07_gui_guide.md:296 mm || | **פגז ותותח** | אזהרה: **⚠ Generic 155mm HE — להדגמה בלבד, לא לירי אמיתי** | פגז כללי, לא אמיתי |
+- 07_gui_guide.md:298 fD || | **מקדמי התאמה וחישוב**: **מקדם גרר fD**, **מקדם עילוי fL**, **צעד אינטגרציה [ש']** | 1, 1, 0.02 | ערך 0 או ריק מוחלף בשקט ב-1 |
+G 07_gui_guide.md:298 fL || | **מקדמי התאמה וחישוב**: **מקדם גרר fD**, **מקדם עילוי fL**, **צעד אינטגרציה [ש']** | 1, 1, 0.02 | ערך 0 או ריק מוחלף בשקט ב-1 |
+- 07_gui_guide.md:299 mils || | (בגלילה) **יחידות קלט** | מילים (mils). חלופה: מעלות | **החלפת היחידות לא ממירה את המספרים שכבר בשדות**: 600 מיל נשאר 600 אחרי מעבר למעלות (אומת בהר
+G 07_gui_guide.md:309 Visual || לחיצה על **ℹ כלל טיסת VLOS** פותחת הסבר (אומת בהרצה: D16): טיסת כטב"ם בקשר עין (Visual Line of Sight, VLOS) פטורה מדרישת סגירה אווירית והגשת תוכנית טי
+- 07_gui_guide.md:309 ATZ || לחיצה על **ℹ כלל טיסת VLOS** פותחת הסבר (אומת בהרצה: D16): טיסת כטב"ם בקשר עין (Visual Line of Sight, VLOS) פטורה מדרישת סגירה אווירית והגשת תוכנית טי
+G 07_gui_guide.md:320 Map || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 data || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 contributors || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 style || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 CC-BY-SA || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+G 07_gui_guide.md:320 Elevation || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 weather || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 by || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+G 07_gui_guide.md:320 com || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 courtesy || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 the || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 Geological || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+- 07_gui_guide.md:320 Survey || | טופו | Leaflet ‏| Map data: © OpenStreetMap contributors, SRTM ‏| Map style: © OpenTopoMap (CC-BY-SA), Elevation & weather data by Open-Meteo.com, S
+G 07_gui_guide.md:321 Source || | לוויין | Leaflet ‏| Elevation & weather data by Open-Meteo.com, SRTM data courtesy of the U.S. Geological Survey, Source: Esri, Vantor, Earthstar Ge
+- 07_gui_guide.md:321 Vantor || | לוויין | Leaflet ‏| Elevation & weather data by Open-Meteo.com, SRTM data courtesy of the U.S. Geological Survey, Source: Esri, Vantor, Earthstar Ge
+- 07_gui_guide.md:321 Earthstar || | לוויין | Leaflet ‏| Elevation & weather data by Open-Meteo.com, SRTM data courtesy of the U.S. Geological Survey, Source: Esri, Vantor, Earthstar Ge
+- 07_gui_guide.md:321 Geographics || | לוויין | Leaflet ‏| Elevation & weather data by Open-Meteo.com, SRTM data courtesy of the U.S. Geological Survey, Source: Esri, Vantor, Earthstar Ge
+G 07_gui_guide.md:321 and || | לוויין | Leaflet ‏| Elevation & weather data by Open-Meteo.com, SRTM data courtesy of the U.S. Geological Survey, Source: Esri, Vantor, Earthstar Ge
+G 07_gui_guide.md:321 GIS || | לוויין | Leaflet ‏| Elevation & weather data by Open-Meteo.com, SRTM data courtesy of the U.S. Geological Survey, Source: Esri, Vantor, Earthstar Ge
+G 07_gui_guide.md:321 User || | לוויין | Leaflet ‏| Elevation & weather data by Open-Meteo.com, SRTM data courtesy of the U.S. Geological Survey, Source: Esri, Vantor, Earthstar Ge
+- 07_gui_guide.md:321 Community || | לוויין | Leaflet ‏| Elevation & weather data by Open-Meteo.com, SRTM data courtesy of the U.S. Geological Survey, Source: Esri, Vantor, Earthstar Ge
+- 07_gui_guide.md:353 CPU || | **מדדים בזמן אמת (מתעדכן אוטומטית כל 1.5 שניות)**: **CPU**, **זיכרון**, **זמן תגובה**, **שגיאות** | בצילום: GeoServer ‏2.0% ו-98 MB; ‏WeatherServer 
+G 07_gui_guide.md:353 ms || | **מדדים בזמן אמת (מתעדכן אוטומטית כל 1.5 שניות)**: **CPU**, **זיכרון**, **זמן תגובה**, **שגיאות** | בצילום: GeoServer ‏2.0% ו-98 MB; ‏WeatherServer 
+- 07_gui_guide.md:363 PID || | **סטטוס שרתים** | שרת, פורט, סטטוס (● פעיל / ○ כבוי), PID (מספר תהליך), זמן ריצה, CPU / זיכרון | GeoServer ‏5003, ‏WeatherServer ‏5002, ‏FlightServe
+- 07_gui_guide.md:364 profiles || | **מטריקות קריאות API** | שרת, נתיב, קריאות, שגיאות (באדום אם יותר מ-0), זמן ממוצע (ms), קריאה אחרונה | ‎/radar_profiles/library: ‏9 קריאות, 0 שגיאות
+- 07_gui_guide.md:364 library || | **מטריקות קריאות API** | שרת, נתיב, קריאות, שגיאות (באדום אם יותר מ-0), זמן ממוצע (ms), קריאה אחרונה | ‎/radar_profiles/library: ‏9 קריאות, 0 שגיאות
+- 07_gui_guide.md:364 stations || | **מטריקות קריאות API** | שרת, נתיב, קריאות, שגיאות (באדום אם יותר מ-0), זמן ממוצע (ms), קריאה אחרונה | ‎/radar_profiles/library: ‏9 קריאות, 0 שגיאות
+G 07_gui_guide.md:364 list || | **מטריקות קריאות API** | שרת, נתיב, קריאות, שגיאות (באדום אם יותר מ-0), זמן ממוצע (ms), קריאה אחרונה | ‎/radar_profiles/library: ‏9 קריאות, 0 שגיאות
+G 07_gui_guide.md:378 Security || | **בדיקת אבטחה (Security Scan)**, כפתור **🔒 הרץ סריקה** | מריץ את בדיקות האבטחה |
+G 07_gui_guide.md:378 Scan || | **בדיקת אבטחה (Security Scan)**, כפתור **🔒 הרץ סריקה** | מריץ את בדיקות האבטחה |
+- 07_gui_guide.md:460 CartoDB || | **שכבת רקע** | רשימה **רקע**: **OSM רגיל** / ESRI לוויין / CartoDB כהה | מפת הרקע. ברירת מחדל: OSM רגיל | תמיד |
+G 07_gui_guide.md:562 hPa || | **טמפ' קרקע [C°] (ריק=סטנדרט)**, **לחץ קרקע [hPa] (ריק=סטנדרט)** | ריק | — |
+G 07_gui_guide.md:585 alt || (אומת בהרצה: E-10; אומת בקוד.) **הודעות חוסר:** "חשב קודם מסלול בפאנל הבליסטי…", "הצב קודם מכ"ם…", "בחר קודם מרכז לשיוט", "טען קודם קובץ CSV של מסלול"
+- 07_gui_guide.md:595 ARTHUR || - **➕ מכ"ם חדש מסוג:** ואחריו סוגי הספרייה, כל אחד עם הסימון "(נתונים פומביים)": בצילום נראים ARTHUR Mod C, ‏COBRA, ‏EL/M-2084 MMR (מסתובב, סקטור), ‏E
+G 07_gui_guide.md:595 Mod || - **➕ מכ"ם חדש מסוג:** ואחריו סוגי הספרייה, כל אחד עם הסימון "(נתונים פומביים)": בצילום נראים ARTHUR Mod C, ‏COBRA, ‏EL/M-2084 MMR (מסתובב, סקטור), ‏E
+- 07_gui_guide.md:595 COBRA || - **➕ מכ"ם חדש מסוג:** ואחריו סוגי הספרייה, כל אחד עם הסימון "(נתונים פומביים)": בצילום נראים ARTHUR Mod C, ‏COBRA, ‏EL/M-2084 MMR (מסתובב, סקטור), ‏E
+- 07_gui_guide.md:595 M-2084 || - **➕ מכ"ם חדש מסוג:** ואחריו סוגי הספרייה, כל אחד עם הסימון "(נתונים פומביים)": בצילום נראים ARTHUR Mod C, ‏COBRA, ‏EL/M-2084 MMR (מסתובב, סקטור), ‏E
+- 07_gui_guide.md:595 MMR || - **➕ מכ"ם חדש מסוג:** ואחריו סוגי הספרייה, כל אחד עם הסימון "(נתונים פומביים)": בצילום נראים ARTHUR Mod C, ‏COBRA, ‏EL/M-2084 MMR (מסתובב, סקטור), ‏E
+- 07_gui_guide.md:595 ELM-2311 || - **➕ מכ"ם חדש מסוג:** ואחריו סוגי הספרייה, כל אחד עם הסימון "(נתונים פומביים)": בצילום נראים ARTHUR Mod C, ‏COBRA, ‏EL/M-2084 MMR (מסתובב, סקטור), ‏E
+G 07_gui_guide.md:595 RADA || - **➕ מכ"ם חדש מסוג:** ואחריו סוגי הספרייה, כל אחד עם הסימון "(נתונים פומביים)": בצילום נראים ARTHUR Mod C, ‏COBRA, ‏EL/M-2084 MMR (מסתובב, סקטור), ‏E
+- 07_gui_guide.md:595 ieMHR || - **➕ מכ"ם חדש מסוג:** ואחריו סוגי הספרייה, כל אחד עם הסימון "(נתונים פומביים)": בצילום נראים ARTHUR Mod C, ‏COBRA, ‏EL/M-2084 MMR (מסתובב, סקטור), ‏E
+- 07_gui_guide.md:633 ELY002 || הגיליון לא נפתח בבדיקה, בהחלטה לא לגעת בשירות FR24 (E-15): **לא נבדק בהרצה**. לפי הקוד: כותרת **מסלול טיסה**, שדה עם הרמז "LY002 / ELY002" (רק אותיות 
+G 07_gui_guide.md:653 co || | Android, ‏OSM | "flutter_map ‏| © © OpenStreetMap contributors · Data: Open-Meteo.com · SRTM co…" | השורה פתוחה, אבל **במסך לאורך (portrait) היא נחת
+- 07_gui_guide.md:653 portrait || | Android, ‏OSM | "flutter_map ‏| © © OpenStreetMap contributors · Data: Open-Meteo.com · SRTM co…" | השורה פתוחה, אבל **במסך לאורך (portrait) היא נחת
+- 07_gui_guide.md:665 Popen || | הפעלת/עצירת שרתים, נוריות לפי Popen | `main.py:1697-1754`, `main.py:1785-1820` | אומת בקוד |
+G 07_gui_guide.md:675 polling || | רדיוס ראייה: שדות, ברירות מחדל, polling | `MAP.py:3150-3245`, `MAP.py:2969-3060` | אומת בקוד |
+
+######## 11_troubleshooting.md: 32 English tokens
+- 11_troubleshooting.md:27 Log || היומן (Log) הוא רישום של כל פעולה ותוצאתה. ב-Desktop יש ארבעה מקומות כאלה. כל הקבצים נכתבים **בתיקייה שממנה הופעלה האפליקציה**, בדרך כלל התיקייה הראשי
+- 11_troubleshooting.md:36 wa-status || | יומן wa-status | `wa-status/state/wa_status.log` | כל ניסיון שליחה לוואטסאפ וכשליו | עורך טקסט | אומת בקוד |
+- 11_troubleshooting.md:38 WeatherServer || **צורת שורה ביומן:** תאריך ושעה, מקף, ואז ההודעה. למשל, מהרצה אמיתית: "2026-12-05 23:32:09 - WeatherServer הופעל בהצלחה." (אומת בהרצה: D91). בקובץ `ap
+- 11_troubleshooting.md:51 Tiles || | המפה ריקה או אפורה, בלי אריחים | אין אינטרנט. ספריית המפה (Leaflet) והאריחים (Tiles) נטענים מהרשת, ואין עותק מקומי | לחבר רשת ולבצע "יצירת / איפוס מ
+- 11_troubleshooting.md:58 Ports || שלושת השרתים מאזינים בפורטים (Ports) קבועים: WeatherServer ב-5002, ‏GeoServer ב-5003, ‏FlightServer ב-5004 (אומת בקוד).
+- 11_troubleshooting.md:58 GeoServer || שלושת השרתים מאזינים בפורטים (Ports) קבועים: WeatherServer ב-5002, ‏GeoServer ב-5003, ‏FlightServer ב-5004 (אומת בקוד).
+- 11_troubleshooting.md:58 FlightServer || שלושת השרתים מאזינים בפורטים (Ports) קבועים: WeatherServer ב-5002, ‏GeoServer ב-5003, ‏FlightServer ב-5004 (אומת בקוד).
+G 11_troubleshooting.md:68 Token || | תשובה 403 עם "בקשה בלי טוקן הפעלה תקין" | הבקשה הגיעה לשרת בלי הטוקן (Token) שהאפליקציה יוצרת, למשל כשפותחים את `map.html` ישירות בדפדפן | לעבוד רק 
+G 11_troubleshooting.md:70 job || | "job לא נמצא (אולי נוקה, או job_id שגוי)" | תוצאת החישוב נמחקה מהשרת. חישוב רדיוס ראייה שרץ יותר מ-10 דקות נמחק כשמתחיל חישוב חדש | להריץ שוב. בחישו
+- 11_troubleshooting.md:71 e2e || | בדיקת ה-e2e נעצרת עם "פורט 5002 תפוס (כנראה האפליקציה פתוחה)…" | בדיקת מקצה לקצה דורשת שהאפליקציה תהיה סגורה, כדי לא לגעת בנתונים | לסגור את השרתים 
+- 11_troubleshooting.md:73 cmd || **בדיקה ידנית של פורט תפוס** (**לא נבדק בהרצה**), ב-PowerShell או ב-cmd:
+- 11_troubleshooting.md:77 PID || הסבר: מציג את התהליכים שמשתמשים בפורט 5002. המספר האחרון בשורה הוא מספר התהליך (PID).
+- 11_troubleshooting.md:88 Ctrl+Z || | אחרי "יצירת / איפוס מפה" נשארו על המפה תוצאות של הכלי הבליסטי, בדיקת מעקב, הצבת מכ"ם או ירי מאזור לאזור | האיפוס לא מנקה את הכלים האלה. גם המכ"מים ה
+G 11_troubleshooting.md:101 Quota || | "מכסת API יומית נוצלה — נסה שוב מחר. <סיבה>" (בשכבת טמפרטורה או גבהים) | המכסה (Quota) של Open-Meteo נוצלה. לפי התיעוד: 600 בקשות לדקה, 5,000 לשעה, 
+G 11_troubleshooting.md:108 Area || | חיפוש עיר הביא מקום בארץ אחרת | החיפוש ב-Nominatim לא מוגבל לישראל. "Area C" החזיר מקום בקנדה | לבדוק על המפה היכן הסמן נחת. להוסיף את שם המדינה לחי
+- 11_troubleshooting.md:112 WAF || | שכבת NOTAM נטענה בלי שגיאה, אבל אין אזורים | ייתכן שהאתר של רשות שדות התעופה חסם את הבקשה (WAF, חומת הגנה של אתר), שהפורמט שלו השתנה, או שבאמת אין ה
+- 11_troubleshooting.md:114 UAVS || | הודעות NOTAM שידועות לכם לא מופיעות | הודעות שבהן מילת המפתח ברבים (UAVS, ‏HELICOPTERS ועוד) לא מסווגות ונזרקות בלי ספירה. שגיאת פענוח של האתר עלולה
+- 11_troubleshooting.md:114 HELICOPTERS || | הודעות NOTAM שידועות לכם לא מופיעות | הודעות שבהן מילת המפתח ברבים (UAVS, ‏HELICOPTERS ועוד) לא מסווגות ונזרקות בלי ספירה. שגיאת פענוח של האתר עלולה
+- 11_troubleshooting.md:117 ELY12 || | הוצגה טיסה אחרת מזו שחיפשתם | התאמה חלקית: "LY1" החזיר את "ELY12" | להקליד מספר טיסה מלא, ולבדוק את אות הקריאה בחלון | אות הקריאה תואמת | אומת בהרצה
+- 11_troubleshooting.md:126 detected || | נקודות ב-50.1 עד 55 ק"מ מסומנות "detected" כשהטווח שהוגדר 50 ק"מ | "מחוץ לטווח" מתחיל רק ב-110% מהטווח | לקרוא תוצאות קרובות לגבול הטווח בזהירות | —
+- 11_troubleshooting.md:132 abc || | "גובה בחינה לא תקין: "abc". כתוב מספר אחד או כמה מופרדים בפסיק, למשל 32, 12, 10" | טקסט שאינו מספר בשדה גבהי הבחינה בדופלר | להקליד מספרים | החישוב 
+- 11_troubleshooting.md:138 Ctrl+Y || | Ctrl+Z בזמן הקלדה בשדה ביטל פעולה במפה | קיצור הביטול פועל על כל הדף, גם בתוך שדה טקסט | לתקן את השדה ידנית, ולהשתמש ב-Ctrl+Y כדי להחזיר את פעולת המ
+G 11_troubleshooting.md:145 Emulator || | באמולטור (Emulator) קופצים חלונות "isn't responding" עם "Close app" ו-"Wait" | האמולטור עמוס. זו סביבת הבדיקה, לא האפליקציה | ללחוץ "Wait". אם חוזר 
+- 11_troubleshooting.md:145 isn't || | באמולטור (Emulator) קופצים חלונות "isn't responding" עם "Close app" ו-"Wait" | האמולטור עמוס. זו סביבת הבדיקה, לא האפליקציה | ללחוץ "Wait". אם חוזר 
+- 11_troubleshooting.md:145 responding || | באמולטור (Emulator) קופצים חלונות "isn't responding" עם "Close app" ו-"Wait" | האמולטור עמוס. זו סביבת הבדיקה, לא האפליקציה | ללחוץ "Wait". אם חוזר 
+- 11_troubleshooting.md:145 Close || | באמולטור (Emulator) קופצים חלונות "isn't responding" עם "Close app" ו-"Wait" | האמולטור עמוס. זו סביבת הבדיקה, לא האפליקציה | ללחוץ "Wait". אם חוזר 
+G 11_troubleshooting.md:145 app || | באמולטור (Emulator) קופצים חלונות "isn't responding" עם "Close app" ו-"Wait" | האמולטור עמוס. זו סביבת הבדיקה, לא האפליקציה | ללחוץ "Wait". אם חוזר 
+- 11_troubleshooting.md:145 Wait || | באמולטור (Emulator) קופצים חלונות "isn't responding" עם "Close app" ו-"Wait" | האמולטור עמוס. זו סביבת הבדיקה, לא האפליקציה | ללחוץ "Wait". אם חוזר 
+G 11_troubleshooting.md:171 CORS || | בדיקת ה-CORS בדשבורד "תקינה", אבל השרת מקבל בקשות עם `Origin: null` | הבדיקה לא שולחת את הכותרת הזו ולכן לא רואה את הבעיה | אין תיקון למשתמש. ר' [פר
+G 11_troubleshooting.md:196 Geo || | נורות רק ל-Geo ו-Weather | `main.py:1098-1109` | אומת בקוד |
+- 11_troubleshooting.md:196 Weather || | נורות רק ל-Geo ו-Weather | `main.py:1098-1109` | אומת בקוד |
+- 11_troubleshooting.md:198 jobs || | תקרת 16 חישובים וניקוי jobs | `weather_server.py:945-962`, ‏`weather_server.py:684` | אומת בהרצה: B2-JOB-02, ‏B2-JOB-08 |

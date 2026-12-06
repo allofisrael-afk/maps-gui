@@ -1,0 +1,1795 @@
+[
+ {
+  "id": "B3-01a",
+  "process": "web.structure",
+  "category": "route list vs §2.2",
+  "kind": "valid",
+  "input": "app.url_map",
+  "expected": "url_map == 28 routes listed in 05_web.md §2.2",
+  "actual": "identical",
+  "verdict": "pass",
+  "source": "web/app.py:39-42",
+  "note": "28 routes in url_map"
+ },
+ {
+  "id": "B3-01b",
+  "process": "web.structure",
+  "category": "UI fetch paths vs backend (drift)",
+  "kind": "invalid",
+  "input": "38 distinct fetch paths in MAP.py",
+  "expected": "every MAP.py fetch path exists in web url_map (deployed UI must not call 404 endpoints)",
+  "actual": {
+   "missing_count": 12,
+   "missing": {
+    "/ballistics/area/cancel": [
+     6480
+    ],
+    "/ballistics/area/csv": [
+     6695
+    ],
+    "/ballistics/area/estimate": [
+     6389,
+     6402
+    ],
+    "/ballistics/area/start": [
+     6419
+    ],
+    "/ballistics/area/status": [
+     6500
+    ],
+    "/ballistics/area/visibility": [
+     6679
+    ],
+    "/ballistics/rocket": [
+     5014
+    ],
+    "/radar_profiles/library": [
+     4636
+    ],
+    "/radar_track/compare": [
+     5057
+    ],
+    "/radar_track/placement/start": [
+     4920
+    ],
+    "/radar_track/profile": [
+     3740
+    ],
+    "/radar_track/start": [
+     3930
+    ]
+   }
+  },
+  "verdict": "fail",
+  "source": "MAP.py (lines in actual) vs web/app.py:39-42",
+  "note": "B2. MAP.py is rebuilt into the web UI on every deploy; these calls would 404 on web"
+ },
+ {
+  "id": "B3-02a",
+  "process": "web.stations",
+  "category": "valid tool list web ⊇ desktop",
+  "kind": "valid",
+  "input": "_STATIONS_VALID_TOOLS",
+  "expected": "web tools ⊇ desktop tools",
+  "actual": {
+   "missing_in_web": [
+    "ballistics_areas",
+    "radar_profile",
+    "radar_sites"
+   ],
+   "web": [
+    "custom_route",
+    "los",
+    "radar_doppler",
+    "radar_doppler_settings",
+    "radial_los",
+    "radial_los_settings"
+   ]
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1658",
+  "note": "categories.md §8: UI sends 3 tools the web server rejects"
+ },
+ {
+  "id": "B3-02-radar_sites",
+  "process": "web.stations",
+  "category": "tool sent by UI",
+  "kind": "valid",
+  "input": {
+   "tool": "radar_sites",
+   "ui_source": "MAP.py:4372"
+  },
+  "expected": "200 {ok:true} (the UI sends this tool)",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "כלי לא מוכר"
+   }
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1658",
+  "note": ""
+ },
+ {
+  "id": "B3-02-radar_profile",
+  "process": "web.stations",
+  "category": "tool sent by UI",
+  "kind": "valid",
+  "input": {
+   "tool": "radar_profile",
+   "ui_source": "MAP.py:4442"
+  },
+  "expected": "200 {ok:true} (the UI sends this tool)",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "כלי לא מוכר"
+   }
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1658",
+  "note": ""
+ },
+ {
+  "id": "B3-02-ballistics_areas",
+  "process": "web.stations",
+  "category": "tool sent by UI",
+  "kind": "valid",
+  "input": {
+   "tool": "ballistics_areas",
+   "ui_source": "MAP.py:6348"
+  },
+  "expected": "200 {ok:true} (the UI sends this tool)",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "כלי לא מוכר"
+   }
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1658",
+  "note": ""
+ },
+ {
+  "id": "B3-03a",
+  "process": "web.build",
+  "category": "web build output",
+  "kind": "valid",
+  "input": "MAP.create_map(target='web', api_base='') -> scratch",
+  "expected": "contains WebNotamControl, 'serversRunning = true', '_setServersRunning(true);'; 0 x localhost:5002/5003",
+  "actual": {
+   "WebNotamControl": true,
+   "serversRunning = true": true,
+   "_setServersRunning(true);": true,
+   "localhost:5002 count": 0,
+   "localhost:5003 count": 0
+  },
+  "verdict": "pass",
+  "source": "MAP.py:176",
+  "note": "build_web.py itself not executed (would overwrite tracked web/public/index.html in ISO); same function called"
+ },
+ {
+  "id": "B3-03b",
+  "process": "web.build",
+  "category": "build must not touch desktop map.html (FR-D-240)",
+  "kind": "valid",
+  "input": "sha256 before/after",
+  "expected": "root map.html unchanged",
+  "actual": {
+   "map.html_unchanged": true,
+   "public_index_unchanged": true
+  },
+  "verdict": "pass",
+  "source": "web/build_web.py:37",
+  "note": ""
+ },
+ {
+  "id": "B3-03c",
+  "process": "web.build",
+  "category": "build_web writes only inside web/",
+  "kind": "valid",
+  "input": "static read of build_web.py",
+  "expected": "intermediate file is web/_generated_map.html, never root map.html",
+  "actual": {
+   "uses_generated": true,
+   "mentions_root_map_output": false
+  },
+  "verdict": "pass",
+  "source": "web/build_web.py:37",
+  "note": ""
+ },
+ {
+  "id": "B3-03d",
+  "process": "web.build",
+  "category": "committed index.html attribution (CLAUDE.md)",
+  "kind": "valid",
+  "input": "web/public/index.html (tracked copy)",
+  "expected": "contains Open-Meteo attribution like a fresh build",
+  "actual": {
+   "fresh_build_has_it": true,
+   "committed_has_it": false
+  },
+  "verdict": "fail",
+  "source": "web/public/index.html (stale, built 10/11) vs MAP.py:964",
+  "note": "B13: committed build copy is stale and is distributed in the public repo"
+ },
+ {
+  "id": "B3-04",
+  "process": "web.structure",
+  "category": "GET /",
+  "kind": "valid",
+  "input": "GET /",
+  "expected": "200 text/html",
+  "actual": {
+   "status": 200,
+   "ctype": "text/html; charset=utf-8"
+  },
+  "verdict": "pass",
+  "source": "web/app.py:45",
+  "note": ""
+ },
+ {
+  "id": "B3-05",
+  "process": "web.radial_job",
+  "category": "valid chunked job",
+  "kind": "valid",
+  "input": "range 10, min 1, step 45",
+  "expected": "job_id, polls reach done, n_bearings=8, batches_total=ceil(8*samples/30)",
+  "actual": {
+   "start_status": 200,
+   "final": "done",
+   "n_bearings": 8,
+   "samples_per_ray": 20,
+   "batches_total": 6,
+   "expected_batches": 6,
+   "polls": 5,
+   "elev_calls": 7,
+   "redis_ttl": 1800
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:730",
+  "note": "Redis = in-memory FakeRedis; TTL expected 1800"
+ },
+ {
+  "id": "B3-05r",
+  "process": "web.radar_doppler_job",
+  "category": "valid doppler chunked job",
+  "kind": "valid",
+  "input": "range 10, step 45",
+  "expected": "reaches done",
+  "actual": {
+   "start": 200,
+   "final": "done",
+   "polls": 5
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1225",
+  "note": ""
+ },
+ {
+  "id": "B3-05r-enum",
+  "process": "web.radar_doppler_job",
+  "category": "unknown reflectivity / antenna_type",
+  "kind": "ambiguous",
+  "input": "reflectivity=xyz, antenna_type=foo",
+  "expected": "UNCLEAR: should an unknown enum be rejected (400) or silently replaced by the default (land/generic)?",
+  "actual": {
+   "status": 200,
+   "reflectivity_key": "land",
+   "antenna_type": "generic"
+  },
+  "verdict": "unclear",
+  "source": "web/api/weather.py:1205",
+  "note": "categories.md §8 ❓: silently falls back to default"
+ },
+ {
+  "id": "B3-06-0.5",
+  "process": "web.radial_job",
+  "category": "range_km clamp [0.5,300]",
+  "kind": "boundary",
+  "input": "range_km=0.5",
+  "expected": "clamped to 0.5",
+  "actual": {
+   "status": 200,
+   "range_km": 0.5,
+   "min_range_km": 0.1
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:745",
+  "note": ""
+ },
+ {
+  "id": "B3-06-0.49",
+  "process": "web.radial_job",
+  "category": "range_km clamp [0.5,300]",
+  "kind": "boundary",
+  "input": "range_km=0.49",
+  "expected": "clamped to 0.5",
+  "actual": {
+   "status": 200,
+   "range_km": 0.5,
+   "min_range_km": 0.1
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:745",
+  "note": ""
+ },
+ {
+  "id": "B3-06-0.51",
+  "process": "web.radial_job",
+  "category": "range_km clamp [0.5,300]",
+  "kind": "boundary",
+  "input": "range_km=0.51",
+  "expected": "clamped to 0.51",
+  "actual": {
+   "status": 200,
+   "range_km": 0.51,
+   "min_range_km": 0.1
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:745",
+  "note": ""
+ },
+ {
+  "id": "B3-06-300",
+  "process": "web.radial_job",
+  "category": "range_km clamp [0.5,300]",
+  "kind": "boundary",
+  "input": "range_km=300",
+  "expected": "clamped to 300.0",
+  "actual": {
+   "status": 200,
+   "range_km": 300.0,
+   "min_range_km": 0.1
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:745",
+  "note": ""
+ },
+ {
+  "id": "B3-06-300.1",
+  "process": "web.radial_job",
+  "category": "range_km clamp [0.5,300]",
+  "kind": "boundary",
+  "input": "range_km=300.1",
+  "expected": "clamped to 300.0",
+  "actual": {
+   "status": 200,
+   "range_km": 300.0,
+   "min_range_km": 0.1
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:745",
+  "note": ""
+ },
+ {
+  "id": "B3-07-step-2.9",
+  "process": "web.radial_job",
+  "category": "angle_step_deg clamp [3,45]",
+  "kind": "boundary",
+  "input": "angle_step_deg=2.9",
+  "expected": "effective step 3.0",
+  "actual": {
+   "status": 200,
+   "angle_step_deg": 3.0,
+   "n_bearings": 120
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:757",
+  "note": ""
+ },
+ {
+  "id": "B3-07-step-3",
+  "process": "web.radial_job",
+  "category": "angle_step_deg clamp [3,45]",
+  "kind": "boundary",
+  "input": "angle_step_deg=3",
+  "expected": "effective step 3.0",
+  "actual": {
+   "status": 200,
+   "angle_step_deg": 3.0,
+   "n_bearings": 120
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:757",
+  "note": ""
+ },
+ {
+  "id": "B3-07-step-45",
+  "process": "web.radial_job",
+  "category": "angle_step_deg clamp [3,45]",
+  "kind": "boundary",
+  "input": "angle_step_deg=45",
+  "expected": "effective step 45.0",
+  "actual": {
+   "status": 200,
+   "angle_step_deg": 45.0,
+   "n_bearings": 8
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:757",
+  "note": ""
+ },
+ {
+  "id": "B3-07-step-45.1",
+  "process": "web.radial_job",
+  "category": "angle_step_deg clamp [3,45]",
+  "kind": "boundary",
+  "input": "angle_step_deg=45.1",
+  "expected": "effective step 45.0",
+  "actual": {
+   "status": 200,
+   "angle_step_deg": 45.0,
+   "n_bearings": 8
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:757",
+  "note": ""
+ },
+ {
+  "id": "B3-07-ridge--1",
+  "process": "web.radial_job",
+  "category": "ridge_margin_deg clamp [0,10]",
+  "kind": "boundary",
+  "input": "ridge_margin_deg=-1",
+  "expected": "clamped to 0.0",
+  "actual": {
+   "status": 200,
+   "ridge_margin_deg": 0.0
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:763",
+  "note": ""
+ },
+ {
+  "id": "B3-07-ridge-0",
+  "process": "web.radial_job",
+  "category": "ridge_margin_deg clamp [0,10]",
+  "kind": "boundary",
+  "input": "ridge_margin_deg=0",
+  "expected": "clamped to 0.0",
+  "actual": {
+   "status": 200,
+   "ridge_margin_deg": 0.0
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:763",
+  "note": ""
+ },
+ {
+  "id": "B3-07-ridge-10",
+  "process": "web.radial_job",
+  "category": "ridge_margin_deg clamp [0,10]",
+  "kind": "boundary",
+  "input": "ridge_margin_deg=10",
+  "expected": "clamped to 10.0",
+  "actual": {
+   "status": 200,
+   "ridge_margin_deg": 10.0
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:763",
+  "note": ""
+ },
+ {
+  "id": "B3-07-ridge-10.1",
+  "process": "web.radial_job",
+  "category": "ridge_margin_deg clamp [0,10]",
+  "kind": "boundary",
+  "input": "ridge_margin_deg=10.1",
+  "expected": "clamped to 10.0",
+  "actual": {
+   "status": 200,
+   "ridge_margin_deg": 10.0
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:763",
+  "note": ""
+ },
+ {
+  "id": "B3-08-missing",
+  "process": "web.radial_job",
+  "category": "lat/lon validation",
+  "kind": "invalid",
+  "input": "lon=35.2",
+  "expected": "400 (missing / non-numeric / out of [-90,90] / NaN coordinate is not a location)",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "פרמטרים חסרים"
+   },
+   "elev_calls": 0
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:736",
+  "note": "missing/abc -> 'פרמטרים חסרים'"
+ },
+ {
+  "id": "B3-08-lat=abc",
+  "process": "web.radial_job",
+  "category": "lat/lon validation",
+  "kind": "invalid",
+  "input": "lat=abc&lon=35.2",
+  "expected": "400 (missing / non-numeric / out of [-90,90] / NaN coordinate is not a location)",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "פרמטרים חסרים"
+   },
+   "elev_calls": 0
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:736",
+  "note": "missing/abc -> 'פרמטרים חסרים'"
+ },
+ {
+  "id": "B3-08-lat=999",
+  "process": "web.radial_job",
+  "category": "lat/lon validation",
+  "kind": "invalid",
+  "input": "lat=999&lon=35.2&range_km=10&min_range_km=1&angle_step_deg=45",
+  "expected": "400 (missing / non-numeric / out of [-90,90] / NaN coordinate is not a location)",
+  "actual": {
+   "status": 200,
+   "body": {
+    "job_id": "05b16ad3-b58f-4037-87b2-0db7d68b8b7b"
+   },
+   "elev_calls": 2
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:736",
+  "note": "no range/finite check on lat/lon"
+ },
+ {
+  "id": "B3-08-lat=nan",
+  "process": "web.radial_job",
+  "category": "lat/lon validation",
+  "kind": "invalid",
+  "input": "lat=nan&lon=35.2&range_km=10&min_range_km=1&angle_step_deg=45",
+  "expected": "400 (missing / non-numeric / out of [-90,90] / NaN coordinate is not a location)",
+  "actual": {
+   "status": 200,
+   "body": {
+    "job_id": "6a07fa58-8d8e-47e2-82e3-7b22440e55d4"
+   },
+   "elev_calls": 2
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:736",
+  "note": "no range/finite check on lat/lon"
+ },
+ {
+  "id": "B3-09-range_km",
+  "process": "web.radial_job",
+  "category": "NaN numeric param",
+  "kind": "invalid",
+  "input": "lat=31.7&lon=35.2&min_range_km=1&range_km=nan&angle_step_deg=45",
+  "expected": "400 or fallback to default - never 500",
+  "actual": {
+   "status": 500,
+   "body": "<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server enc"
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:626",
+  "note": "B5: max(nan,x)=nan survives clamp; round(nan) raises ValueError -> unhandled 500"
+ },
+ {
+  "id": "B3-09-angle_step_deg",
+  "process": "web.radial_job",
+  "category": "NaN numeric param",
+  "kind": "invalid",
+  "input": "lat=31.7&lon=35.2&min_range_km=1&angle_step_deg=nan&range_km=10",
+  "expected": "400 or fallback to default - never 500",
+  "actual": {
+   "status": 500,
+   "body": "<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server enc"
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:621",
+  "note": "B5: max(nan,x)=nan survives clamp; round(nan) raises ValueError -> unhandled 500"
+ },
+ {
+  "id": "B3-10",
+  "process": "web.radial_job",
+  "category": "defaults only (no range/min_range)",
+  "kind": "ambiguous",
+  "input": "lat,lon only",
+  "expected": "rays have non-zero length (distinct sample distances, min_range < range)",
+  "actual": {
+   "range_km": 5.0,
+   "min_range_km": 5.0,
+   "distinct_dist_m": [
+    5000.0
+   ]
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:751",
+  "note": "B14: default range 5 = default min_range 5 -> every sample at 5000 m (zero-length ray)"
+ },
+ {
+  "id": "B3-11a",
+  "process": "web.radial_job",
+  "category": "no Redis configured: start",
+  "kind": "invalid",
+  "input": "no UPSTASH_* env",
+  "expected": "503 with 'Redis לא מוגדר'",
+  "actual": {
+   "status": 503,
+   "error": "Redis לא מוגדר (חסר UPSTASH_REDIS_REST_URL/TOKEN) — התקן את "
+  },
+  "verdict": "pass",
+  "source": "web/lib/job_store.py:34",
+  "note": ""
+ },
+ {
+  "id": "B3-11b",
+  "process": "web.radial_job",
+  "category": "no Redis: external calls before 503",
+  "kind": "invalid",
+  "input": "no UPSTASH_* env",
+  "expected": "0 Open-Meteo calls (fail fast before spending quota)",
+  "actual": {
+   "elev_calls_before_503": 2
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:818",
+  "note": "setup + batch 0 run before _jobstore_set discovers Redis is missing"
+ },
+ {
+  "id": "B3-11c",
+  "process": "web.radial_job",
+  "category": "no Redis: cancel",
+  "kind": "invalid",
+  "input": "POST cancel",
+  "expected": "200 {ok:true}",
+  "actual": {
+   "status": 200,
+   "body": {
+    "ok": true
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:852",
+  "note": ""
+ },
+ {
+  "id": "B3-11d",
+  "process": "web.radial_job",
+  "category": "no Redis: status",
+  "kind": "invalid",
+  "input": "GET status",
+  "expected": "503",
+  "actual": {
+   "status": 503
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:829",
+  "note": ""
+ },
+ {
+  "id": "B3-12a",
+  "process": "web.radial_job",
+  "category": "status unknown job_id",
+  "kind": "invalid",
+  "input": "job_id=does-not-exist",
+  "expected": "404 'job לא נמצא ...'",
+  "actual": {
+   "status": 404,
+   "body": {
+    "error": "job לא נמצא (אולי נוקה, או job_id שגוי)"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:838",
+  "note": ""
+ },
+ {
+  "id": "B3-12b",
+  "process": "web.radial_job",
+  "category": "status without job_id",
+  "kind": "invalid",
+  "input": "(no job_id)",
+  "expected": "404 (or 400 missing param)",
+  "actual": {
+   "status": 404,
+   "redis_key_read": [
+    [
+     "get",
+     "job:None"
+    ]
+   ]
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:829",
+  "note": "code looks up key 'job:None'"
+ },
+ {
+  "id": "B3-13",
+  "process": "web.radial_job",
+  "category": "Open-Meteo 429 in 2nd batch",
+  "kind": "invalid",
+  "input": "elevation call #3 -> 429",
+  "expected": "status='error', error = 429 reason",
+  "actual": {
+   "status": "error",
+   "error": "B3 mock: Daily API request limit exceeded",
+   "batches_done": 1
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:652",
+  "note": ""
+ },
+ {
+  "id": "B3-14",
+  "process": "web.radar_route_eval",
+  "category": "evaluate_route start -> status polling",
+  "kind": "valid",
+  "input": "POST evaluate_route/start (3-point trail) then GET /radar_doppler/status (the path MAP.py polls)",
+  "expected": "status 200 and eventually 'done' with per-point results",
+  "actual": {
+   "start": 200,
+   "status_http": 404,
+   "status_body": {
+    "error": "job לא נמצא (אולי נוקה, או job_id שגוי)"
+   },
+   "in_memory_job_status": "done",
+   "in_memory_points": 3
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1638 vs web/api/weather.py:1288",
+  "note": "B1: job lives in in-process dict _radar_jobs, status reads only Redis -> always 404"
+ },
+ {
+  "id": "B3-15-no_trail",
+  "process": "web.radar_route_eval",
+  "category": "trail validation",
+  "kind": "invalid",
+  "input": {
+   "lat": 31.7,
+   "lon": 35.2
+  },
+  "expected": "400 'מסלול טיסה חסר או ריק'",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "מסלול טיסה חסר או ריק"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1631",
+  "note": ""
+ },
+ {
+  "id": "B3-15-trail",
+  "process": "web.radar_route_eval",
+  "category": "trail validation",
+  "kind": "invalid",
+  "input": {
+   "lat": 31.7,
+   "lon": 35.2,
+   "trail": []
+  },
+  "expected": "400 'מסלול טיסה חסר או ריק'",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "מסלול טיסה חסר או ריק"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1631",
+  "note": ""
+ },
+ {
+  "id": "B3-15-trail",
+  "process": "web.radar_route_eval",
+  "category": "trail validation",
+  "kind": "invalid",
+  "input": {
+   "lat": 31.7,
+   "lon": 35.2,
+   "trail": "abc"
+  },
+  "expected": "400 'מסלול טיסה חסר או ריק'",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "מסלול טיסה חסר או ריק"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1631",
+  "note": ""
+ },
+ {
+  "id": "B3-16",
+  "process": "web.stations",
+  "category": "save/list/delete",
+  "kind": "valid",
+  "input": "tool=los, name=A",
+  "expected": "save 200 -> list has A -> delete 200 -> list empty",
+  "actual": {
+   "save": 200,
+   "after_save": [
+    {
+     "name": "A",
+     "params": {
+      "lat": 1
+     }
+    }
+   ],
+   "delete": 200,
+   "after_delete": []
+  },
+  "verdict": "pass",
+  "source": "web/lib/stations_store.py:41",
+  "note": ""
+ },
+ {
+  "id": "B3-17",
+  "process": "web.stations",
+  "category": "duplicate name",
+  "kind": "boundary",
+  "input": "save A twice",
+  "expected": "one entry A with the newer params",
+  "actual": [
+   {
+    "name": "A",
+    "params": {
+     "v": 2
+    }
+   }
+  ],
+  "verdict": "pass",
+  "source": "web/lib/stations_store.py:44",
+  "note": ""
+ },
+ {
+  "id": "B3-18a",
+  "process": "web.stations",
+  "category": "cap 20 per tool",
+  "kind": "boundary",
+  "input": "21 saves S1..S21",
+  "expected": "20 remain, S1 (oldest) trimmed",
+  "actual": {
+   "count": 20,
+   "first": [
+    "S2"
+   ],
+   "last": [
+    "S21"
+   ]
+  },
+  "verdict": "pass",
+  "source": "web/lib/stations_store.py:14",
+  "note": ""
+ },
+ {
+  "id": "B3-18b",
+  "process": "web.stations",
+  "category": "cap 20 per tool",
+  "kind": "boundary",
+  "input": "exactly 20 saves",
+  "expected": "all 20 kept",
+  "actual": {
+   "count": 20
+  },
+  "verdict": "pass",
+  "source": "web/lib/stations_store.py:14",
+  "note": ""
+ },
+ {
+  "id": "B3-19-tool",
+  "process": "web.stations",
+  "category": "input validation",
+  "kind": "invalid",
+  "input": {
+   "tool": "xyz",
+   "name": "A",
+   "params": {}
+  },
+  "expected": "400 'כלי לא מוכר'",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "כלי לא מוכר"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1682",
+  "note": ""
+ },
+ {
+  "id": "B3-19-name",
+  "process": "web.stations",
+  "category": "input validation",
+  "kind": "invalid",
+  "input": {
+   "tool": "los",
+   "name": " ",
+   "params": {}
+  },
+  "expected": "400 'חסר שם לעמדה'",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "חסר שם לעמדה"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1682",
+  "note": ""
+ },
+ {
+  "id": "B3-19-params",
+  "process": "web.stations",
+  "category": "input validation",
+  "kind": "invalid",
+  "input": {
+   "tool": "los",
+   "name": "A",
+   "params": "str"
+  },
+  "expected": "400 'חסרים פרמטרים'",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "חסרים פרמטרים"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1682",
+  "note": ""
+ },
+ {
+  "id": "B3-19-delete",
+  "process": "web.stations",
+  "category": "input validation",
+  "kind": "invalid",
+  "input": {
+   "tool": "los"
+  },
+  "expected": "400 'חסר שם'",
+  "actual": {
+   "status": 200,
+   "body": {
+    "ok": true
+   }
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1702",
+  "note": ""
+ },
+ {
+  "id": "B3-19-list-xyz",
+  "process": "web.stations",
+  "category": "input validation",
+  "kind": "invalid",
+  "input": "list?tool=xyz",
+  "expected": "400 'כלי לא מוכר'",
+  "actual": {
+   "status": 400
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1670",
+  "note": ""
+ },
+ {
+  "id": "B3-20-name100",
+  "process": "web.stations",
+  "category": "name length (Desktop T8 limit 100)",
+  "kind": "boundary",
+  "input": "name of 100 chars",
+  "expected": "200",
+  "actual": {
+   "status": 200
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:1682",
+  "note": "S4: no length limit in web; Desktop weather_server.py rejects >100"
+ },
+ {
+  "id": "B3-20-name101",
+  "process": "web.stations",
+  "category": "name length (Desktop T8 limit 100)",
+  "kind": "boundary",
+  "input": "name of 101 chars",
+  "expected": "400 (name too long, as Desktop)",
+  "actual": {
+   "status": 200
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1682",
+  "note": "S4: no length limit in web; Desktop weather_server.py rejects >100"
+ },
+ {
+  "id": "B3-20-name10000",
+  "process": "web.stations",
+  "category": "name length (Desktop T8 limit 100)",
+  "kind": "invalid",
+  "input": "name of 10000 chars",
+  "expected": "400 (name too long, as Desktop)",
+  "actual": {
+   "status": 200
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1682",
+  "note": "S4: no length limit in web; Desktop weather_server.py rejects >100"
+ },
+ {
+  "id": "B3-20-params1MB",
+  "process": "web.stations",
+  "category": "params size (Desktop limit 256KB)",
+  "kind": "invalid",
+  "input": "params ~1 MB",
+  "expected": "400/413 (too large)",
+  "actual": {
+   "status": 200,
+   "redis_value_bytes": 1058902
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:1682",
+  "note": "S4: shared list can be flooded"
+ },
+ {
+  "id": "B3-20-maxlen",
+  "process": "web.structure",
+  "category": "MAX_CONTENT_LENGTH",
+  "kind": "invalid",
+  "input": "app.config",
+  "expected": "8 MB like Desktop server_common (T8)",
+  "actual": {
+   "MAX_CONTENT_LENGTH": null
+  },
+  "verdict": "fail",
+  "source": "web/lib/server_common.py:37",
+  "note": ""
+ },
+ {
+  "id": "B3-21",
+  "process": "web.geo",
+  "category": "missing location",
+  "kind": "invalid",
+  "input": "/geo_data",
+  "expected": "400",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "יש לספק פרמטר 'location'"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/geo.py:35",
+  "note": ""
+ },
+ {
+  "id": "B3-22-ok",
+  "process": "web.geo",
+  "category": "Google OK",
+  "kind": "valid",
+  "input": "location=Jerusalem (mock OK)",
+  "expected": "200 with address/lat/lng",
+  "actual": {
+   "status": 200,
+   "body": {
+    "address": "Jerusalem",
+    "latitude": 31.77,
+    "longitude": 35.21
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/geo.py:49",
+  "note": ""
+ },
+ {
+  "id": "B3-22-zero",
+  "process": "web.geo",
+  "category": "Google ZERO_RESULTS",
+  "kind": "valid",
+  "input": "mock ZERO_RESULTS",
+  "expected": "404 'מיקום לא נמצא'",
+  "actual": {
+   "status": 404,
+   "body": {
+    "error": "מיקום לא נמצא"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/geo.py:59",
+  "note": ""
+ },
+ {
+  "id": "B3-22-denied",
+  "process": "web.geo",
+  "category": "Google REQUEST_DENIED (bad/missing key)",
+  "kind": "invalid",
+  "input": "mock REQUEST_DENIED",
+  "expected": "service/config error (5xx), not 404 'location not found'",
+  "actual": {
+   "status": 404,
+   "body": {
+    "error": "מיקום לא נמצא"
+   }
+  },
+  "verdict": "fail",
+  "source": "web/api/geo.py:59",
+  "note": "B7: misleading diagnosis"
+ },
+ {
+  "id": "B3-22-timeout",
+  "process": "web.geo",
+  "category": "Google timeout",
+  "kind": "invalid",
+  "input": "mock ReadTimeout",
+  "expected": "408",
+  "actual": {
+   "status": 408,
+   "body": {
+    "error": "שגיאה: הזמן שהוקצב לחיבור פג"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/geo.py:61",
+  "note": ""
+ },
+ {
+  "id": "B3-23-403",
+  "process": "web.geo",
+  "category": "API key leak in error response",
+  "kind": "invalid",
+  "input": "GOOGLE_API_KEY=SENTINEL, HTTPError 403",
+  "expected": "SENTINEL not in HTTP response",
+  "actual": {
+   "status": 500,
+   "sentinel_in_response": true,
+   "sentinel_in_logs": true,
+   "response_excerpt": "{\"error\":\"\\u05e9\\u05d2\\u05d9\\u05d0\\u05d4 \\u05d1\\u05d7\\u05d9\\u05d1\\u05d5\\u05e8 \\u05dc-Google API: 403 Client Error: Forbidden for url: https://maps.googleapis.com/maps/api/geocode/json?address=Jerusale"
+  },
+  "verdict": "fail",
+  "source": "web/api/geo.py:67",
+  "note": "S2: str(e) of requests includes the full URL with key="
+ },
+ {
+  "id": "B3-23-net",
+  "process": "web.geo",
+  "category": "API key leak in error response",
+  "kind": "invalid",
+  "input": "GOOGLE_API_KEY=SENTINEL, ConnectionError (socket blocked)",
+  "expected": "SENTINEL not in HTTP response",
+  "actual": {
+   "status": 500,
+   "sentinel_in_response": true,
+   "sentinel_in_logs": true,
+   "response_excerpt": "{\"error\":\"\\u05e9\\u05d2\\u05d9\\u05d0\\u05d4 \\u05d1\\u05d7\\u05d9\\u05d1\\u05d5\\u05e8 \\u05dc-Google API: HTTPSConnectionPool(host='maps.googleapis.com', port=443): Max retries exceeded with url: /maps/api/geo"
+  },
+  "verdict": "fail",
+  "source": "web/api/geo.py:67",
+  "note": "S2: str(e) of requests includes the full URL with key="
+ },
+ {
+  "id": "B3-24a",
+  "process": "web.weather",
+  "category": "no params",
+  "kind": "invalid",
+  "input": "/weather",
+  "expected": "400 \"חסר 'region' או קואורדינטות\"",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "חסר 'region' או קואורדינטות"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:104",
+  "note": ""
+ },
+ {
+  "id": "B3-24b",
+  "process": "web.weather",
+  "category": "lat without lon",
+  "kind": "invalid",
+  "input": "lat=31.7",
+  "expected": "400",
+  "actual": {
+   "status": 400
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:103",
+  "note": ""
+ },
+ {
+  "id": "B3-24c",
+  "process": "web.weather",
+  "category": "lat/lon valid (mock OpenWeather)",
+  "kind": "valid",
+  "input": "lat=31.7&lon=35.2",
+  "expected": "200 temperature 21.5",
+  "actual": {
+   "status": 200,
+   "body": {
+    "boundary": null,
+    "latitude": 31.7,
+    "longitude": 35.2,
+    "region": "Latitude: 31.7, Longitude: 35.2",
+    "temperature": 21.5,
+    "weather": "בהיר"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/weather.py:93",
+  "note": ""
+ },
+ {
+  "id": "B3-23-weather",
+  "process": "web.weather",
+  "category": "API key leak in error response",
+  "kind": "invalid",
+  "input": "OPENWEATHER_API_KEY=SENTINEL, ConnectionError",
+  "expected": "SENTINEL not in HTTP response",
+  "actual": {
+   "status": 500,
+   "sentinel_in_response": true,
+   "sentinel_in_logs": true
+  },
+  "verdict": "fail",
+  "source": "web/api/weather.py:161",
+  "note": "S2 also in /weather (appid=)"
+ },
+ {
+  "id": "B3-25-cache-memory",
+  "process": "web.notam",
+  "category": "20-min cache",
+  "kind": "valid",
+  "input": "2 calls within 20 min (memory)",
+  "expected": "1 fetch",
+  "actual": {
+   "fetches": 1
+  },
+  "verdict": "pass",
+  "source": "web/lib/notam_drones.py:316",
+  "note": ""
+ },
+ {
+  "id": "B3-25-force1-memory",
+  "process": "web.notam",
+  "category": "force=1 bypass",
+  "kind": "valid",
+  "input": "force=1",
+  "expected": "+1 fetch",
+  "actual": {
+   "fetches": 2
+  },
+  "verdict": "pass",
+  "source": "web/api/geo.py:77",
+  "note": ""
+ },
+ {
+  "id": "B3-25-forcetrue-memory",
+  "process": "web.notam",
+  "category": "force=true",
+  "kind": "ambiguous",
+  "input": "force=true",
+  "expected": "UNCLEAR: should 'true' count as force (only '1' is documented)?",
+  "actual": {
+   "extra_fetch": 0
+  },
+  "verdict": "unclear",
+  "source": "web/api/geo.py:77",
+  "note": "only the exact string '1' forces"
+ },
+ {
+  "id": "B3-25-cache-redis",
+  "process": "web.notam",
+  "category": "20-min cache",
+  "kind": "valid",
+  "input": "2 calls within 20 min (redis)",
+  "expected": "1 fetch",
+  "actual": {
+   "fetches": 1
+  },
+  "verdict": "pass",
+  "source": "web/lib/notam_drones.py:316",
+  "note": ""
+ },
+ {
+  "id": "B3-25-force1-redis",
+  "process": "web.notam",
+  "category": "force=1 bypass",
+  "kind": "valid",
+  "input": "force=1",
+  "expected": "+1 fetch",
+  "actual": {
+   "fetches": 2
+  },
+  "verdict": "pass",
+  "source": "web/api/geo.py:77",
+  "note": ""
+ },
+ {
+  "id": "B3-25-forcetrue-redis",
+  "process": "web.notam",
+  "category": "force=true",
+  "kind": "ambiguous",
+  "input": "force=true",
+  "expected": "UNCLEAR: should 'true' count as force (only '1' is documented)?",
+  "actual": {
+   "extra_fetch": 0
+  },
+  "verdict": "unclear",
+  "source": "web/api/geo.py:77",
+  "note": "only the exact string '1' forces"
+ },
+ {
+  "id": "B3-25-fail",
+  "process": "web.notam",
+  "category": "fetch failure keeps old cache",
+  "kind": "invalid",
+  "input": "force=1 with fetch error",
+  "expected": "old zones returned + error set",
+  "actual": {
+   "zones": [
+    {
+     "id": "Z2"
+    }
+   ],
+   "error": "B3 mock down"
+  },
+  "verdict": "pass",
+  "source": "web/lib/notam_drones.py:325",
+  "note": ""
+ },
+ {
+  "id": "B3-26a",
+  "process": "web.flight",
+  "category": "missing flight",
+  "kind": "invalid",
+  "input": "/flight_route",
+  "expected": "400",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "יש לספק מספר טיסה (פרמטר 'flight')"
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/flight.py:136",
+  "note": ""
+ },
+ {
+  "id": "B3-26b",
+  "process": "web.flight",
+  "category": "flight_search below 2 chars",
+  "kind": "boundary",
+  "input": "q=L",
+  "expected": "[] and no FR24 call",
+  "actual": {
+   "body": [],
+   "fr24_calls": 0
+  },
+  "verdict": "pass",
+  "source": "web/api/flight.py:307",
+  "note": ""
+ },
+ {
+  "id": "B3-26c",
+  "process": "web.flight",
+  "category": "flight_search exactly 2 chars",
+  "kind": "boundary",
+  "input": "q=LY",
+  "expected": "searches FR24, returns matches",
+  "actual": {
+   "body": [
+    {
+     "callsign": "ELY001",
+     "dest": "JFK",
+     "origin": "TLV"
+    }
+   ],
+   "fr24_calls": [
+    [
+     "get_flights",
+     "ELY"
+    ],
+    [
+     "get_flights",
+     "ZZ"
+    ],
+    [
+     "get_flights",
+     null
+    ],
+    [
+     "search",
+     "ZZ999"
+    ],
+    [
+     "get_flights",
+     "ELY"
+    ]
+   ]
+  },
+  "verdict": "pass",
+  "source": "web/api/flight.py:307",
+  "note": ""
+ },
+ {
+  "id": "B3-26d",
+  "process": "web.flight",
+  "category": "flight not found",
+  "kind": "invalid",
+  "input": "flight=ZZ999 (no match)",
+  "expected": "404 'לא נמצאה טיסה פעילה ...'",
+  "actual": {
+   "status": 404
+  },
+  "verdict": "pass",
+  "source": "web/api/flight.py:226",
+  "note": ""
+ },
+ {
+  "id": "B3-27",
+  "process": "web.flight",
+  "category": "trail point ts (Desktop parity)",
+  "kind": "valid",
+  "input": "FR24 trail with ts",
+  "expected": "each trail point keeps 'ts' (as Desktop flight_server.py)",
+  "actual": {
+   "status": 200,
+   "point_keys": [
+    "alt",
+    "hd",
+    "lat",
+    "lng",
+    "spd"
+   ]
+  },
+  "verdict": "fail",
+  "source": "web/api/flight.py:53",
+  "note": "B3 drift: web copy never got the ts field"
+ },
+ {
+  "id": "B3-28a",
+  "process": "web.ballistics",
+  "category": "trajectory valid",
+  "kind": "valid",
+  "input": "qe=800, az=0, mv=800, standard met",
+  "expected": "200 ok:true with impact",
+  "actual": {
+   "status": 200,
+   "ok": true,
+   "impact_range_m": 21533.49
+  },
+  "verdict": "pass",
+  "source": "web/api/ballistics.py:110",
+  "note": ""
+ },
+ {
+  "id": "B3-28b",
+  "process": "web.ballistics",
+  "category": "trajectory without gun",
+  "kind": "invalid",
+  "input": "no gun",
+  "expected": "400 \"קלט לא תקין: 'gun'\"",
+  "actual": {
+   "status": 400,
+   "body": {
+    "error": "קלט לא תקין: 'gun'",
+    "ok": false
+   }
+  },
+  "verdict": "pass",
+  "source": "web/api/ballistics.py:124",
+  "note": ""
+ },
+ {
+  "id": "B3-29-step0",
+  "process": "web.ballistics",
+  "category": "table qe_step=0",
+  "kind": "invalid",
+  "input": "qe_step=0",
+  "expected": "ok:false 'טווח זוויות לא תקין'",
+  "actual": {
+   "status": 200,
+   "body": {
+    "error": "טווח זוויות לא תקין",
+    "ok": false
+   }
+  },
+  "verdict": "pass",
+  "source": "mpm_api.py:211",
+  "note": ""
+ },
+ {
+  "id": "B3-29-reversed",
+  "process": "web.ballistics",
+  "category": "table qe_end<qe_start",
+  "kind": "invalid",
+  "input": "start 60, end 50",
+  "expected": "ok:false 'טווח זוויות לא תקין'",
+  "actual": {
+   "status": 200,
+   "body": {
+    "error": "טווח זוויות לא תקין",
+    "ok": false
+   }
+  },
+  "verdict": "pass",
+  "source": "mpm_api.py:211",
+  "note": ""
+ },
+ {
+  "id": "B3-29-rows399",
+  "process": "web.ballistics",
+  "category": "table row limit (max 400 rows)",
+  "kind": "boundary",
+  "input": "qe 50.0..149.5 step 0.25 mils -> 399 rows",
+  "expected": "ok:true with all rows",
+  "actual": {
+   "ok": true,
+   "rows_returned": 399,
+   "error": null,
+   "ratio_(b-a)/st": 398.0,
+   "secs": 14.9
+  },
+  "verdict": "pass",
+  "source": "mpm_api.py:212",
+  "note": ""
+ },
+ {
+  "id": "B3-29-rows400",
+  "process": "web.ballistics",
+  "category": "table row limit (max 400 rows)",
+  "kind": "boundary",
+  "input": "qe 50.0..149.75 step 0.25 mils -> 400 rows",
+  "expected": "ok:true with all rows",
+  "actual": {
+   "ok": true,
+   "rows_returned": 400,
+   "error": null,
+   "ratio_(b-a)/st": 399.0,
+   "secs": 10.3
+  },
+  "verdict": "pass",
+  "source": "mpm_api.py:212",
+  "note": ""
+ },
+ {
+  "id": "B3-29-rows401",
+  "process": "web.ballistics",
+  "category": "table row limit (max 400 rows)",
+  "kind": "boundary",
+  "input": "qe 50.0..150.0 step 0.25 mils -> 401 rows",
+  "expected": "ok:false 'יותר מ-400 שורות'",
+  "actual": {
+   "ok": true,
+   "rows_returned": 401,
+   "error": null,
+   "ratio_(b-a)/st": 399.99999999999994,
+   "secs": 8.2
+  },
+  "verdict": "fail",
+  "source": "mpm_api.py:212",
+  "note": "check counts intervals (steps), not rows: steps=400 -> 401 rows pass"
+ },
+ {
+  "id": "B3-29-rows402",
+  "process": "web.ballistics",
+  "category": "table row limit (max 400 rows)",
+  "kind": "boundary",
+  "input": "qe 50.0..150.25 step 0.25 mils -> 402 rows",
+  "expected": "ok:false 'יותר מ-400 שורות'",
+  "actual": {
+   "ok": false,
+   "rows_returned": 0,
+   "error": "יותר מ-400 שורות — הגדל את הצעד",
+   "ratio_(b-a)/st": 401.0,
+   "secs": 0.0
+  },
+  "verdict": "pass",
+  "source": "mpm_api.py:212",
+  "note": ""
+ },
+ {
+  "id": "B3-30-dt0.02",
+  "process": "web.ballistics",
+  "category": "dt abuse (DoS)",
+  "kind": "valid",
+  "input": "trajectory dt=0.02 (subprocess, 5 s external timeout)",
+  "expected": "200 ok:true within 5 s (control)",
+  "actual": {
+   "timed_out": false,
+   "secs": 0.14,
+   "status": 200,
+   "ok": true,
+   "error": null,
+   "message": "פגיעה",
+   "dt_effective_note": null
+  },
+  "verdict": "pass",
+  "source": "mpm/engine.py:174",
+  "note": "S3: dt passed straight to engine (mpm_api.py _fire_params: float(dt or 0.02))"
+ },
+ {
+  "id": "B3-30-dt0.0001",
+  "process": "web.ballistics",
+  "category": "dt abuse (DoS)",
+  "kind": "invalid",
+  "input": "trajectory dt=0.0001 (subprocess, 5 s external timeout)",
+  "expected": "400 (dt below sane minimum) within 5 s",
+  "actual": {
+   "timed_out": true,
+   "secs": 5.0
+  },
+  "verdict": "fail",
+  "source": "mpm/engine.py:174",
+  "note": "S3: dt passed straight to engine (mpm_api.py _fire_params: float(dt or 0.02))"
+ },
+ {
+  "id": "B3-30-dt-0.02",
+  "process": "web.ballistics",
+  "category": "dt abuse (DoS)",
+  "kind": "invalid",
+  "input": "trajectory dt=-0.02 (subprocess, 5 s external timeout)",
+  "expected": "400 (negative dt) within 5 s",
+  "actual": {
+   "timed_out": false,
+   "secs": 0.03,
+   "status": 400,
+   "ok": false,
+   "error": "קלט לא תקין: מספר מאך לא תקין (NaN)",
+   "message": null,
+   "dt_effective_note": null
+  },
+  "verdict": "pass",
+  "source": "mpm/engine.py:174",
+  "note": "S3: dt passed straight to engine (mpm_api.py _fire_params: float(dt or 0.02)); rejected only incidentally (engine NaN-Mach guard), message does not mention dt"
+ },
+ {
+  "id": "B3-30-dt0",
+  "process": "web.ballistics",
+  "category": "dt abuse (DoS)",
+  "kind": "ambiguous",
+  "input": "trajectory dt=0 (subprocess, 5 s external timeout)",
+  "expected": "UNCLEAR: dt=0 - reject (400) or use default 0.02?",
+  "actual": {
+   "timed_out": false,
+   "secs": 0.43,
+   "status": 200,
+   "ok": true,
+   "error": null,
+   "message": "פגיעה",
+   "dt_effective_note": null
+  },
+  "verdict": "unclear",
+  "source": "mpm/engine.py:174",
+  "note": "S3: dt passed straight to engine (mpm_api.py _fire_params: float(dt or 0.02)); dt=0 is silently replaced by 0.02 ('dt or 0.02')"
+ },
+ {
+  "id": "B3-30-dtabc",
+  "process": "web.ballistics",
+  "category": "dt abuse (DoS)",
+  "kind": "invalid",
+  "input": "trajectory dt=abc (subprocess, 5 s external timeout)",
+  "expected": "400 'קלט לא תקין'",
+  "actual": {
+   "timed_out": false,
+   "secs": 0.01,
+   "status": 400,
+   "ok": false,
+   "error": "קלט לא תקין: could not convert string to float: 'abc'",
+   "message": null,
+   "dt_effective_note": null
+  },
+  "verdict": "pass",
+  "source": "mpm/engine.py:174",
+  "note": "S3: dt passed straight to engine (mpm_api.py _fire_params: float(dt or 0.02))"
+ },
+ {
+  "id": "B3-30-dt0.0001-duration",
+  "process": "web.ballistics",
+  "category": "dt abuse (DoS)",
+  "kind": "invalid",
+  "input": "trajectory dt=0.0001 (subprocess, 120 s external timeout)",
+  "expected": "rejected fast; in any case must finish under Vercel maxDuration 35 s",
+  "actual": {
+   "timed_out": false,
+   "secs": 75.86,
+   "status": 200,
+   "ok": true,
+   "error": null,
+   "message": "פגיעה",
+   "dt_effective_note": null
+  },
+  "verdict": "fail",
+  "source": "mpm/engine.py:174",
+  "note": "measures how long a single request holds the function"
+ },
+ {
+  "id": "B3-31-res0.01",
+  "process": "web.ballistics",
+  "category": "terrain_check resolution_m bound",
+  "kind": "invalid",
+  "input": "path 1000 pts / 9.99 km, resolution_m=0.01",
+  "expected": "400 (resolution_m must be positive and above a sane minimum); elevation fetches bounded",
+  "actual": {
+   "status": 200,
+   "ok": true,
+   "fetch_calls": 10,
+   "points_fetched": 1000,
+   "open_meteo_requests": 10
+  },
+  "verdict": "fail",
+  "source": "mpm_api.py:259",
+  "note": "S3: no lower bound; tiny/zero/negative resolution samples every path point"
+ },
+ {
+  "id": "B3-31-res0",
+  "process": "web.ballistics",
+  "category": "terrain_check resolution_m bound",
+  "kind": "invalid",
+  "input": "path 1000 pts / 9.99 km, resolution_m=0",
+  "expected": "400 (resolution_m must be positive and above a sane minimum); elevation fetches bounded",
+  "actual": {
+   "status": 200,
+   "ok": true,
+   "fetch_calls": 10,
+   "points_fetched": 1000,
+   "open_meteo_requests": 10
+  },
+  "verdict": "fail",
+  "source": "mpm_api.py:259",
+  "note": "S3: no lower bound; tiny/zero/negative resolution samples every path point"
+ },
+ {
+  "id": "B3-31-res-5",
+  "process": "web.ballistics",
+  "category": "terrain_check resolution_m bound",
+  "kind": "invalid",
+  "input": "path 1000 pts / 9.99 km, resolution_m=-5",
+  "expected": "400 (resolution_m must be positive and above a sane minimum); elevation fetches bounded",
+  "actual": {
+   "status": 200,
+   "ok": true,
+   "fetch_calls": 10,
+   "points_fetched": 1000,
+   "open_meteo_requests": 10
+  },
+  "verdict": "fail",
+  "source": "mpm_api.py:259",
+  "note": "S3: no lower bound; tiny/zero/negative resolution samples every path point"
+ },
+ {
+  "id": "B3-31-res75",
+  "process": "web.ballistics",
+  "category": "terrain_check resolution_m bound",
+  "kind": "valid",
+  "input": "path 1000 pts / 9.99 km, resolution_m=75",
+  "expected": "200 ok:true, ~135 samples in 2 fetch calls",
+  "actual": {
+   "status": 200,
+   "ok": true,
+   "fetch_calls": 2,
+   "points_fetched": 135,
+   "open_meteo_requests": 2
+  },
+  "verdict": "pass",
+  "source": "mpm_api.py:259",
+  "note": "S3: no lower bound; tiny/zero/negative resolution samples every path point"
+ },
+ {
+  "id": "B3-32",
+  "process": "web.ballistics",
+  "category": "live met hour selection",
+  "kind": "valid",
+  "input": "mock Open-Meteo 24 h (2026-12-05T00:00..2026-12-05T23:00), now=21:13Z, no time_utc",
+  "expected": "hour nearest to now (2026-12-05T21:00)",
+  "actual": {
+   "status": 200,
+   "valid_time_utc": "2026-12-05T00:00",
+   "forecast_calls": 1
+  },
+  "verdict": "fail",
+  "source": "web/api/ballistics.py:64",
+  "note": "B4: always times[0] (00:00 UTC); Desktop fixed (FR-D-299)"
+ }
+]

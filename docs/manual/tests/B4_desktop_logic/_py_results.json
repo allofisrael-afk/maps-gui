@@ -1,0 +1,1190 @@
+[
+ {
+  "id": "B4-PY-ESC-01",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "valid",
+  "input": "בהיר",
+  "expected": {
+   "js_valid": true,
+   "js_value": "בהיר"
+  },
+  "actual": {
+   "escaped": "בהיר",
+   "js_valid": true,
+   "js_value": "בהיר"
+  },
+  "verdict": "pass",
+  "source": "main.py:2304",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-ESC-02",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "invalid",
+  "input": "say \"hi\"",
+  "expected": {
+   "js_valid": true,
+   "js_value": "say \"hi\""
+  },
+  "actual": {
+   "escaped": "say \\\"hi\\\"",
+   "js_valid": true,
+   "js_value": "say \"hi\""
+  },
+  "verdict": "pass",
+  "source": "main.py:2304",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-ESC-03",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "invalid",
+  "input": "a\\b",
+  "expected": {
+   "js_valid": true,
+   "js_value": "a\\b"
+  },
+  "actual": {
+   "escaped": "a\\\\b",
+   "js_valid": true,
+   "js_value": "a\\b"
+  },
+  "verdict": "pass",
+  "source": "main.py:2304",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-ESC-04",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "invalid",
+  "input": "it's",
+  "expected": {
+   "js_valid": true,
+   "js_value": "it's"
+  },
+  "actual": {
+   "escaped": "it's",
+   "js_valid": true,
+   "js_value": "it's"
+  },
+  "verdict": "pass",
+  "source": "main.py:2304",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-ESC-05",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "invalid",
+  "input": "</script><img src=x onerror=alert(1)>",
+  "expected": {
+   "js_valid": true,
+   "js_value": "&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;"
+  },
+  "actual": {
+   "escaped": "&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;",
+   "js_valid": true,
+   "js_value": "&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;"
+  },
+  "verdict": "pass",
+  "source": "main.py:2304",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-ESC-06",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "invalid",
+  "input": "line1\nline2",
+  "expected": {
+   "js_valid": true,
+   "js_value": "line1\nline2"
+  },
+  "actual": {
+   "escaped": "line1\nline2",
+   "js_valid": false,
+   "js_value": "SyntaxError: Invalid or unexpected token"
+  },
+  "verdict": "fail",
+  "source": "main.py:2304",
+  "note": "שבירת שורה לא מוברחת — מחרוזת JS לא תקינה, וה-popup לא יוצג (SyntaxError ב-runJavaScript)"
+ },
+ {
+  "id": "B4-PY-ESC-07",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "invalid",
+  "input": "a\rb",
+  "expected": {
+   "js_valid": true,
+   "js_value": "a\rb"
+  },
+  "actual": {
+   "escaped": "a\rb",
+   "js_valid": false,
+   "js_value": "SyntaxError: Invalid or unexpected token"
+  },
+  "verdict": "fail",
+  "source": "main.py:2304",
+  "note": "שבירת שורה לא מוברחת — מחרוזת JS לא תקינה, וה-popup לא יוצג (SyntaxError ב-runJavaScript)"
+ },
+ {
+  "id": "B4-PY-ESC-08",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "boundary",
+  "input": "",
+  "expected": {
+   "js_valid": true,
+   "js_value": ""
+  },
+  "actual": {
+   "escaped": "",
+   "js_valid": true,
+   "js_value": ""
+  },
+  "verdict": "pass",
+  "source": "main.py:2304",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-ESC-09",
+  "process": "הטמעת טקסט חיצוני ב-JS (_js_str_escape)",
+  "category": "מחרוזת בטוחה ל-JS",
+  "kind": "boundary",
+  "input": "x y",
+  "expected": {
+   "js_valid": true,
+   "js_value": "x y"
+  },
+  "actual": {
+   "escaped": "x y",
+   "js_valid": true,
+   "js_value": "x y"
+  },
+  "verdict": "pass",
+  "source": "main.py:2304",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-DW-01",
+  "process": "הצגת מזג אוויר מ-Python (display_weather_on_map)",
+  "category": "תצוגת מזג אוויר — טמפרטורה/תיאור",
+  "kind": "valid",
+  "input": {
+   "temperature": 22.4,
+   "weather": "clear sky"
+  },
+  "expected": "סמן עם 'טמפרטורה: 22.4°C' ו-JS תקין",
+  "actual": {
+   "js_count": 1,
+   "js_marker_excerpt": "var marker = L.marker([31.77, 35.21]).addTo(map);  /* Leaflet: [lat, lng] */\n             allMarkers.push(marker);  /* רישום לניקוי עתידי */\n             marker.bindPopup(\n                 \"קו רוחב: 31.77, קו אורך: 35.21<br>מזג אוויר: clear sky<br>טמפרטורה: 22",
+   "js_syntax_ok": [
+    true
+   ],
+   "syntax_err": [],
+   "logs": [
+    [
+     "מציג מזג אוויר: Temperature: 22.4°C, Weather: clear sky",
+     null
+    ],
+    [
+     "גבולות העיר לא נמצאו.",
+     null
+    ]
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:2333",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-DW-02",
+  "process": "הצגת מזג אוויר מ-Python (display_weather_on_map)",
+  "category": "תצוגת מזג אוויר — טמפרטורה/תיאור",
+  "kind": "boundary",
+  "input": {
+   "temperature": 0,
+   "weather": "snow"
+  },
+  "expected": "סמן עם 'טמפרטורה: 0°C'",
+  "actual": {
+   "js_count": 1,
+   "js_marker_excerpt": "var marker = L.marker([31.77, 35.21]).addTo(map);  /* Leaflet: [lat, lng] */\n             allMarkers.push(marker);  /* רישום לניקוי עתידי */\n             marker.bindPopup(\n                 \"קו רוחב: 31.77, קו אורך: 35.21<br>מזג אוויר: snow<br>טמפרטורה: 0°C<br>",
+   "js_syntax_ok": [
+    true
+   ],
+   "syntax_err": [],
+   "logs": [
+    [
+     "מציג מזג אוויר: Temperature: 0°C, Weather: snow",
+     null
+    ],
+    [
+     "גבולות העיר לא נמצאו.",
+     null
+    ]
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:2333",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-DW-03",
+  "process": "הצגת מזג אוויר מ-Python (display_weather_on_map)",
+  "category": "תצוגת מזג אוויר — טמפרטורה/תיאור",
+  "kind": "invalid",
+  "input": {
+   "weather": "clear sky"
+  },
+  "expected": "סמן עם טמפרטורה 'לא זמין' (כמו ב-JS), לא כשל שקט",
+  "actual": {
+   "js_count": 0,
+   "js_marker_excerpt": null,
+   "js_syntax_ok": [],
+   "syntax_err": [],
+   "logs": [
+    [
+     "שגיאה בהצגת המידע על המפה: 'temperature'",
+     null
+    ]
+   ]
+  },
+  "verdict": "fail",
+  "source": "main.py:2333",
+  "note": "weather_data['temperature'] זורק KeyError, נתפס ונרשם ללוג 'שגיאה בהצגת המידע' בלי צבע שגיאה — שום סמן לא מוצג"
+ },
+ {
+  "id": "B4-PY-DW-04",
+  "process": "הצגת מזג אוויר מ-Python (display_weather_on_map)",
+  "category": "תצוגת מזג אוויר — טמפרטורה/תיאור",
+  "kind": "invalid",
+  "input": {
+   "temperature": 18,
+   "weather": "rain \"heavy\"\nwind"
+  },
+  "expected": "JS תקין (תיאור עם מירכאות ושבירת שורה מוצג)",
+  "actual": {
+   "js_count": 1,
+   "js_marker_excerpt": "var marker = L.marker([31.77, 35.21]).addTo(map);  /* Leaflet: [lat, lng] */\n             allMarkers.push(marker);  /* רישום לניקוי עתידי */\n             marker.bindPopup(\n                 \"קו רוחב: 31.77, קו אורך: 35.21<br>מזג אוויר: rain \\\"heavy\\\"\nwind<br>טמ",
+   "js_syntax_ok": [
+    false
+   ],
+   "syntax_err": [
+    "SyntaxError: Invalid or unexpected token"
+   ],
+   "logs": [
+    [
+     "מציג מזג אוויר: Temperature: 18°C, Weather: rain \"heavy\"\nwind",
+     null
+    ],
+    [
+     "גבולות העיר לא נמצאו.",
+     null
+    ]
+   ]
+  },
+  "verdict": "fail",
+  "source": "main.py:2333",
+  "note": "נגזר מ-_js_str_escape שלא מבריח שבירת שורה (B4-PY-ESC-06)"
+ },
+ {
+  "id": "B4-PY-DW-05",
+  "process": "הצגת מזג אוויר מ-Python (display_weather_on_map)",
+  "category": "תצוגת מזג אוויר — טמפרטורה/תיאור",
+  "kind": "valid",
+  "input": {
+   "temperature": 20,
+   "weather": "x",
+   "boundary": {
+    "rings": [
+     [
+      [
+       32.0,
+       34.7
+      ],
+      [
+       32.1,
+       34.8
+      ],
+      [
+       32.0,
+       34.9
+      ]
+     ]
+    ]
+   }
+  },
+  "expected": "סמן + פוליגון גבול העיר",
+  "actual": {
+   "js_count": 2,
+   "js_marker_excerpt": "var marker = L.marker([31.77, 35.21]).addTo(map);  /* Leaflet: [lat, lng] */\n             allMarkers.push(marker);  /* רישום לניקוי עתידי */\n             marker.bindPopup(\n                 \"קו רוחב: 31.77, קו אורך: 35.21<br>מזג אוויר: x<br>טמפרטורה: 20°C<br>גו",
+   "js_syntax_ok": [
+    true,
+    true
+   ],
+   "syntax_err": [],
+   "logs": [
+    [
+     "מציג מזג אוויר: Temperature: 20°C, Weather: x",
+     null
+    ],
+    [
+     "גבולות העיר סומנו בהצלחה (1 חלקים).",
+     true
+    ]
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:2333",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SS-01",
+  "process": "שליחת קואורדינטות בכפתור 'שלח' (save_and_send)",
+  "category": "ולידציית קואורדינטות",
+  "kind": "valid",
+  "input": {
+   "lat": 31.77,
+   "lon": 35.21
+  },
+  "expected": {
+   "sent": true
+  },
+  "actual": {
+   "sent": true,
+   "logs": [
+    "הנתונים נשמרו ונשלחו",
+    "מבנה ההודעה נשמר: {'lat': 31.77, 'lon': 35.21}"
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:1822",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SS-02",
+  "process": "שליחת קואורדינטות בכפתור 'שלח' (save_and_send)",
+  "category": "ולידציית קואורדינטות",
+  "kind": "invalid",
+  "input": {
+   "lat": 0.0,
+   "lon": 0.0
+  },
+  "expected": {
+   "sent": false
+  },
+  "actual": {
+   "sent": false,
+   "logs": [
+    "הנתונים נשמרו ונשלחו",
+    "נתוני קואורדינטות אינם תקינים."
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:1822",
+  "note": "0,0 (Null Island) — ערך ברירת מחדל, לא מיקום אמיתי"
+ },
+ {
+  "id": "B4-PY-SS-03",
+  "process": "שליחת קואורדינטות בכפתור 'שלח' (save_and_send)",
+  "category": "ולידציית קואורדינטות",
+  "kind": "boundary",
+  "input": {
+   "lat": 0.0,
+   "lon": 35.21
+  },
+  "expected": {
+   "sent": true
+  },
+  "actual": {
+   "sent": false,
+   "logs": [
+    "הנתונים נשמרו ונשלחו",
+    "נתוני קואורדינטות אינם תקינים."
+   ]
+  },
+  "verdict": "fail",
+  "source": "main.py:1822",
+  "note": "קו המשווה הוא מיקום אמיתי; ההערה בקוד מדברת על 0,0 בלבד, אבל התנאי הוא lat == 0 OR lon == 0"
+ },
+ {
+  "id": "B4-PY-SS-04",
+  "process": "שליחת קואורדינטות בכפתור 'שלח' (save_and_send)",
+  "category": "ולידציית קואורדינטות",
+  "kind": "boundary",
+  "input": {
+   "lat": 31.77,
+   "lon": 0.0
+  },
+  "expected": {
+   "sent": true
+  },
+  "actual": {
+   "sent": false,
+   "logs": [
+    "הנתונים נשמרו ונשלחו",
+    "נתוני קואורדינטות אינם תקינים."
+   ]
+  },
+  "verdict": "fail",
+  "source": "main.py:1822",
+  "note": "קו האורך 0 (גריניץ') הוא מיקום אמיתי"
+ },
+ {
+  "id": "B4-PY-SS-05",
+  "process": "שליחת קואורדינטות בכפתור 'שלח' (save_and_send)",
+  "category": "ולידציית קואורדינטות",
+  "kind": "boundary",
+  "input": {
+   "lat": 0.0001,
+   "lon": 0.0001
+  },
+  "expected": {
+   "sent": true
+  },
+  "actual": {
+   "sent": true,
+   "logs": [
+    "הנתונים נשמרו ונשלחו",
+    "מבנה ההודעה נשמר: {'lat': 0.0001, 'lon': 0.0001}"
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:1822",
+  "note": "קרוב ל-0 אבל לא 0"
+ },
+ {
+  "id": "B4-PY-SS-06",
+  "process": "שליחת קואורדינטות אוטומטית אחרי הקלדה (submit_coordinates)",
+  "category": "ולידציית קואורדינטות",
+  "kind": "invalid",
+  "input": {
+   "lat": 0.0,
+   "lon": 0.0
+  },
+  "expected": {
+   "sent": false,
+   "reason": "אותה ולידציה כמו save_and_send"
+  },
+  "actual": {
+   "sent": true,
+   "logs": [
+    "שליחה של קואורדינטות: LAT=0.0, LON=0.0"
+   ]
+  },
+  "verdict": "fail",
+  "source": "main.py:2264",
+  "note": "B11: submit_coordinates לא מאמת בכלל, ושני הנתיבים יכולים לרוץ על אותו קלט"
+ },
+ {
+  "id": "B4-PY-CT-01",
+  "process": "חיפוש מזג אוויר לפי עיר (save_and_send_city)",
+  "category": "שם עיר",
+  "kind": "invalid",
+  "input": "''",
+  "expected": "לא נשלח + הודעת שגיאה",
+  "actual": {
+   "sent": false,
+   "logs": [
+    [
+     "הוקלד ונשלח שם של עיר",
+     null
+    ],
+    [
+     "שם העיר אינו תקין.",
+     false
+    ]
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:1868",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-CT-02",
+  "process": "חיפוש מזג אוויר לפי עיר (save_and_send_city)",
+  "category": "שם עיר",
+  "kind": "invalid",
+  "input": "'   '",
+  "expected": "לא נשלח + הודעת שגיאה",
+  "actual": {
+   "sent": false,
+   "logs": [
+    [
+     "הוקלד ונשלח שם של עיר",
+     null
+    ],
+    [
+     "שם העיר אינו תקין.",
+     false
+    ]
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:1868",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-CT-03",
+  "process": "חיפוש מזג אוויר לפי עיר — תשובת השרת",
+  "category": "קואורדינטות בתשובה",
+  "kind": "valid",
+  "input": {
+   "latitude": 32.08,
+   "longitude": 34.78,
+   "temperature": 20,
+   "weather": "x"
+  },
+  "expected": {
+   "shown": true
+  },
+  "actual": {
+   "shown": true,
+   "logs": [
+    "הוקלד ונשלח שם של עיר",
+    "שם העיר נשמר: תל אביב",
+    "נתוני מזג האוויר התקבלו: {'latitude': 32.08, 'longitude': 34.78, 'temperature': 20, 'weather': 'x'}"
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:1868",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-CT-04",
+  "process": "חיפוש מזג אוויר לפי עיר — תשובת השרת",
+  "category": "קואורדינטות בתשובה",
+  "kind": "boundary",
+  "input": {
+   "latitude": 0.0,
+   "longitude": 34.78,
+   "temperature": 20,
+   "weather": "x"
+  },
+  "expected": {
+   "shown": true
+  },
+  "actual": {
+   "shown": false,
+   "logs": [
+    "הוקלד ונשלח שם של עיר",
+    "שם העיר נשמר: תל אביב",
+    "נתוני מזג האוויר התקבלו: {'latitude': 0.0, 'longitude': 34.78, 'temperature': 20, 'weather': 'x'}",
+    "לא התקבלו קואורדינטות עבור העיר תל אביב"
+   ]
+  },
+  "verdict": "fail",
+  "source": "main.py:1868",
+  "note": "B12: if lat and lon — 0 נחשב 'לא התקבל'"
+ },
+ {
+  "id": "B4-PY-CT-05",
+  "process": "חיפוש מזג אוויר לפי עיר — תשובת השרת",
+  "category": "קואורדינטות בתשובה",
+  "kind": "invalid",
+  "input": {
+   "temperature": 20,
+   "weather": "x"
+  },
+  "expected": {
+   "shown": false
+  },
+  "actual": {
+   "shown": false,
+   "logs": [
+    "הוקלד ונשלח שם של עיר",
+    "שם העיר נשמר: תל אביב",
+    "נתוני מזג האוויר התקבלו: {'temperature': 20, 'weather': 'x'}",
+    "לא התקבלו קואורדינטות עבור העיר תל אביב"
+   ]
+  },
+  "verdict": "pass",
+  "source": "main.py:1868",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-CT-06",
+  "process": "חיפוש מזג אוויר לפי עיר — שגיאת שרת",
+  "category": "צבע הודעה ביומן",
+  "kind": "invalid",
+  "input": "HTTP 404",
+  "expected": {
+   "is_success": false
+  },
+  "actual": {
+   "log": [
+    [
+     "שגיאה בשליחת הבקשה לשרת: HTTP 404",
+     null
+    ]
+   ]
+  },
+  "verdict": "fail",
+  "source": "main.py:1868",
+  "note": "B13: השגיאה נרשמת בלי is_success=False ולכן לא באדום"
+ },
+ {
+  "id": "B4-PY-GG-01",
+  "process": "דשבורד — שעוני עלות (_set_cost_gauge)",
+  "category": "ערך גולמי → ציון 0–100",
+  "kind": "valid",
+  "input": {
+   "raw": 125.0,
+   "ceiling": 500.0
+  },
+  "expected": [
+   75.0,
+   "125 MB"
+  ],
+  "actual": [
+   75.0,
+   "125 MB"
+  ],
+  "verdict": "pass",
+  "source": "main.py:608",
+  "note": "דוגמה מהניתוח 4.12"
+ },
+ {
+  "id": "B4-PY-GG-02",
+  "process": "דשבורד — שעוני עלות (_set_cost_gauge)",
+  "category": "ערך גולמי → ציון 0–100",
+  "kind": "boundary",
+  "input": {
+   "raw": 0.0,
+   "ceiling": 500.0
+  },
+  "expected": [
+   100.0,
+   "0 MB"
+  ],
+  "actual": [
+   100.0,
+   "0 MB"
+  ],
+  "verdict": "pass",
+  "source": "main.py:608",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-GG-03",
+  "process": "דשבורד — שעוני עלות (_set_cost_gauge)",
+  "category": "ערך גולמי → ציון 0–100",
+  "kind": "boundary",
+  "input": {
+   "raw": 500.0,
+   "ceiling": 500.0
+  },
+  "expected": [
+   0.0,
+   "500 MB"
+  ],
+  "actual": [
+   0.0,
+   "500 MB"
+  ],
+  "verdict": "pass",
+  "source": "main.py:608",
+  "note": "בדיוק בתקרה"
+ },
+ {
+  "id": "B4-PY-GG-04",
+  "process": "דשבורד — שעוני עלות (_set_cost_gauge)",
+  "category": "ערך גולמי → ציון 0–100",
+  "kind": "boundary",
+  "input": {
+   "raw": 600.0,
+   "ceiling": 500.0
+  },
+  "expected": [
+   0.0,
+   "600 MB"
+  ],
+  "actual": [
+   0.0,
+   "600 MB"
+  ],
+  "verdict": "pass",
+  "source": "main.py:608",
+  "note": "מעל התקרה — נצמד ל-0"
+ },
+ {
+  "id": "B4-PY-GG-05",
+  "process": "דשבורד — שעוני עלות (_set_cost_gauge)",
+  "category": "ערך גולמי → ציון 0–100",
+  "kind": "invalid",
+  "input": {
+   "raw": null,
+   "ceiling": 500.0
+  },
+  "expected": [
+   null,
+   null
+  ],
+  "actual": [
+   null,
+   null
+  ],
+  "verdict": "pass",
+  "source": "main.py:608",
+  "note": "אין נתונים"
+ },
+ {
+  "id": "B4-PY-GG-06",
+  "process": "דשבורד — שעוני עלות (_set_cost_gauge)",
+  "category": "ערך גולמי → ציון 0–100",
+  "kind": "ambiguous",
+  "input": {
+   "raw": 250.0,
+   "ceiling": 100.0
+  },
+  "expected": "ציון > 0: 250% על עץ תהליכים במחשב מרובה ליבות אינו 'עומס מלא'",
+  "actual": [
+   0.0,
+   "250.0%"
+  ],
+  "verdict": "fail",
+  "source": "main.py:608",
+  "note": "B33"
+ },
+ {
+  "id": "B4-PY-SG-01",
+  "process": "דשבורד — שעוני תקינות (_set_gauge)",
+  "category": "ok/total → אחוז",
+  "kind": "valid",
+  "input": [
+   89,
+   100
+  ],
+  "expected": 89.0,
+  "actual": 89.0,
+  "verdict": "pass",
+  "source": "main.py:743",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SG-02",
+  "process": "דשבורד — שעוני תקינות (_set_gauge)",
+  "category": "ok/total → אחוז",
+  "kind": "boundary",
+  "input": [
+   0,
+   0
+  ],
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "main.py:743",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SG-03",
+  "process": "דשבורד — שעוני תקינות (_set_gauge)",
+  "category": "ok/total → אחוז",
+  "kind": "invalid",
+  "input": null,
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "main.py:743",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SG-04",
+  "process": "דשבורד — שעוני תקינות (_set_gauge)",
+  "category": "ok/total → אחוז",
+  "kind": "valid",
+  "input": [
+   1,
+   3
+  ],
+  "expected": 33.3,
+  "actual": 33.3,
+  "verdict": "pass",
+  "source": "main.py:743",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-UG-01",
+  "process": "דשבורד — צבירת שעונים (_update_gauges)",
+  "category": "ממצאי Global נספרים בכל שרת",
+  "kind": "valid",
+  "input": "שרת 1: בריאות 1/2, ממצא high שנכשל; Global: ממצא תקין",
+  "expected": {
+   "GeoServer": {
+    "health": 50.0,
+    "load": null,
+    "security": 50.0
+   },
+   "WeatherServer": {
+    "health": null,
+    "load": null,
+    "security": 100.0
+   },
+   "FlightServer": {
+    "health": null,
+    "load": null,
+    "security": 100.0
+   }
+  },
+  "actual": {
+   "GeoServer": {
+    "health": 50.0,
+    "load": null,
+    "security": 50.0
+   },
+   "WeatherServer": {
+    "health": null,
+    "load": null,
+    "security": 100.0
+   },
+   "FlightServer": {
+    "health": null,
+    "load": null,
+    "security": 100.0
+   }
+  },
+  "verdict": "pass",
+  "source": "main.py:711",
+  "note": "שרת שלא נסרק בכלל מקבל 100% אבטחה רק בזכות ממצא Global — נכון לפי התיעוד, אבל עלול להטעות"
+ },
+ {
+  "id": "B4-PY-HC-01",
+  "process": "דשבורד — סיכום תקינות (_finish_health_check)",
+  "category": "אחוז → צבע (≥90 ירוק, ≥60 צהוב)",
+  "kind": "boundary",
+  "input": "9/10",
+  "expected": "#a6e3a1",
+  "actual": {
+   "text": "תקינות כוללת: 90.0%    (A: 9/10)",
+   "style": "color: #a6e3a1; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:646",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-HC-02",
+  "process": "דשבורד — סיכום תקינות (_finish_health_check)",
+  "category": "אחוז → צבע (≥90 ירוק, ≥60 צהוב)",
+  "kind": "boundary",
+  "input": "899/1000",
+  "expected": "#f9e2af",
+  "actual": {
+   "text": "תקינות כוללת: 89.9%    (A: 899/1000)",
+   "style": "color: #f9e2af; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:646",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-HC-03",
+  "process": "דשבורד — סיכום תקינות (_finish_health_check)",
+  "category": "אחוז → צבע (≥90 ירוק, ≥60 צהוב)",
+  "kind": "boundary",
+  "input": "6/10",
+  "expected": "#f9e2af",
+  "actual": {
+   "text": "תקינות כוללת: 60.0%    (A: 6/10)",
+   "style": "color: #f9e2af; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:646",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-HC-04",
+  "process": "דשבורד — סיכום תקינות (_finish_health_check)",
+  "category": "אחוז → צבע (≥90 ירוק, ≥60 צהוב)",
+  "kind": "boundary",
+  "input": "599/1000",
+  "expected": "#f38ba8",
+  "actual": {
+   "text": "תקינות כוללת: 59.9%    (A: 599/1000)",
+   "style": "color: #f38ba8; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:646",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-HC-05",
+  "process": "דשבורד — סיכום תקינות (_finish_health_check)",
+  "category": "אחוז → צבע (≥90 ירוק, ≥60 צהוב)",
+  "kind": "valid",
+  "input": "10/10",
+  "expected": "#a6e3a1",
+  "actual": {
+   "text": "תקינות כוללת: 100.0%    (A: 10/10)",
+   "style": "color: #a6e3a1; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:646",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-HC-06",
+  "process": "דשבורד — סיכום תקינות (_finish_health_check)",
+  "category": "אחוז → צבע",
+  "kind": "ambiguous",
+  "input": "0 תוצאות",
+  "expected": "UNCLEAR: כשאין אף תוצאה — להציג 'אין נתונים' או '0%' באדום?",
+  "actual": {
+   "text": "תקינות כוללת: 0.0%    ()",
+   "style": "color: #f38ba8; font-weight: bold;"
+  },
+  "verdict": "unclear",
+  "source": "main.py:646",
+  "note": "בפועל: 0.0% באדום"
+ },
+ {
+  "id": "B4-PY-SC-01",
+  "process": "דשבורד — סיכום אבטחה (_finish_security_check)",
+  "category": "חומרה → צבע (high אדום)",
+  "kind": "valid",
+  "input": [
+   [
+    true,
+    "info"
+   ],
+   [
+    true,
+    "high"
+   ]
+  ],
+  "expected": "#a6e3a1",
+  "actual": {
+   "text": "לא נמצאו ממצאים",
+   "style": "color: #a6e3a1; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:690",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SC-02",
+  "process": "דשבורד — סיכום אבטחה (_finish_security_check)",
+  "category": "חומרה → צבע (high אדום)",
+  "kind": "valid",
+  "input": [
+   [
+    false,
+    "medium"
+   ]
+  ],
+  "expected": "#f9e2af",
+  "actual": {
+   "text": "נמצאו 1 ממצאים:    (1 medium)",
+   "style": "color: #f9e2af; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:690",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SC-03",
+  "process": "דשבורד — סיכום אבטחה (_finish_security_check)",
+  "category": "חומרה → צבע (high אדום)",
+  "kind": "valid",
+  "input": [
+   [
+    false,
+    "medium"
+   ],
+   [
+    false,
+    "high"
+   ]
+  ],
+  "expected": "#f38ba8",
+  "actual": {
+   "text": "נמצאו 2 ממצאים:    (1 high   |   1 medium)",
+   "style": "color: #f38ba8; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:690",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SC-04",
+  "process": "דשבורד — סיכום אבטחה (_finish_security_check)",
+  "category": "חומרה → צבע (high אדום)",
+  "kind": "boundary",
+  "input": [
+   [
+    false,
+    "low"
+   ]
+  ],
+  "expected": "#f9e2af",
+  "actual": {
+   "text": "נמצאו 1 ממצאים:    (1 low)",
+   "style": "color: #f9e2af; font-weight: bold;"
+  },
+  "verdict": "pass",
+  "source": "main.py:690",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-UP-01",
+  "process": "דשבורד — זמן פעילות (_fmt_uptime)",
+  "category": "שניות → H:MM:SS",
+  "kind": "boundary",
+  "input": 0,
+  "expected": "0:00",
+  "actual": "0:00",
+  "verdict": "pass",
+  "source": "main.py:758",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-UP-02",
+  "process": "דשבורד — זמן פעילות (_fmt_uptime)",
+  "category": "שניות → H:MM:SS",
+  "kind": "boundary",
+  "input": 59,
+  "expected": "0:59",
+  "actual": "0:59",
+  "verdict": "pass",
+  "source": "main.py:758",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-UP-03",
+  "process": "דשבורד — זמן פעילות (_fmt_uptime)",
+  "category": "שניות → H:MM:SS",
+  "kind": "boundary",
+  "input": 60,
+  "expected": "1:00",
+  "actual": "1:00",
+  "verdict": "pass",
+  "source": "main.py:758",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-UP-04",
+  "process": "דשבורד — זמן פעילות (_fmt_uptime)",
+  "category": "שניות → H:MM:SS",
+  "kind": "boundary",
+  "input": 3599,
+  "expected": "59:59",
+  "actual": "59:59",
+  "verdict": "pass",
+  "source": "main.py:758",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-UP-05",
+  "process": "דשבורד — זמן פעילות (_fmt_uptime)",
+  "category": "שניות → H:MM:SS",
+  "kind": "boundary",
+  "input": 3600,
+  "expected": "1:00:00",
+  "actual": "1:00:00",
+  "verdict": "pass",
+  "source": "main.py:758",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-UP-06",
+  "process": "דשבורד — זמן פעילות (_fmt_uptime)",
+  "category": "שניות → H:MM:SS",
+  "kind": "valid",
+  "input": 90061,
+  "expected": "25:01:01",
+  "actual": "25:01:01",
+  "verdict": "pass",
+  "source": "main.py:758",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-UP-07",
+  "process": "דשבורד — זמן פעילות (_fmt_uptime)",
+  "category": "שניות → H:MM:SS",
+  "kind": "boundary",
+  "input": 59.99,
+  "expected": "0:59",
+  "actual": "0:59",
+  "verdict": "pass",
+  "source": "main.py:758",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-GB-01",
+  "process": "דשבורד — אזורי צבע בשעון (GaugeWidget._BANDS)",
+  "category": "ספי צבע",
+  "kind": "valid",
+  "input": "קבועי המחלקה",
+  "expected": [
+   [
+    0,
+    60,
+    "#f38ba8"
+   ],
+   [
+    60,
+    90,
+    "#f9e2af"
+   ],
+   [
+    90,
+    100,
+    "#a6e3a1"
+   ]
+  ],
+  "actual": [
+   [
+    0,
+    60,
+    "#f38ba8"
+   ],
+   [
+    60,
+    90,
+    "#f9e2af"
+   ],
+   [
+    90,
+    100,
+    "#a6e3a1"
+   ]
+  ],
+  "verdict": "pass",
+  "source": "main.py:274",
+  "note": "הצבע עצמו מצויר כקשת קבועה; המחוג מצביע על הערך — לא נבדק ציור בפועל (אין QApplication)"
+ },
+ {
+  "id": "B4-PY-VER-01",
+  "process": "גרסת האפליקציה (_load_app_version)",
+  "category": "קריאת VERSION",
+  "kind": "valid",
+  "input": "VERSION בעותק המבודד",
+  "expected": "2.1.0",
+  "actual": "2.1.0",
+  "verdict": "pass",
+  "source": "main.py:42",
+  "note": ""
+ },
+ {
+  "id": "B4-PY-SAFE-01",
+  "process": "בטיחות ההרצה",
+  "category": "_kill_zombie_servers לא הורץ",
+  "kind": "valid",
+  "input": "MapApp לא נוצר; subprocess של main מוחלף בשומר",
+  "expected": {
+   "guard_calls": 0
+  },
+  "actual": {
+   "guard_calls": 0
+  },
+  "verdict": "pass",
+  "source": "main.py:822",
+  "note": ""
+ }
+]

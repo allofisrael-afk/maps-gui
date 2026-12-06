@@ -1,0 +1,38 @@
+=== tests/test_elev_cache.py
+[OK] default_path מכבד MAPS_GUI_ELEV_CACHE 
+[OK] default_path מחוץ לריפו 
+
+13/13 passed
+exit=0
+=== tests/self_test.py
+[OK] פתרון בתוך תחום-הגבהות מותר (300-700 מיל) מתכנס (qe={'mils': 500.09, 'deg': 28.1299})
+[OK] פתרון מחוץ לתחום-הגבהות מותר (עד 400 מיל) נכשל עם הודעה ברורה (המטרה מחוץ לתחום-ההגבהות המותר — הטווח הקרוב ביותר האפשרי בענף זה: 14163 מ')
+
+כל הבדיקות עברו
+exit=0
+=== tests/test_los_target_ref.py
+[OK] רדיוס MSL מתחת לקרקע: אף קרן לא גלויה 
+[OK] רדיוס: tgt_h=NaN לא תוקע (נצמד ל-0) 
+
+12/12 passed
+exit=0
+=== tests/test_radar_physics.py
+[OK] השרת משתמש באותה פונקציה בדיוק (מקור אמת אחד) 
+[OK] קליטת פרמטרים: צמידה, ברירת מחדל לערך לא מספרי ולסוג לא מוכר 
+
+11/11 passed
+exit=0
+=== tests/test_srtm_dem.py
+[OK] tile_status: have / none / missing / bad 
+[OK] radar_dem_fetch: שם לא תקין מסונן, הורדה רק למשבצת החסרה ['N30E034'] {'tiles': ['N31E034']}
+
+22/22 passed
+exit=0
+=== tests/test_met_cache.py
+[OK] מאזור לאזור: הסיכום מציין מטאו שמור (met_stale) Open-Meteo 2026-11-27T12:00 UTC (תחזית שמורה מלפני 90 דק' — שליפה חדשה נכשלה)
+[OK] מאזור לאזור: כשל מטאו → הודעה עם מה לעשות שליפת מטאו נכשלה: quota — אין תחזית שמורה לאזור הזה. בחר 'אטמוספרה תקנית' בהגדרות הכלי הבליסטי, או נסה שוב מחר
+
+21/21 passed
+exit=0
+[FAIL] default_path מחוץ לריפו 
+12/13 passed

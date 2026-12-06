@@ -78,6 +78,7 @@ Compatible = compatible with an All Rights Reserved, distributed project.
 | python-dotenv, psutil, idna, colorama | 1.2.2, 7.2.2, 3.11, 0.4.6 | BSD-3-Clause / BSD | L | Notice | Yes, with conditions | Low | - |
 | certifi | 2025.10.5 | MPL-2.0 | L | Notice; source of MPL files available upstream (unmodified) | Yes, with conditions | Low | - |
 | FlightRadarAPI | 1.4.0 | MIT (package itself says "educational purposes") | L | Notice | Yes, with conditions | Low (code) | Service terms: see FlightRadar24 below |
+| beautifulsoup4, soupsieve, typing_extensions | 4.14.3, 2.8.3, 4.15.0 | MIT; MIT; PSF-2.0 (verified from installed wheel METADATA, 06/12/2026) | L | Notice | Yes, with conditions | Low | Added to requirements.txt 06/12/2026 (R-03): undeclared runtime dependency of FlightRadarAPI |
 | curl_cffi | 0.16.1 | MIT; bundled native libraries UNVERIFIED | L (optional) | Notice | Yes, with conditions | Low | Used to impersonate a browser TLS fingerprint against FR24 (D2) |
 
 ### Browser libraries (Desktop map, loaded from unpkg CDN)

@@ -449,6 +449,7 @@ class RadarTrackController extends ChangeNotifier {
     'radar_range': 'מעבר לתקרת המכ"ם', 'min_range': 'בתוך אזור העיוור הקרוב', 'doppler': 'עיוור לדופלר',
     'out_of_range': 'מחוץ לטווח הבדיקה', 'angular_rate': 'מהיר מדי לאנטנת המעקב', 'end': 'עד סוף המסלול',
     'rain': 'נחלש בגשם מעבר לטווח',
+    'no_elevation': 'לא ידוע — חסרים נתוני גובה בין המכ"ם לנקודה', // FR-D-324 (R-09): כמו בדסקטופ
   };
   static const Map<String, String> scanNames = {'rotating': 'אנטנה מסתובבת', 'phased': 'מערך-מופע', 'tracker': 'מכ"ם מעקב ייעודי'};
 

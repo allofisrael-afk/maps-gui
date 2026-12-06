@@ -12,8 +12,10 @@ class RadialLosRay {
     required this.blocked,
     required this.ok,
     required this.samplesOk,
+    this.unknown = false, // FR-D-324 (R-09): ברירת מחדל — קרן ידועה, כמו קודם
   });
 
+  final bool unknown;       // FR-D-324 (D-M7): true = חסרים נתוני גובה בדרך והשטח הידוע לא חוסם — "לא ידוע" (אז blocked=false)
   final double bearingDeg;
   final double clearDistKm; // המרחק הרחוק ביותר שעדיין גלוי לאורך הקרן (לא בהכרח עד סוף הטווח)
   final LatLng point;       // הנקודה שבה clearDistKm — קודקוד הפוליגון לכיוון הזה

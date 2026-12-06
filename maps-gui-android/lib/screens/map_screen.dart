@@ -29,6 +29,23 @@ import '../widgets/radar_track_panel.dart'; // הפאנל של הכלי
 import '../widgets/scroll_pane.dart'; // FR-D-313: אזור גלילה עם פס גלוי
 import 'user_guide_screen.dart'; // מדריך ההפעלה המוטמע — נפתח בהפעלה הראשונה
 
+// FR-D-319 (R-13): SimpleAttributionWidget מציב את הטקסט בשורה (Row) בלי גבול רוחב, ולכן שורה ארוכה נחתכה בקצה המסך במצב לאורך.
+// הפונקציה שוברת את הטקסט לשורות קצרות (עד maxChars תווים) במעברי רווח, כך שכל הייחוס נשאר גלוי בתוך אותו רכיב.
+String wrapAttribution(String text, {int maxChars = 38}) { // שבירת טקסט לשורות לפי רווחים
+  final lines = <String>[]; // השורות שנבנו
+  var line = ''; // השורה הנוכחית
+  for (final word in text.split(' ')) { // מילה אחר מילה
+    if (line.isNotEmpty && line.length + 1 + word.length > maxChars) { // המילה לא נכנסת בשורה הנוכחית
+      lines.add(line); // סוגרים את השורה
+      line = word; // והמילה פותחת שורה חדשה
+    } else { // יש מקום
+      line = line.isEmpty ? word : '$line $word'; // מוסיפים את המילה לשורה
+    }
+  }
+  if (line.isNotEmpty) lines.add(line); // השורה האחרונה
+  return lines.join('\n'); // שורות מופרדות במעבר שורה
+}
+
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
   @override
@@ -661,7 +678,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ]),
               SimpleAttributionWidget( // ייחוס גלוי תמיד — מדיניות אריחי OSM אוסרת הסתרה מאחורי כפתור (היה RichAttributionWidget מקופל)
-                source: Text('${state.tileAttribution} · Data: Open-Meteo.com · SRTM courtesy of USGS', style: const TextStyle(fontSize: 10)), // קרדיט שכבת הרקע + Open-Meteo (CC BY 4.0) + גבהים מקומיים SRTM (USGS)
+                source: Text('${wrapAttribution(state.tileAttribution)}\nData: Open-Meteo.com · SRTM courtesy of USGS', style: const TextStyle(fontSize: 10)), // קרדיט שכבת הרקע + Open-Meteo (CC BY 4.0) + גבהים מקומיים SRTM (USGS). FR-D-319: בשורות קצרות, כדי שלא ייחתך במסך לאורך
               ),
             ],
           ),
@@ -1176,22 +1193,25 @@ class _MapScreenState extends State<MapScreen> {
       // ── בניית קטעי polyline לפי נראות ──
       final visSegs = <List<LatLng>>[]; // קטעים גלויים לציור בירוק
       final blkSegs = <List<LatLng>>[]; // קטעים חסומים לציור באדום
+      final unkSegs = <List<LatLng>>[]; // FR-D-324 (R-09): קטעים "לא ידוע" (חסרים נתוני גובה) — בסגול-ורוד
+      int st(LosPoint p) => p.unknown ? 2 : (p.visible ? 1 : 0); // FR-D-324: מצב משולש — 0 חסום, 1 גלוי, 2 לא ידוע
+      void put(int s, List<LatLng> seg) => (s == 1 ? visSegs : (s == 2 ? unkSegs : blkSegs)).add(seg); // FR-D-324: מיון קטע לרשימה שלו
       var cur = [LatLng(session.points.first.lat, session.points.first.lon)]; // קטע נוכחי
-      var curVis = session.points.first.visible;
+      var curSt = st(session.points.first); // FR-D-324: מצב הקטע הנוכחי (היה curVis בוליאני)
       for (int i = 1; i < session.points.length; i++) {
         final p  = session.points[i];
         final pt = LatLng(p.lat, p.lon);
-        if (p.visible == curVis) {
+        if (st(p) == curSt) { // FR-D-324: השוואה לפי המצב המשולש
           cur.add(pt); // אותו סטטוס — המשך קטע
         } else {
           cur.add(pt); // סיים קטע קיים עם נקודת מעבר
-          if (curVis) { visSegs.add(cur); } else { blkSegs.add(cur); } // מיין לרשימה המתאימה
+          put(curSt, cur); // מיין לרשימה המתאימה (FR-D-324: כולל "לא ידוע")
           cur    = [pt]; // התחל קטע חדש
-          curVis = p.visible;
+          curSt  = st(p); // FR-D-324: מצב הקטע החדש
         }
       }
       if (cur.length >= 2) { // הוסף קטע אחרון אם ארוך מספיק
-        if (curVis) { visSegs.add(cur); } else { blkSegs.add(cur); }
+        put(curSt, cur); // FR-D-324: לרשימה של המצב שלו
       }
       // ── ציור קטעים גלויים (ירוק) ──
       if (visSegs.isNotEmpty) {
@@ -1203,6 +1223,12 @@ class _MapScreenState extends State<MapScreen> {
       if (blkSegs.isNotEmpty) {
         layers.add(PolylineLayer(polylines: blkSegs.map((s) => Polyline(
           points: s, color: const Color(0xFFFF4444), strokeWidth: 3, // אדום לחסימה
+        )).toList()));
+      }
+      // ── FR-D-324 (R-09, D-M7): ציור קטעים "לא ידוע" (סגול-ורוד, כמו ב-Desktop) ──
+      if (unkSegs.isNotEmpty) {
+        layers.add(PolylineLayer(polylines: unkSegs.map((s) => Polyline(
+          points: s, color: kUnknownColor, strokeWidth: 3, // FR-D-324: צבע "לא ידוע" המשותף
         )).toList()));
       }
       // ── סמני תצפית (מלא) ויעד (חלול) בצבע הסשן ──
@@ -1265,6 +1291,9 @@ class _MapScreenState extends State<MapScreen> {
           // אדום — ממשיך מהנקודה הגלויה האחרונה עד סוף הטווח המבוקש, לא רק עד נקודת החסימה
           final farPt = distCalc.offset(result.observer, rangeM, ray.bearingDeg);
           spokes.add(Polyline(points: [ray.point, farPt], color: const Color(0xFFFF4444), strokeWidth: 3));
+        } else if (ray.unknown) { // FR-D-324 (R-09, D-M7): חסרים נתוני גובה בדרך — "לא ידוע" עד סוף הטווח
+          final farPt = distCalc.offset(result.observer, rangeM, ray.bearingDeg); // FR-D-324: סוף הטווח המבוקש
+          spokes.add(Polyline(points: [ray.point, farPt], color: kUnknownColor, strokeWidth: 3)); // FR-D-324: סגול-ורוד, כמו ב-Desktop
         }
       }
       layers.add(PolylineLayer(polylines: spokes));
@@ -1325,6 +1354,9 @@ class _MapScreenState extends State<MapScreen> {
           // אדום — ממשיך מהנקודה הרחוקה ביותר בטווח המכ"ם עד סוף הטווח המבוקש
           final farPt = distCalc.offset(result.observer, rangeM, ray.bearingDeg);
           spokes.add(Polyline(points: [ray.point, farPt], color: const Color(0xFFFF4444), strokeWidth: 3, hitValue: i));
+        } else if (ray.unknown) { // FR-D-324 (R-09, D-M7): חסרים נתוני גובה בדרך — "לא ידוע" עד סוף הטווח
+          final farPt = distCalc.offset(result.observer, rangeM, ray.bearingDeg); // FR-D-324: סוף הטווח המבוקש
+          spokes.add(Polyline(points: [ray.point, farPt], color: kUnknownColor, strokeWidth: 3, hitValue: i)); // FR-D-324: לחיצה פותחת חתך צד, כמו שאר הקטעים
         }
       }
       layers.add(run == state.dopplerSel ? PolylineLayer<int>(polylines: spokes, hitNotifier: _radarHitNotifier) : PolylineLayer<int>(polylines: spokes)); // FR-D-304: לחיצה רק על הנבחר
@@ -1378,10 +1410,12 @@ class _MapScreenState extends State<MapScreen> {
   static const Map<String, Color> _routeEvalStatusColor = {
     'detected': Color(0xFF00CC44), 'doppler_blind': Color(0xFFFF9500),
     'blocked': Color(0xFFFF3300), 'out_of_range': Color(0xFF6C7086),
+    'unknown': kUnknownColor, // FR-D-324 (R-09, D-M7): "לא ידוע" — חסרים נתוני גובה
   };
   static const Map<String, String> _routeEvalReasonText = {
     'ok': 'מזוהה', 'terrain': 'חסום ע"י שטח', 'radar_range': 'מעבר לטווח המכ"ם (משוואת מכ"ם/ריבוד)',
-    'doppler': 'עיוור לדופלר', 'out_of_range': 'מחוץ לטווח המכ"ם כלל', 'no_elevation_data': 'נתוני גובה חסרים לנקודה זו',
+    'doppler': 'עיוור לדופלר', 'out_of_range': 'מחוץ לטווח המכ"ם כלל',
+    'no_elevation_data': 'לא ידוע — חסרים נתוני גובה בנקודה או בדרך אליה', // FR-D-324: נוסח כמו ב-Desktop
   };
 
   // מצייר את הערכת מסלול הטיסה כסדרת קטעים צבעוניים (מחליף את הקו הכחול הרגיל, ר' build() למעלה) —
@@ -2422,10 +2456,13 @@ class _LosProfileCard extends StatelessWidget {
               ? '✓ גלוי לגמרי' // כל הקו גלוי
               : session.firstBlockKm != null
                   ? '✗ חסימה ב-${session.firstBlockKm!.toStringAsFixed(1)} ק"מ' // מרחק חסימה ראשונה
-                  : '✗ חסום', // חסום מלכתחילה
+                  : session.points.any((p) => p.unknown) // FR-D-324 (R-09): אין חסימה ידועה, אבל יש "לא ידוע"
+                      ? '❓ לא ידוע — חסרים נתוני גובה' // FR-D-324: לא "חסום"
+                      : '✗ חסום', // חסום מלכתחילה
           style: TextStyle(
             fontSize: 9,
-            color: session.allVisible ? const Color(0xFF44CC44) : const Color(0xFFFF4444), // ירוק/אדום
+            color: session.allVisible ? const Color(0xFF44CC44) // ירוק
+                : (session.firstBlockKm == null && session.points.any((p) => p.unknown) ? kUnknownColor : const Color(0xFFFF4444)), // FR-D-324: סגול-ורוד ל"לא ידוע", אחרת אדום
           ),
         ),
         if (session.radarLimits != null) // FR-D-288/290: מגבלות המכ"ם (טווח, גזרה, גובה בחינה, מרווח רכס) — רק כשחושבו
@@ -2514,27 +2551,33 @@ class _LosProfilePainter extends CustomPainter {
       ..color       = const Color(0xFFFF4444) // אדום לקטעים חסומים
       ..strokeWidth = 1.5
       ..style       = PaintingStyle.stroke;
+    final unkPaint = Paint() // FR-D-324 (R-09): "לא ידוע" — חסרים נתוני גובה
+      ..color       = kUnknownColor // FR-D-324: הצבע המשותף
+      ..strokeWidth = 1.5 // FR-D-324: כמו שאר הקטעים
+      ..style       = PaintingStyle.stroke; // FR-D-324: קו
+    int st(LosPoint p) => p.unknown ? 2 : (p.visible ? 1 : 0); // FR-D-324: מצב משולש — 0 חסום, 1 גלוי, 2 לא ידוע
+    Paint paintOf(int s) => s == 1 ? visPaint : (s == 2 ? unkPaint : blkPaint); // FR-D-324: צבע לפי מצב
 
     // עוברים על כל הנקודות ומצרפים לקטעים לפי סטטוס נראות
     if (pts.isEmpty) return; // אין נקודות — אין מה לצייר
     var segPath = ui.Path(); // ui.Path כדי להבדיל מ-Path של flutter_map
-    bool segVis = pts.first.visible; // לא-nullable: מאותחל מהנקודה הראשונה
+    int segSt = st(pts.first); // FR-D-324: מצב הקטע (היה segVis בוליאני)
     segPath.moveTo(toX(pts.first.distKm), toY(pts.first.losH)); // נקודת התחלה
     for (int i = 1; i < pts.length; i++) {
       final p  = pts[i];
       final x  = toX(p.distKm);
       final y  = toY(p.losH); // גובה קו הראייה (לא השטח)
-      if (p.visible != segVis) {
-        canvas.drawPath(segPath, segVis ? visPaint : blkPaint); // סיים קטע קיים
+      if (st(p) != segSt) { // FR-D-324: השוואה לפי המצב המשולש
+        canvas.drawPath(segPath, paintOf(segSt)); // סיים קטע קיים (FR-D-324: כולל "לא ידוע")
         segPath = ui.Path()
           ..moveTo(toX(pts[i - 1].distKm), toY(pts[i - 1].losH)); // התחל קטע חדש מנקודת המעבר
         segPath.lineTo(x, y);
-        segVis = p.visible; // עדכן נראות לקטע החדש
+        segSt = st(p); // FR-D-324: עדכן מצב לקטע החדש
       } else {
         segPath.lineTo(x, y); // המשך קטע קיים
       }
     }
-    canvas.drawPath(segPath, segVis ? visPaint : blkPaint); // קטע אחרון — תמיד קיים
+    canvas.drawPath(segPath, paintOf(segSt)); // קטע אחרון — תמיד קיים (FR-D-324: לפי מצבו)
 
     // קו אנכי מקווקו ציאן — רק בחתך-צד של מכ"ם-דופלר, וגם רק אם הוא *לפני* סוף הגרף
     // (אחרת אין מה להבחין — השטח כבר "סיפר את כל הסיפור" עד שם)
@@ -3279,7 +3322,8 @@ class _RadialLosPanelState extends State<_RadialLosPanel> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
-                      '${s.radialSel != null ? '#${s.radialSel!.n}: ' : ''}${s.radialLosResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radialLosResult!.nBearings} כיוונים, ${s.radialLosResult!.clearCount} פנויים לגמרי', // FR-D-309: סיכום החישוב הנבחר
+                      '${s.radialSel != null ? '#${s.radialSel!.n}: ' : ''}${s.radialLosResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radialLosResult!.nBearings} כיוונים, ${s.radialLosResult!.clearCount} פנויים לגמרי'
+                      '${s.radialLosResult!.rays.any((r) => r.unknown) ? ', ${s.radialLosResult!.rays.where((r) => r.unknown).length} לא ידוע (חסרים נתוני גובה)' : ''}', // FR-D-309: סיכום החישוב הנבחר. FR-D-324: + ספירת "לא ידוע"
                       style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant),
                       textAlign: TextAlign.center,
                     ),
@@ -4019,6 +4063,7 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
                     child: Text(
                       '${s.dopplerSel!.label}:\n${s.radarResult!.rangeKm.toStringAsFixed(0)} ק"מ, ${s.radarResult!.nBearings} כיוונים, '
                       '${s.radarResult!.clearCount} מזוהים, ${s.radarResult!.dopplerBlockedRays} חסומי-דופלר'
+                      '${s.radarResult!.rays.any((r) => r.unknown) ? ', ${s.radarResult!.rays.where((r) => r.unknown).length} לא ידוע (חסרים נתוני גובה)' : ''}' // FR-D-324 (R-09): ספירת "לא ידוע"
                       '${rt.dopplerProfileLbl.isNotEmpty ? '\n📡 ${rt.dopplerProfileLbl}' : ''}', // FR-D-286: לפי איזה פרופיל
                       style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant), textAlign: TextAlign.center,
                     ),
@@ -4028,7 +4073,9 @@ class _RadarDopplerPanelState extends State<_RadarDopplerPanel> {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       '${s.dopplerSel!.label}:\n${s.routeEvalResult!.detectedCount} מזוהות, ${s.routeEvalResult!.dopplerBlindCount} עיוורות-דופלר, '
-                      '${s.routeEvalResult!.blockedCount} חסומות, ${s.routeEvalResult!.outOfRangeCount} מחוץ-לטווח '
+                      '${s.routeEvalResult!.blockedCount} חסומות, '
+                      '${s.routeEvalResult!.unknownCount > 0 ? '${s.routeEvalResult!.unknownCount} לא ידוע (חסרים נתוני גובה), ' : ''}' // FR-D-324 (R-09): ספירת "לא ידוע"
+                      '${s.routeEvalResult!.outOfRangeCount} מחוץ-לטווח '
                       '(מתוך ${s.routeEvalResult!.pointsTotal}) — RCS: ${s.routeEvalResult!.rcsUsed.toStringAsFixed(1)} מ"ר'
                       '${rt.routeEvalProfileLbl.isNotEmpty ? '\n📡 ${rt.routeEvalProfileLbl}' : ''}', // FR-D-286: לפי איזה פרופיל
                       style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant), textAlign: TextAlign.center,

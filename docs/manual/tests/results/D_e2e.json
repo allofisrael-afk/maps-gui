@@ -1,0 +1,122 @@
+[
+ {
+  "id": "D-E2E-01",
+  "process": "Desktop מקצה לקצה (map.html מול weather_server)",
+  "category": "מצב התחלתי ומכ\"ם ידני",
+  "kind": "e2e",
+  "input": "טעינת map.html",
+  "expected": "ok, בלי שגיאות קונסול",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "tests/e2e_all_tools.py",
+  "note": "results/D_e2e.log"
+ },
+ {
+  "id": "D-E2E-02",
+  "process": "Desktop מקצה לקצה (map.html מול weather_server)",
+  "category": "קו ראייה: גלוי",
+  "kind": "e2e",
+  "input": "/los ברירות מחדל, 5 ק\"מ",
+  "expected": "ok, בלי שגיאות קונסול",
+  "actual": "all_visible=true, ‏2 נקודות",
+  "verdict": "pass",
+  "source": "tests/e2e_all_tools.py",
+  "note": "results/D_e2e.log"
+ },
+ {
+  "id": "D-E2E-03",
+  "process": "Desktop מקצה לקצה (map.html מול weather_server)",
+  "category": "קו ראייה: חסום",
+  "kind": "e2e",
+  "input": "/los ‏32 אלף רגל MSL, מרווח רכס 1°",
+  "expected": "ok, בלי שגיאות קונסול",
+  "actual": "all_visible=false",
+  "verdict": "pass",
+  "source": "tests/e2e_all_tools.py",
+  "note": "results/D_e2e.log"
+ },
+ {
+  "id": "D-E2E-04",
+  "process": "Desktop מקצה לקצה (map.html מול weather_server)",
+  "category": "רדיוס ראייה",
+  "kind": "e2e",
+  "input": "/los_radial ‏10 ק\"מ, צעד 30°",
+  "expected": "ok, בלי שגיאות קונסול",
+  "actual": "done, ‏3 כיוונים",
+  "verdict": "pass",
+  "source": "tests/e2e_all_tools.py",
+  "note": "results/D_e2e.log"
+ },
+ {
+  "id": "D-E2E-05",
+  "process": "Desktop מקצה לקצה (map.html מול weather_server)",
+  "category": "תצפית דופלר",
+  "kind": "e2e",
+  "input": "/radar_doppler ‏10 ק\"מ",
+  "expected": "ok, בלי שגיאות קונסול",
+  "actual": "done, קרן אחת עיוורת-דופלר",
+  "verdict": "pass",
+  "source": "tests/e2e_all_tools.py",
+  "note": "results/D_e2e.log"
+ },
+ {
+  "id": "D-E2E-06",
+  "process": "Desktop מקצה לקצה (map.html מול weather_server)",
+  "category": "בדיקת מעקב מכ\"ם",
+  "kind": "e2e",
+  "input": "/radar_track שיוט במעגל",
+  "expected": "ok, בלי שגיאות קונסול",
+  "actual": "done, ‏325 נקודות",
+  "verdict": "pass",
+  "source": "tests/e2e_all_tools.py",
+  "note": "results/D_e2e.log"
+ },
+ {
+  "id": "D-E2E-07",
+  "process": "Desktop מקצה לקצה (map.html מול weather_server)",
+  "category": "מפת חום להצבה",
+  "kind": "e2e",
+  "input": "/radar_track/placement רדיוס 3 ק\"מ",
+  "expected": "ok, בלי שגיאות קונסול",
+  "actual": "done, ‏113 מועמדים",
+  "verdict": "pass",
+  "source": "tests/e2e_all_tools.py",
+  "note": "results/D_e2e.log"
+ },
+ {
+  "id": "D-E2E-08",
+  "process": "Desktop מקצה לקצה (map.html מול weather_server)",
+  "category": "בידוד ונתוני המשתמש",
+  "kind": "e2e",
+  "input": "hash של saved_stations.json",
+  "expected": "ok, בלי שגיאות קונסול",
+  "actual": "לא השתנה; console errors: none",
+  "verdict": "pass",
+  "source": "tests/e2e_all_tools.py",
+  "note": "results/D_e2e.log"
+ },
+ {
+  "id": "D-SCR-01",
+  "process": "צילומי מסך של ה-Desktop (MapApp מהעותק)",
+  "category": "הפעלה, שרתים, מפה, 8 כלים, דשבורד",
+  "kind": "e2e",
+  "input": "d_screens.py",
+  "expected": "כל המסכים נפתחים, בלי שגיאה בצעד",
+  "actual": "15 צילומים, 0 שגיאות צעד; כל הכפתורים נמצאו",
+  "verdict": "pass",
+  "source": "docs/manual/tests/D_desktop/d_screens.py",
+  "note": "D_desktop/screens/"
+ },
+ {
+  "id": "D-SCR-02",
+  "process": "ייחוס מפות (CLAUDE.md)",
+  "category": "ייחוס גלוי",
+  "kind": "e2e",
+  "input": "שכבות טופו ולוויין",
+  "expected": "OSM, ‏OpenTopoMap, ‏Open-Meteo, ‏USGS, ‏Esri גלויים",
+  "actual": "כולם גלויים בפס התחתון (D03, D17)",
+  "verdict": "pass",
+  "source": "MAP.py",
+  "note": ""
+ }
+]

@@ -1,0 +1,17 @@
+flowchart TD
+    U["משתמש יחיד"] --> D["אפליקציית Desktop"]
+    U --> AN["אפליקציית Android"]
+    U -.->|"הורד 11/11/2026"| W["אתר Web"]
+    D --> S["שלושה שרתים מקומיים"]
+    D --> TL["אריחי מפה"]
+    AN --> PY["מנוע Python מוטמע"]
+    AN --> TL
+    S --> OM["Open-Meteo גבהים ותחזית"]
+    AN --> OM
+    S --> SR["משבצות SRTM"]
+    PY --> SR
+    S --> NT["אתר NOTAM של רשות התעופה"]
+    AN --> NT
+    S --> FR["שירותי טיסות FR24 ו-OpenSky"]
+    AN --> FR
+    S --> KY["OpenWeather עם מפתח"]

@@ -1,0 +1,2555 @@
+[
+ {
+  "id": "B4-CR-01",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "N3127.551 E3359.569 3000",
+  "expected": {
+   "lat": 31.459183,
+   "lng": 33.992817,
+   "alt": 3000
+  },
+  "actual": {
+   "lat": 31.459183333333332,
+   "lng": 33.99281666666667,
+   "alt": 3000
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "DDM עם אות כיוון וגובה"
+ },
+ {
+  "id": "B4-CR-02",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "E3359.569 N3127.551",
+  "expected": {
+   "lat": 31.459183,
+   "lng": 33.992817,
+   "alt": null
+  },
+  "actual": {
+   "lat": 31.459183333333332,
+   "lng": 33.99281666666667,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "DDM בסדר הפוך — האות קובעת, לא המיקום"
+ },
+ {
+  "id": "B4-CR-03",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "N3127.551,E3359.569",
+  "expected": {
+   "lat": 31.459183,
+   "lng": 33.992817,
+   "alt": null
+  },
+  "actual": {
+   "lat": 31.459183333333332,
+   "lng": 33.99281666666667,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "מופרד בפסיק בלי רווח"
+ },
+ {
+  "id": "B4-CR-04",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "S3127.551 W03359.569",
+  "expected": {
+   "lat": -31.459183,
+   "lng": -33.992817,
+   "alt": null
+  },
+  "actual": {
+   "lat": -31.459183333333332,
+   "lng": -33.99281666666667,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "חצי כדור דרומי/מערבי ו-DDDMM"
+ },
+ {
+  "id": "B4-CR-05",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "C N35.19 E29.61",
+  "expected": {
+   "lat": 35.19,
+   "lng": 29.61,
+   "alt": null
+  },
+  "actual": {
+   "lat": 35.19,
+   "lng": 29.61,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5603",
+  "note": "תווית מובילה מדולגת; מעלות עשרוניות עם אות"
+ },
+ {
+  "id": "B4-CR-06",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "31°11'24\"N 34°48'00\"E",
+  "expected": {
+   "lat": 31.19,
+   "lng": 34.8,
+   "alt": null
+  },
+  "actual": {
+   "lat": 31.19,
+   "lng": 34.8,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5549",
+  "note": "מעלות-דקות-שניות עם סמלים"
+ },
+ {
+  "id": "B4-CR-07",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "31°11'24\"N 34°48'00\"E 500",
+  "expected": {
+   "lat": 31.19,
+   "lng": 34.8,
+   "alt": 500
+  },
+  "actual": {
+   "lat": 31.19,
+   "lng": 34.8,
+   "alt": 500
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5549",
+  "note": "DMS + גובה"
+ },
+ {
+  "id": "B4-CR-08",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "31.77 135.2",
+  "expected": {
+   "lat": 31.77,
+   "lng": 135.2,
+   "alt": null
+  },
+  "actual": {
+   "lat": 31.77,
+   "lng": 135.2,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5576",
+  "note": "עשרוני לא עמום: השני >90 ולכן קו אורך"
+ },
+ {
+  "id": "B4-CR-09",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "135.2 31.77 250",
+  "expected": {
+   "lat": 31.77,
+   "lng": 135.2,
+   "alt": 250
+  },
+  "actual": {
+   "lat": 31.77,
+   "lng": 135.2,
+   "alt": 250
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5576",
+  "note": "עשרוני לא עמום בסדר הפוך + גובה"
+ },
+ {
+  "id": "B4-CR-10",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "valid",
+  "input": "-31.5 -150",
+  "expected": {
+   "lat": -31.5,
+   "lng": -150,
+   "alt": null
+  },
+  "actual": {
+   "lat": -31.5,
+   "lng": -150,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5576",
+  "note": "ערכים שליליים"
+ },
+ {
+  "id": "B4-CR-11",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "ambiguous",
+  "input": "31.77 35.21",
+  "expected": "UNCLEAR: שני הערכים ≤90. בשאר האפליקציה הסדר LAT LON (ירושלים), אבל בקוד נקבע ב-28/09 שהסדר כאן הוא LON LAT. איזה סדר המשתמש אמור לקבל, והאם צריך להציג אזהרת עמימות?",
+  "actual": {
+   "lat": 35.21,
+   "lng": 31.77,
+   "alt": null
+  },
+  "verdict": "unclear",
+  "source": "MAP.py:5576",
+  "note": "B27"
+ },
+ {
+  "id": "B4-CR-12",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "ambiguous",
+  "input": "34.90 29.85",
+  "expected": "UNCLEAR: כמו B4-CR-11 (לפי ההחלטה בקוד: אילת, lng 34.90 lat 29.85)",
+  "actual": {
+   "lat": 29.85,
+   "lng": 34.9,
+   "alt": null
+  },
+  "verdict": "unclear",
+  "source": "MAP.py:5576",
+  "note": "B27"
+ },
+ {
+  "id": "B4-CR-13",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "boundary",
+  "input": "90 31.5",
+  "expected": "UNCLEAR: 90 בדיוק נחשב \"בטווח קו רוחב\" ולכן השורה עמומה; כמו B4-CR-11",
+  "actual": {
+   "lat": 31.5,
+   "lng": 90,
+   "alt": null
+  },
+  "verdict": "unclear",
+  "source": "MAP.py:5576",
+  "note": "גבול ±90"
+ },
+ {
+  "id": "B4-CR-14",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "boundary",
+  "input": "90.0001 31.5",
+  "expected": {
+   "lat": 31.5,
+   "lng": 90.0001,
+   "alt": null
+  },
+  "actual": {
+   "lat": 31.5,
+   "lng": 90.0001,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5576",
+  "note": "מעט מעל 90 — חייב להיות קו אורך"
+ },
+ {
+  "id": "B4-CR-15",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "boundary",
+  "input": "180 31.5",
+  "expected": {
+   "lat": 31.5,
+   "lng": 180,
+   "alt": null
+  },
+  "actual": {
+   "lat": 31.5,
+   "lng": 180,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5576",
+  "note": "קו אורך 180 בדיוק — תקין"
+ },
+ {
+  "id": "B4-CR-16",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "boundary",
+  "input": "180.5 31.5",
+  "expected": null,
+  "actual": {
+   "lat": 31.5,
+   "lng": 180.5,
+   "alt": null
+  },
+  "verdict": "fail",
+  "source": "MAP.py:5576",
+  "note": "קו אורך מעל 180 — חסר משמעות, צריך להידחות"
+ },
+ {
+  "id": "B4-CR-17",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "181 200",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5576",
+  "note": "שני הערכים מעל 90"
+ },
+ {
+  "id": "B4-CR-18",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "boundary",
+  "input": "N9000.000 E03400.000",
+  "expected": {
+   "lat": 90,
+   "lng": 34,
+   "alt": null
+  },
+  "actual": {
+   "lat": 90,
+   "lng": 34,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "קו רוחב 90 בדיוק (הקוטב) — תקין"
+ },
+ {
+  "id": "B4-CR-19",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "boundary",
+  "input": "N9030.000 E03400.000",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "קו רוחב 90.5 — מחוץ לטווח"
+ },
+ {
+  "id": "B4-CR-20",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "N3175.000 E03460.000",
+  "expected": null,
+  "actual": {
+   "lat": 32.25,
+   "lng": 35,
+   "alt": null
+  },
+  "verdict": "fail",
+  "source": "MAP.py:5503",
+  "note": "דקות 75 ו-60 — לא חוקי ב-DDM (דקות 0–59.999)"
+ },
+ {
+  "id": "B4-CR-21",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "boundary",
+  "input": "N3159.999 E03459.999",
+  "expected": {
+   "lat": 31.999983,
+   "lng": 34.999983,
+   "alt": null
+  },
+  "actual": {
+   "lat": 31.999983333333333,
+   "lng": 34.99998333333333,
+   "alt": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "דקות 59.999 — הגבול העליון החוקי"
+ },
+ {
+  "id": "B4-CR-22",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "31°11'60\"N 34°48'00\"E",
+  "expected": null,
+  "actual": {
+   "lat": 31.2,
+   "lng": 34.8,
+   "alt": null
+  },
+  "verdict": "fail",
+  "source": "MAP.py:5549",
+  "note": "שניות 60 — לא חוקי"
+ },
+ {
+  "id": "B4-CR-23",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "abc",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5603",
+  "note": "זבל"
+ },
+ {
+  "id": "B4-CR-24",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "abc def",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5603",
+  "note": "זבל בשני טוקנים"
+ },
+ {
+  "id": "B4-CR-25",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5603",
+  "note": "ריק"
+ },
+ {
+  "id": "B4-CR-26",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "    ",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5603",
+  "note": "רווחים בלבד"
+ },
+ {
+  "id": "B4-CR-27",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "31.5 34.8 100 200",
+  "expected": null,
+  "actual": {
+   "lat": 34.8,
+   "lng": 100,
+   "alt": 200
+  },
+  "verdict": "fail",
+  "source": "MAP.py:5576",
+  "note": "ארבעה מספרים"
+ },
+ {
+  "id": "B4-CR-28",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "N3127.551 N3200.000",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "שני קווי רוחב, אין קו אורך (כפילות)"
+ },
+ {
+  "id": "B4-CR-29",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "N3127.551 E3359.569 3000 4000",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "שני גבהים"
+ },
+ {
+  "id": "B4-CR-30",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "ambiguous",
+  "input": "31 46.2 35 12.6",
+  "expected": "null או lat 31.77/lng 35.21 — אסור קואורדינטה שגויה",
+  "actual": {
+   "lat": 35,
+   "lng": 46.2,
+   "alt": 12.6
+  },
+  "verdict": "fail",
+  "source": "MAP.py:5603",
+  "note": "מעלות ודקות בלי סמלים (DM עם רווחים) — פורמט לא נתמך"
+ },
+ {
+  "id": "B4-CR-31",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "N31.5 E",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "אות כיוון בלי מספר"
+ },
+ {
+  "id": "B4-CR-32",
+  "process": "פענוח שורת קואורדינטות במסלול מותאם (_parseCustomRouteLine)",
+  "category": "קואורדינטות — פורמט/טווח",
+  "kind": "invalid",
+  "input": "N123456.7 E03400.000",
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "MAP.py:5503",
+  "note": "6 ספרות שלמות — אורך לא מוכר"
+ },
+ {
+  "id": "B4-WX-01",
+  "process": "שליפת מזג אוויר בלחיצה על המפה (fetchWeather → displayWeatherOnMap)",
+  "category": "טמפרטורה/תצוגת מזג אוויר",
+  "kind": "valid",
+  "input": {
+   "status": 200,
+   "body": {
+    "temperature": 25.3,
+    "weather": "בהיר"
+   }
+  },
+  "expected": "פופאפ מוצג, טמפרטורה \"25.3°C\", בלי alert",
+  "actual": {
+   "displayed": true,
+   "alerts": [],
+   "tempLine": "25.3°C",
+   "weatherLine": "בהיר"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:2327",
+  "note": ""
+ },
+ {
+  "id": "B4-WX-02",
+  "process": "שליפת מזג אוויר בלחיצה על המפה (fetchWeather → displayWeatherOnMap)",
+  "category": "טמפרטורה/תצוגת מזג אוויר",
+  "kind": "boundary",
+  "input": {
+   "status": 200,
+   "body": {
+    "temperature": 0,
+    "weather": "שלג"
+   }
+  },
+  "expected": "פופאפ מוצג, טמפרטורה \"0°C\", בלי alert (0°C היא טמפרטורה אמיתית)",
+  "actual": {
+   "displayed": false,
+   "alerts": [
+    "לא ניתן להחזיר נתוני מזג האוויר: הנתונים שהתקבלו אינם כוללים מזג אוויר או טמפרטורה"
+   ],
+   "tempLine": null,
+   "weatherLine": null
+  },
+  "verdict": "fail",
+  "source": "MAP.py:2327",
+  "note": "B1: הבדיקה !data.temperature מתייחסת ל-0 כ\"אין נתונים\""
+ },
+ {
+  "id": "B4-WX-03",
+  "process": "שליפת מזג אוויר בלחיצה על המפה (fetchWeather → displayWeatherOnMap)",
+  "category": "טמפרטורה/תצוגת מזג אוויר",
+  "kind": "boundary",
+  "input": {
+   "status": 200,
+   "body": {
+    "temperature": -0.5,
+    "weather": "כפור"
+   }
+  },
+  "expected": "פופאפ מוצג, \"-0.5°C\"",
+  "actual": {
+   "displayed": true,
+   "alerts": [],
+   "tempLine": "-0.5°C",
+   "weatherLine": "כפור"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:2327",
+  "note": ""
+ },
+ {
+  "id": "B4-WX-04",
+  "process": "שליפת מזג אוויר בלחיצה על המפה (fetchWeather → displayWeatherOnMap)",
+  "category": "טמפרטורה/תצוגת מזג אוויר",
+  "kind": "boundary",
+  "input": {
+   "status": 200,
+   "body": {
+    "temperature": 0.1,
+    "weather": "קר"
+   }
+  },
+  "expected": "פופאפ מוצג, \"0.1°C\"",
+  "actual": {
+   "displayed": true,
+   "alerts": [],
+   "tempLine": "0.1°C",
+   "weatherLine": "קר"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:2327",
+  "note": ""
+ },
+ {
+  "id": "B4-WX-05",
+  "process": "שליפת מזג אוויר בלחיצה על המפה (fetchWeather → displayWeatherOnMap)",
+  "category": "טמפרטורה/תצוגת מזג אוויר",
+  "kind": "invalid",
+  "input": {
+   "status": 200,
+   "body": {
+    "weather": "בהיר"
+   }
+  },
+  "expected": "בלי טמפרטורה: מוצג עם \"לא זמין\" בשדה הטמפרטורה (displayWeatherOnMap תומך בזה), או הודעה ברורה",
+  "actual": {
+   "displayed": false,
+   "alerts": [
+    "לא ניתן להחזיר נתוני מזג האוויר: הנתונים שהתקבלו אינם כוללים מזג אוויר או טמפרטורה"
+   ],
+   "tempLine": null,
+   "weatherLine": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:2327",
+  "note": ""
+ },
+ {
+  "id": "B4-WX-06",
+  "process": "שליפת מזג אוויר בלחיצה על המפה (fetchWeather → displayWeatherOnMap)",
+  "category": "טמפרטורה/תצוגת מזג אוויר",
+  "kind": "invalid",
+  "input": {
+   "status": 200,
+   "body": {
+    "temperature": 20,
+    "weather": ""
+   }
+  },
+  "expected": "תיאור ריק אבל יש טמפרטורה: פופאפ מוצג עם \"20°C\" ותיאור \"לא זמין\"",
+  "actual": {
+   "displayed": false,
+   "alerts": [
+    "לא ניתן להחזיר נתוני מזג האוויר: הנתונים שהתקבלו אינם כוללים מזג אוויר או טמפרטורה"
+   ],
+   "tempLine": null,
+   "weatherLine": null
+  },
+  "verdict": "fail",
+  "source": "MAP.py:2327",
+  "note": "אותו תנאי: !data.weather חוסם גם כשיש טמפרטורה, למרות ש-displayWeatherOnMap יודע להציג \"לא זמין\""
+ },
+ {
+  "id": "B4-WX-07",
+  "process": "שליפת מזג אוויר בלחיצה על המפה (fetchWeather → displayWeatherOnMap)",
+  "category": "טמפרטורה/תצוגת מזג אוויר",
+  "kind": "invalid",
+  "input": {
+   "status": 429,
+   "body": {
+    "error": "quota",
+    "reason": "daily limit"
+   }
+  },
+  "expected": "הודעה שמסבירה שמכסת ה-API נוצלה (כמו בשכבות הגבהים/הטמפרטורה)",
+  "actual": {
+   "displayed": false,
+   "alerts": [
+    "לא ניתן להחזיר נתוני מזג האוויר: HTTP 429"
+   ],
+   "tempLine": null,
+   "weatherLine": null
+  },
+  "verdict": "fail",
+  "source": "MAP.py:2327",
+  "note": "fetchWeather זורק \"HTTP 429\" גולמי; הטיפול ב-429 קיים רק ב-MAP.py:1946 (שכבות)"
+ },
+ {
+  "id": "B4-WX-08",
+  "process": "שליפת מזג אוויר בלחיצה על המפה (fetchWeather → displayWeatherOnMap)",
+  "category": "טמפרטורה/תצוגת מזג אוויר",
+  "kind": "invalid",
+  "input": {
+   "status": 500,
+   "body": {
+    "error": "server"
+   }
+  },
+  "expected": "alert שגיאה, בלי פופאפ",
+  "actual": {
+   "displayed": false,
+   "alerts": [
+    "לא ניתן להחזיר נתוני מזג האוויר: HTTP 500"
+   ],
+   "tempLine": null,
+   "weatherLine": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:2327",
+  "note": ""
+ },
+ {
+  "id": "B4-BU-01",
+  "process": "כלי בליסטי — החלפת \"יחידות קלט\"",
+  "category": "המרת יחידות זווית (מיל NATO 6400 ↔ מעלות)",
+  "kind": "valid",
+  "input": "מצב התחלתי",
+  "expected": {
+   "unit": "mils",
+   "az": "600",
+   "azMax": 6400
+  },
+  "actual": {
+   "unit": "mils",
+   "az": "600",
+   "azMax": 6400,
+   "qe": "450",
+   "qeMax": 1350
+  },
+  "verdict": "pass",
+  "source": "MAP.py:7495",
+  "note": ""
+ },
+ {
+  "id": "B4-BU-02",
+  "process": "כלי בליסטי — החלפת \"יחידות קלט\"",
+  "category": "המרת יחידות זווית (מיל NATO 6400 ↔ מעלות)",
+  "kind": "boundary",
+  "input": "אזימוט 600 מיל, הגבהה קבועה 450 מיל → בחירת \"מעלות\"",
+  "expected": {
+   "az": "33.75",
+   "azMax": 360,
+   "qe": "25.3125"
+  },
+  "actual": {
+   "unit": "deg",
+   "az": "600",
+   "azMax": 6400,
+   "qe": "450",
+   "qeMax": 1350
+  },
+  "verdict": "fail",
+  "source": "MAP.py:7495",
+  "note": "B4: אין מאזין change שממיר ערכים או מעדכן min/max (רק _attachSelectUndo). הערך 600 נשלח לשרת כ-600°"
+ },
+ {
+  "id": "B4-BU-03",
+  "process": "כלי בליסטי — החלפת \"יחידות קלט\"",
+  "category": "המרת יחידות זווית (מיל NATO 6400 ↔ מעלות)",
+  "kind": "boundary",
+  "input": "אזימוט 360° → בחירת \"מילים\"",
+  "expected": {
+   "az": "6400"
+  },
+  "actual": {
+   "unit": "mils",
+   "az": "360",
+   "azMax": 6400,
+   "qe": "450",
+   "qeMax": 1350
+  },
+  "verdict": "fail",
+  "source": "MAP.py:7495",
+  "note": "B4"
+ },
+ {
+  "id": "B4-JS-01",
+  "process": "רשימת חישובים ברקע (_jrRow)",
+  "category": "סטטוס חישוב → תווית",
+  "kind": "valid",
+  "input": {
+   "status": "starting"
+  },
+  "expected": "שעון חול ⏳ (רץ), כפתור ביטול גלוי",
+  "actual": "⏳ 40%",
+  "verdict": "pass",
+  "source": "MAP.py:365",
+  "note": ""
+ },
+ {
+  "id": "B4-JS-02",
+  "process": "רשימת חישובים ברקע (_jrRow)",
+  "category": "סטטוס חישוב → תווית",
+  "kind": "valid",
+  "input": {
+   "status": "running"
+  },
+  "expected": "⏳ + התקדמות",
+  "actual": "⏳ 40%",
+  "verdict": "pass",
+  "source": "MAP.py:365",
+  "note": ""
+ },
+ {
+  "id": "B4-JS-03",
+  "process": "רשימת חישובים ברקע (_jrRow)",
+  "category": "סטטוס חישוב → תווית",
+  "kind": "valid",
+  "input": {
+   "status": "done"
+  },
+  "expected": "✅",
+  "actual": "✅",
+  "verdict": "pass",
+  "source": "MAP.py:365",
+  "note": ""
+ },
+ {
+  "id": "B4-JS-04",
+  "process": "רשימת חישובים ברקע (_jrRow)",
+  "category": "סטטוס חישוב → תווית",
+  "kind": "valid",
+  "input": {
+   "status": "error"
+  },
+  "expected": "⚠️ שגיאה",
+  "actual": "⚠️ שגיאה",
+  "verdict": "pass",
+  "source": "MAP.py:365",
+  "note": ""
+ },
+ {
+  "id": "B4-JS-05",
+  "process": "רשימת חישובים ברקע (_jrRow)",
+  "category": "סטטוס חישוב → תווית",
+  "kind": "valid",
+  "input": {
+   "status": "cancelled"
+  },
+  "expected": "בוטל",
+  "actual": "בוטל",
+  "verdict": "pass",
+  "source": "MAP.py:365",
+  "note": ""
+ },
+ {
+  "id": "B4-JS-06",
+  "process": "רשימת חישובים ברקע (_jrRow)",
+  "category": "סטטוס חישוב → תווית",
+  "kind": "invalid",
+  "input": {
+   "status": "queued"
+  },
+  "expected": "סטטוס לא מוכר לא יוצג כ\"בוטל\" (למשל \"?\" או הטקסט הגולמי)",
+  "actual": "בוטל",
+  "verdict": "fail",
+  "source": "MAP.py:365",
+  "note": "כל סטטוס שאינו running/starting/done/error מוצג \"בוטל\" (סתירה 4 בניתוח)"
+ },
+ {
+  "id": "B4-JS-07",
+  "process": "רשימת חישובים ברקע (_jrRow)",
+  "category": "סטטוס חישוב → תווית",
+  "kind": "invalid",
+  "input": {
+   "status": "(undefined)"
+  },
+  "expected": "סטטוס חסר לא יוצג כ\"בוטל\"",
+  "actual": "בוטל",
+  "verdict": "fail",
+  "source": "MAP.py:365",
+  "note": "כל סטטוס שאינו running/starting/done/error מוצג \"בוטל\" (סתירה 4 בניתוח)"
+ },
+ {
+  "id": "B4-JS-08",
+  "process": "רשימת חישובים ברקע (_jrRow)",
+  "category": "סטטוס חישוב → תווית",
+  "kind": "ambiguous",
+  "input": {
+   "status": "RUNNING"
+  },
+  "expected": "UNCLEAR: האם השרת עשוי להחזיר סטטוס באותיות גדולות? אם כן — צריך להיחשב \"רץ\"",
+  "actual": "בוטל",
+  "verdict": "unclear",
+  "source": "MAP.py:365",
+  "note": ""
+ },
+ {
+  "id": "B4-CL-01",
+  "process": "קו ראייה — צביעה על המפה (_drawLosOnMap)",
+  "category": "LOS גלוי/חסום",
+  "kind": "valid",
+  "input": "visible=[T,T,F,F,T]",
+  "expected": [
+   "#00cc44",
+   "#ff3300",
+   "#00cc44"
+  ],
+  "actual": [
+   "#00cc44",
+   "#ff3300",
+   "#00cc44"
+  ],
+  "verdict": "pass",
+  "source": "MAP.py:2468",
+  "note": ""
+ },
+ {
+  "id": "B4-CL-02",
+  "process": "קו ראייה — צביעה על המפה (_drawLosOnMap)",
+  "category": "LOS גלוי/חסום",
+  "kind": "ambiguous",
+  "input": "visible=[T,null,null,T] (שטח בלי נתוני גובה)",
+  "expected": "הקטע הלא ידוע מסומן בנפרד (\"לא ידוע\"), לא ירוק ולא אדום (D-M7)",
+  "actual": [
+   "#00cc44",
+   "#ff3300",
+   "#00cc44"
+  ],
+  "verdict": "fail",
+  "source": "MAP.py:2468",
+  "note": "D-M7: null נחשב falsy ומצויר אדום (חסום)"
+ },
+ {
+  "id": "B4-CL-03",
+  "process": "קו ראייה — צביעה על המפה (_drawLosOnMap)",
+  "category": "LOS גלוי/חסום",
+  "kind": "boundary",
+  "input": "נקודה אחת בלבד",
+  "expected": "לא מצויר קו (צריך לפחות 2 נקודות)",
+  "actual": [],
+  "verdict": "pass",
+  "source": "MAP.py:2468",
+  "note": ""
+ },
+ {
+  "id": "B4-CL-04",
+  "process": "הערכת מסלול מול מכ\"ם (_drawRouteEvalRun)",
+  "category": "סטטוס נקודה → צבע",
+  "kind": "valid",
+  "input": "detected/doppler_blind/blocked/out_of_range/סטטוס לא מוכר",
+  "expected": [
+   "#00cc44",
+   "#ff9500",
+   "#ff3300",
+   "#6c7086",
+   "#6c7086"
+  ],
+  "actual": {
+   "colors": [
+    "#00cc44",
+    "#ff9500",
+    "#ff3300",
+    "#6c7086",
+    "#6c7086"
+   ],
+   "err": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3594",
+  "note": "סטטוס לא מוכר → אפור, כמו מחוץ לטווח"
+ },
+ {
+  "id": "B4-CL-05",
+  "process": "הערכת מסלול מול מכ\"ם (_drawRouteEvalRun)",
+  "category": "שטח בלי נתוני גובה (D-M7)",
+  "kind": "ambiguous",
+  "input": "status='blocked', reason='no_elevation_data'",
+  "expected": "צבע/סימון \"לא ידוע\" נפרד, לא אדום-חסום (D-M7)",
+  "actual": {
+   "color": "#ff3300",
+   "popup": "נתוני גובה חסרים לנקודה זו מרחק מהמשקיף: 7 ק\"מ"
+  },
+  "verdict": "fail",
+  "source": "MAP.py:3594",
+  "note": "D-M7: הצבע נגזר רק מ-status, ולכן אדום; רק הפופאפ אומר \"נתוני גובה חסרים\""
+ },
+ {
+  "id": "B4-CL-06",
+  "process": "הערכת מסלול מול מכ\"ם (_drawRouteEvalRun)",
+  "category": "שטח בלי נתוני גובה (D-M7)",
+  "kind": "ambiguous",
+  "input": "status='detected', reason='no_elevation_data'",
+  "expected": "סימון \"לא ידוע\", לא ירוק-מזוהה (D-M7)",
+  "actual": {
+   "color": "#00cc44"
+  },
+  "verdict": "fail",
+  "source": "MAP.py:3594",
+  "note": "D-M7: הצבע נגזר רק מ-status (בדיקה בצד הלקוח בלבד; האם השרת שולח שילוב כזה — תחום B אחר)"
+ },
+ {
+  "id": "B4-CL-07",
+  "process": "בדיקת מעקב מכ\"ם — צבע נקודה",
+  "category": "במעקב מול מזוהה בלבד",
+  "kind": "ambiguous",
+  "input": "track_state='tracked' מול status='detected' בלי track_state",
+  "expected": "שני צבעים שונים (במעקב ≠ רק זוהה)",
+  "actual": {
+   "tracked": "#00cc44",
+   "detected": "#00cc44"
+  },
+  "verdict": "fail",
+  "source": "MAP.py:3783",
+  "note": "B24: tracked ו-detected שניהם #00cc44"
+ },
+ {
+  "id": "B4-CL-08",
+  "process": "בדיקת מעקב מכ\"ם — צבע נקודה",
+  "category": "מצב מעקב → צבע",
+  "kind": "valid",
+  "input": "coasting / detected_untracked / blocked / סטטוס לא מוכר",
+  "expected": {
+   "coasting": "#86efac",
+   "untracked": "#3b82f6",
+   "blocked": "#ff3300",
+   "unknown": "#6c7086"
+  },
+  "actual": {
+   "coasting": "#86efac",
+   "untracked": "#3b82f6",
+   "blocked": "#ff3300",
+   "unknown": "#6c7086"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3783",
+  "note": ""
+ },
+ {
+  "id": "B4-CL-09",
+  "process": "בדיקת מעקב מול הערכת מסלול — טקסט סיבה",
+  "category": "עקביות תוויות סיבה",
+  "kind": "ambiguous",
+  "input": "radar_range, out_of_range",
+  "expected": "אותה סיבה → אותו טקסט בשני הכלים (\"מעבר לטווח המכ\"ם (משוואת מכ\"ם/ריבוד)\", \"מחוץ לטווח המכ\"ם כלל\")",
+  "actual": {
+   "track_radar_range": "מעבר לתקרת המכ\"ם",
+   "track_out_of_range": "מחוץ לטווח הבדיקה"
+  },
+  "verdict": "fail",
+  "source": "MAP.py:3783 מול MAP.py:3606",
+  "note": "B25"
+ },
+ {
+  "id": "B4-CL-10",
+  "process": "סריקת מכ\"ם דופלר (_drawRadarScanRun)",
+  "category": "קרן → צבע",
+  "kind": "valid",
+  "input": "קרן מזוהה / עיוורת לדופלר / מזוהה ואז חסומה",
+  "expected": [
+   "#00cc44",
+   "#ff9500",
+   "#00cc44",
+   "#ff3300"
+  ],
+  "actual": {
+   "colors": [
+    "#00cc44",
+    "#ff9500",
+    "#00cc44",
+    "#ff3300"
+   ],
+   "err": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:5103",
+  "note": ""
+ },
+ {
+  "id": "B4-CL-11",
+  "process": "מאזור לאזור — בדיקה מלאה (_afCodeKey)",
+  "category": "קוד מצב → מפתח צבע",
+  "kind": "valid",
+  "input": "קודים 0–5, מצב detection",
+  "expected": [
+   "out_of_range",
+   "blocked",
+   "doppler_blind",
+   "detected",
+   "coasting",
+   "tracked"
+  ],
+  "actual": [
+   "out_of_range",
+   "blocked",
+   "doppler_blind",
+   "detected",
+   "coasting",
+   "tracked"
+  ],
+  "verdict": "pass",
+  "source": "MAP.py:6578",
+  "note": ""
+ },
+ {
+  "id": "B4-CL-12",
+  "process": "מאזור לאזור — בדיקה מלאה (_afCodeKey)",
+  "category": "קוד מצב → מפתח צבע",
+  "kind": "valid",
+  "input": "קוד 3 במצב track",
+  "expected": "detected_untracked",
+  "actual": "detected_untracked",
+  "verdict": "pass",
+  "source": "MAP.py:6578",
+  "note": ""
+ },
+ {
+  "id": "B4-CL-13",
+  "process": "מאזור לאזור — בדיקה מלאה (_afCodeKey)",
+  "category": "קוד מצב → מפתח צבע",
+  "kind": "invalid",
+  "input": "קודים 6, -1, null",
+  "expected": "סימון \"לא ידוע\" נפרד (לא \"מחוץ לטווח\", שהוא מצב פיזיקלי מוגדר)",
+  "actual": [
+   "out_of_range",
+   "out_of_range",
+   "out_of_range"
+  ],
+  "verdict": "fail",
+  "source": "MAP.py:6578",
+  "note": "קוד לא מוכר נבלע כ-out_of_range, ונספר כ\"לא נצפה\""
+ },
+ {
+  "id": "B4-NT-01",
+  "process": "שכבת NOTAM (_redrawNotamLayer)",
+  "category": "NOTAM — צבע לאזור רב-קטגורי",
+  "kind": "valid",
+  "input": {
+   "zoneCats": [
+    "helicopter",
+    "prohibited"
+   ],
+   "active": [
+    "prohibited",
+    "helicopter"
+   ]
+  },
+  "expected": "#e63946",
+  "actual": [
+   {
+    "kind": "circle",
+    "color": "#e63946",
+    "fillOpacity": 0.4,
+    "dash": null
+   }
+  ],
+  "verdict": "pass",
+  "source": "MAP.py:1511",
+  "note": "הצבע = הקטגוריה הראשונה בסדר הרשימה שמסומנת, לא בסדר האזור"
+ },
+ {
+  "id": "B4-NT-02",
+  "process": "שכבת NOTAM (_redrawNotamLayer)",
+  "category": "NOTAM — צבע לאזור רב-קטגורי",
+  "kind": "valid",
+  "input": {
+   "zoneCats": [
+    "prohibited",
+    "helicopter"
+   ],
+   "active": [
+    "helicopter"
+   ]
+  },
+  "expected": "#2a9d8f",
+  "actual": [
+   {
+    "kind": "circle",
+    "color": "#2a9d8f",
+    "fillOpacity": 0.4,
+    "dash": null
+   }
+  ],
+  "verdict": "pass",
+  "source": "MAP.py:1511",
+  "note": "קטגוריה לא מסומנת לא קובעת צבע"
+ },
+ {
+  "id": "B4-NT-03",
+  "process": "שכבת NOTAM (_redrawNotamLayer)",
+  "category": "NOTAM — צבע לאזור רב-קטגורי",
+  "kind": "boundary",
+  "input": {
+   "zoneCats": [
+    "danger"
+   ],
+   "active": [
+    "prohibited"
+   ]
+  },
+  "expected": "האזור לא מצויר",
+  "actual": [],
+  "verdict": "pass",
+  "source": "MAP.py:1511",
+  "note": ""
+ },
+ {
+  "id": "B4-NT-04",
+  "process": "שכבת NOTAM (_redrawNotamLayer)",
+  "category": "NOTAM — צבע לאזור רב-קטגורי",
+  "kind": "invalid",
+  "input": {
+   "zoneCats": [
+    "unknown_cat",
+    "danger"
+   ],
+   "active": [
+    "danger"
+   ]
+  },
+  "expected": "#e9c46a",
+  "actual": [
+   {
+    "kind": "circle",
+    "color": "#e9c46a",
+    "fillOpacity": 0.4,
+    "dash": null
+   }
+  ],
+  "verdict": "pass",
+  "source": "MAP.py:1511",
+  "note": ""
+ },
+ {
+  "id": "B4-NT-05",
+  "process": "שכבת NOTAM (_redrawNotamLayer)",
+  "category": "NOTAM — צבע לאזור רב-קטגורי",
+  "kind": "invalid",
+  "input": {
+   "zoneCats": [],
+   "active": [
+    "prohibited"
+   ]
+  },
+  "expected": "האזור לא מצויר בשכבה מסוננת (וצריך להיספר בנפרד כ\"לא סווג\" — D-M8, בצד השרת)",
+  "actual": [],
+  "verdict": "pass",
+  "source": "MAP.py:1511",
+  "note": "הספירה של לא-מסווגים נבדקת בתחום השרת/אלגוריתמים, לא כאן"
+ },
+ {
+  "id": "B4-NT-06",
+  "process": "שכבת NOTAM (_redrawNotamLayer)",
+  "category": "NOTAM — צבע לאזור רב-קטגורי",
+  "kind": "valid",
+  "input": {
+   "geometrySource": "q_line_approx"
+  },
+  "expected": {
+   "dash": "9,6",
+   "fillOpacity": 0.22
+  },
+  "actual": [
+   {
+    "kind": "circle",
+    "color": "#e63946",
+    "fillOpacity": 0.22,
+    "dash": "9,6"
+   }
+  ],
+  "verdict": "pass",
+  "source": "MAP.py:1518",
+  "note": ""
+ },
+ {
+  "id": "B4-NT-07",
+  "process": "שכבת NOTAM (_redrawNotamLayer)",
+  "category": "NOTAM — צבע לאזור רב-קטגורי",
+  "kind": "boundary",
+  "input": {
+   "zoneCats": [
+    "prohibited",
+    "danger",
+    "helicopter"
+   ],
+   "active": "כל 7"
+  },
+  "expected": "#e63946",
+  "actual": [
+   {
+    "kind": "polygon",
+    "color": "#e63946",
+    "fillOpacity": 0.4,
+    "dash": null
+   }
+  ],
+  "verdict": "pass",
+  "source": "MAP.py:1511",
+  "note": ""
+ },
+ {
+  "id": "B4-NT-08",
+  "process": "שכבת NOTAM (_redrawNotamLayer)",
+  "category": "NOTAM — צבע לאזור רב-קטגורי",
+  "kind": "ambiguous",
+  "input": "צבעי 7 הקטגוריות",
+  "expected": "7 צבעים שונים (אחרת אי אפשר להבחין בין קטגוריות)",
+  "actual": [
+   [
+    "prohibited",
+    "#e63946"
+   ],
+   [
+    "restricted",
+    "#f4a261"
+   ],
+   [
+    "danger",
+    "#e9c46a"
+   ],
+   [
+    "uas",
+    "#9b5de5"
+   ],
+   [
+    "heliport_control",
+    "#00b4d8"
+   ],
+   [
+    "helicopter",
+    "#2a9d8f"
+   ],
+   [
+    "airport_control",
+    "#4361ee"
+   ]
+  ],
+  "verdict": "pass",
+  "source": "notam_categories.py",
+  "note": ""
+ },
+ {
+  "id": "B4-RS-01",
+  "process": "מכ\"מים מוצבים — שורת מצב (_rsStatusText)",
+  "category": "מצב סוג מכ\"ם",
+  "kind": "valid",
+  "input": "אין מכ\"ם פעיל",
+  "expected": {
+   "textStartsWith": "ידני",
+   "color": "#555"
+  },
+  "actual": {
+   "text": "ידני: כל כלי עובד עם השדות שלו, כמו קודם.",
+   "color": "#555"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:4538",
+  "note": ""
+ },
+ {
+  "id": "B4-RS-02",
+  "process": "מכ\"מים מוצבים — שורת מצב (_rsStatusText)",
+  "category": "מצב סוג מכ\"ם",
+  "kind": "valid",
+  "input": "סוג מהספרייה",
+  "expected": "🔒 ... (ספרייה, נעול), ירוק",
+  "actual": {
+   "text": "🔒 סוג: LibRadar (ספרייה, נעול) · מיקום: 31.5000, 34.8000",
+   "color": "#15803d"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:4538",
+  "note": ""
+ },
+ {
+  "id": "B4-RS-03",
+  "process": "מכ\"מים מוצבים — שורת מצב (_rsStatusText)",
+  "category": "מצב סוג מכ\"ם",
+  "kind": "valid",
+  "input": "סוג שלי",
+  "expected": "✎ ... (שלי, ניתן לעריכה), ירוק",
+  "actual": {
+   "text": "✎ סוג: Mine (שלי, ניתן לעריכה) · מיקום: 31.5000, 34.8000",
+   "color": "#15803d"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:4538",
+  "note": ""
+ },
+ {
+  "id": "B4-RS-04",
+  "process": "מכ\"מים מוצבים — שורת מצב (_rsStatusText)",
+  "category": "מצב סוג מכ\"ם",
+  "kind": "invalid",
+  "input": "סוג שנמחק (my:Deleted)",
+  "expected": "\"(סוג חסר!)\" באדום, בלי סמל ✎ של \"שלי, ניתן לעריכה\"",
+  "actual": {
+   "text": "✎ סוג: Deleted (סוג חסר!) · מיקום: 31.5000, 34.8000",
+   "color": "#b91c1c"
+  },
+  "verdict": "fail",
+  "source": "MAP.py:4538",
+  "note": "הסמל נקבע רק לפי t.lib; לסוג חסר מוצג ✎ למרות שאין מה לערוך"
+ },
+ {
+  "id": "B4-RS-05",
+  "process": "מכ\"מים מוצבים — שורת מצב (_rsStatusText)",
+  "category": "מצב סוג מכ\"ם",
+  "kind": "invalid",
+  "input": "מפתח ספרייה שהקובץ שלו לא קיים",
+  "expected": "\"(סוג חסר!)\" באדום",
+  "actual": {
+   "text": "✎ סוג: ? (סוג חסר!) · מיקום: 31.5000, 34.8000",
+   "color": "#b91c1c"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:4538",
+  "note": ""
+ },
+ {
+  "id": "B4-RS-06",
+  "process": "מכ\"מים מוצבים — שורת מצב (_rsStatusText)",
+  "category": "מצב סוג מכ\"ם",
+  "kind": "invalid",
+  "input": "בלי type_key ובלי מיקום",
+  "expected": "\"(סוג חסר!)\" + \"לא הוצב\"",
+  "actual": {
+   "text": "✎ סוג: ? (סוג חסר!) · מיקום: לא הוצב — \"📍 מקם\" או הצב בכלי המכ\"ם",
+   "color": "#b91c1c"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:4538",
+  "note": ""
+ },
+ {
+  "id": "B4-RS-07",
+  "process": "מכ\"מים מוצבים — שורת מצב (_rsStatusText)",
+  "category": "מצב סוג מכ\"ם",
+  "kind": "boundary",
+  "input": "מיקום lat=0, lon=0",
+  "expected": "מוצג \"0.0000, 0.0000\" (0 הוא מיקום, לא \"לא הוצב\")",
+  "actual": {
+   "text": "✎ סוג: Mine (שלי, ניתן לעריכה) · מיקום: 0.0000, 0.0000",
+   "color": "#15803d"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:4538",
+  "note": ""
+ },
+ {
+  "id": "B4-RST-01",
+  "process": "איפוס מפה (resetMapState ← כפתור \"איפוס\" ב-main.py)",
+  "category": "מה האיפוס מנקה",
+  "kind": "valid",
+  "input": "איפוס מפה",
+  "expected": "כל השכבות הבסיסיות מנוקות (טיסה, הערכת מסלול, NOTAM, תיאום, CTR, טמפרטורה, סרגל, LOS, רדיוס ראייה, דופלר, מסלול מותאם, גבהים)",
+  "actual": {
+   "covered": {
+    "flight": true,
+    "routeEval": true,
+    "notam": true,
+    "coord": true,
+    "ctr": true,
+    "temp": true,
+    "ruler": true,
+    "los": true,
+    "radial": true,
+    "doppler": true,
+    "customRoute": true,
+    "elevation": true
+   },
+   "err": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:1756",
+  "note": ""
+ },
+ {
+  "id": "B4-RST-02",
+  "process": "איפוס מפה (resetMapState ← כפתור \"איפוס\" ב-main.py)",
+  "category": "מה האיפוס מנקה",
+  "kind": "valid",
+  "input": "איפוס מפה כשיש תוצאה בליסטית, בדיקת מעקב, הצבת מכ\"מים ומאזור-לאזור",
+  "expected": "גם תוצאות הכלים האלה מוסרות מהמפה (\"איפוס\" = מפה נקייה)",
+  "actual": {
+   "ballistics": false,
+   "trackCheck": false,
+   "placement": false,
+   "areaFire": false
+  },
+  "verdict": "fail",
+  "source": "MAP.py:1756",
+  "note": "B18: resetMapState לא קורא ל-_ballisticsClearResult, _clearRadarTrack, _rtPlacementClear ולא מסיר חישובי מאזור-לאזור"
+ },
+ {
+  "id": "B4-RST-03",
+  "process": "איפוס מפה (resetMapState ← כפתור \"איפוס\" ב-main.py)",
+  "category": "מה האיפוס מנקה",
+  "kind": "ambiguous",
+  "input": "איפוס מפה כשיש מכ\"מים מוצבים",
+  "expected": "UNCLEAR: האם איפוס מפה אמור להסתיר את המכ\"מים המוצבים (הגדרות שמורות, לא תוצאה)?",
+  "actual": {
+   "radarSitesLayerCleared": false
+  },
+  "verdict": "unclear",
+  "source": "MAP.py:1756",
+  "note": ""
+ },
+ {
+  "id": "B4-RST-04",
+  "process": "איפוס מפה (resetMapState ← כפתור \"איפוס\" ב-main.py)",
+  "category": "מה האיפוס מנקה",
+  "kind": "ambiguous",
+  "input": "איפוס מפה כשיש פעולות במחסנית Undo",
+  "expected": "UNCLEAR: האם Ctrl+Z אחרי איפוס אמור להחזיר מצב קודם, או שהמחסנית צריכה להתרוקן?",
+  "actual": {
+   "undoBefore": 1,
+   "undoAfter": 1
+  },
+  "verdict": "unclear",
+  "source": "MAP.py:1756",
+  "note": "כיום המחסנית לא מתרוקנת — Undo אחרי איפוס משחזר פעולות על שכבות שכבר נמחקו"
+ },
+ {
+  "id": "B4-TH-01",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "valid",
+  "input": {
+   "raw": "32, 12, 10",
+   "unit": "m"
+  },
+  "expected": {
+   "out": [
+    32,
+    12,
+    10
+   ],
+   "alerts": []
+  },
+  "actual": {
+   "out": [
+    32,
+    12,
+    10
+   ],
+   "alerts": []
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3401",
+  "note": ""
+ },
+ {
+  "id": "B4-TH-02",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "valid",
+  "input": {
+   "raw": "32",
+   "unit": "kft"
+  },
+  "expected": {
+   "out": [
+    9753.6
+   ],
+   "alerts": []
+  },
+  "actual": {
+   "out": [
+    9753.6
+   ],
+   "alerts": []
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3401",
+  "note": ""
+ },
+ {
+  "id": "B4-TH-03",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "invalid",
+  "input": {
+   "raw": "abc",
+   "unit": "m"
+  },
+  "expected": "null + alert \"גובה בחינה לא תקין\"",
+  "actual": {
+   "out": null,
+   "alerts": [
+    "גובה בחינה לא תקין: \"abc\". כתוב מספר אחד או כמה מופרדים בפסיק, למשל 32, 12, 10"
+   ]
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3401",
+  "note": ""
+ },
+ {
+  "id": "B4-TH-04",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "boundary",
+  "input": {
+   "raw": "1,2,3,4,5,6,7,8,9,10",
+   "unit": "m"
+  },
+  "expected": {
+   "out": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "alerts": []
+  },
+  "actual": {
+   "out": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "alerts": []
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3401",
+  "note": ""
+ },
+ {
+  "id": "B4-TH-05",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "boundary",
+  "input": {
+   "raw": "1,2,3,4,5,6,7,8,9,10,11",
+   "unit": "m"
+  },
+  "expected": "null + alert \"עד 10 גבהים\"",
+  "actual": {
+   "out": null,
+   "alerts": [
+    "עד 10 גבהים בהרצה אחת"
+   ]
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3401",
+  "note": ""
+ },
+ {
+  "id": "B4-TH-06",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "boundary",
+  "input": {
+   "raw": "",
+   "unit": "m"
+  },
+  "expected": {
+   "out": [
+    0
+   ],
+   "alerts": []
+  },
+  "actual": {
+   "out": [
+    0
+   ],
+   "alerts": []
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3401",
+  "note": ""
+ },
+ {
+  "id": "B4-TH-07",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "invalid",
+  "input": {
+   "raw": "12abc",
+   "unit": "m"
+  },
+  "expected": "null + alert (ערך חלקי לא תקין)",
+  "actual": {
+   "out": [
+    12
+   ],
+   "alerts": []
+  },
+  "verdict": "fail",
+  "source": "MAP.py:3401",
+  "note": "parseFloat(\"12abc\")=12 — שארית הטקסט נבלעת בשקט"
+ },
+ {
+  "id": "B4-TH-08",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "invalid",
+  "input": {
+   "raw": "-600",
+   "unit": "m"
+  },
+  "expected": "UNCLEAR: האם גובה מתחת ל-min=-500 של השדה צריך להידחות?",
+  "actual": {
+   "out": [
+    -600
+   ],
+   "alerts": []
+  },
+  "verdict": "unclear",
+  "source": "MAP.py:3401",
+  "note": ""
+ },
+ {
+  "id": "B4-TH-09",
+  "process": "גבהי בחינה בכלי הדופלר (_radarTargetHeights)",
+  "category": "רשימת גבהים — פורמט/כמות",
+  "kind": "ambiguous",
+  "input": {
+   "raw": "10, 10",
+   "unit": "m"
+  },
+  "expected": "UNCLEAR: גובה כפול — לחשב פעמיים או לאחד?",
+  "actual": {
+   "out": [
+    10,
+    10
+   ],
+   "alerts": []
+  },
+  "verdict": "unclear",
+  "source": "MAP.py:3401",
+  "note": ""
+ },
+ {
+  "id": "B4-SEC-01",
+  "process": "בדיקת גזרה (_rsInSector/_rsSectorSpan)",
+  "category": "אזימוט בגזרה",
+  "kind": "valid",
+  "input": {
+   "brg": 0,
+   "start": 315,
+   "end": 45
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "MAP.py:641",
+  "note": ""
+ },
+ {
+  "id": "B4-SEC-02",
+  "process": "בדיקת גזרה (_rsInSector/_rsSectorSpan)",
+  "category": "אזימוט בגזרה",
+  "kind": "boundary",
+  "input": {
+   "brg": 46,
+   "start": 315,
+   "end": 45
+  },
+  "expected": false,
+  "actual": false,
+  "verdict": "pass",
+  "source": "MAP.py:641",
+  "note": ""
+ },
+ {
+  "id": "B4-SEC-03",
+  "process": "בדיקת גזרה (_rsInSector/_rsSectorSpan)",
+  "category": "אזימוט בגזרה",
+  "kind": "boundary",
+  "input": {
+   "brg": 315,
+   "start": 315,
+   "end": 45
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "MAP.py:641",
+  "note": ""
+ },
+ {
+  "id": "B4-SEC-04",
+  "process": "בדיקת גזרה (_rsInSector/_rsSectorSpan)",
+  "category": "אזימוט בגזרה",
+  "kind": "boundary",
+  "input": {
+   "brg": 45,
+   "start": 315,
+   "end": 45
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "MAP.py:641",
+  "note": ""
+ },
+ {
+  "id": "B4-SEC-05",
+  "process": "בדיקת גזרה (_rsInSector/_rsSectorSpan)",
+  "category": "אזימוט בגזרה",
+  "kind": "boundary",
+  "input": {
+   "brg": 314.9,
+   "start": 315,
+   "end": 45
+  },
+  "expected": false,
+  "actual": false,
+  "verdict": "pass",
+  "source": "MAP.py:641",
+  "note": ""
+ },
+ {
+  "id": "B4-SEC-06",
+  "process": "בדיקת גזרה (_rsInSector/_rsSectorSpan)",
+  "category": "אזימוט בגזרה",
+  "kind": "ambiguous",
+  "input": {
+   "brg": 200,
+   "start": 100,
+   "end": 100
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "MAP.py:641",
+  "note": "start=end מתפרש כמעגל מלא (ר' ניתוח 4.4)"
+ },
+ {
+  "id": "B4-SEC-07",
+  "process": "בדיקת גזרה (_rsInSector/_rsSectorSpan)",
+  "category": "אזימוט בגזרה",
+  "kind": "valid",
+  "input": {
+   "brg": 360,
+   "start": 0,
+   "end": 90
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "MAP.py:641",
+  "note": ""
+ },
+ {
+  "id": "B4-SEC-08",
+  "process": "בדיקת גזרה (_rsInSector/_rsSectorSpan)",
+  "category": "אזימוט בגזרה",
+  "kind": "valid",
+  "input": {
+   "brg": -10,
+   "start": 315,
+   "end": 45
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "MAP.py:641",
+  "note": ""
+ },
+ {
+  "id": "B4-HM-01",
+  "process": "המרת גובה בחינה (_rsHeightM)",
+  "category": "יחידות גובה",
+  "kind": "valid",
+  "input": {
+   "v": 32,
+   "unit": "kft"
+  },
+  "expected": 9753.6,
+  "actual": 9753.6,
+  "verdict": "pass",
+  "source": "MAP.py:593",
+  "note": ""
+ },
+ {
+  "id": "B4-HM-02",
+  "process": "המרת גובה בחינה (_rsHeightM)",
+  "category": "יחידות גובה",
+  "kind": "valid",
+  "input": {
+   "v": 1000,
+   "unit": "ft"
+  },
+  "expected": 304.8,
+  "actual": 304.8,
+  "verdict": "pass",
+  "source": "MAP.py:593",
+  "note": ""
+ },
+ {
+  "id": "B4-HM-03",
+  "process": "המרת גובה בחינה (_rsHeightM)",
+  "category": "יחידות גובה",
+  "kind": "valid",
+  "input": {
+   "v": 500,
+   "unit": "m"
+  },
+  "expected": 500,
+  "actual": 500,
+  "verdict": "pass",
+  "source": "MAP.py:593",
+  "note": ""
+ },
+ {
+  "id": "B4-HM-04",
+  "process": "המרת גובה בחינה (_rsHeightM)",
+  "category": "יחידות גובה",
+  "kind": "boundary",
+  "input": {
+   "v": 0,
+   "unit": "kft"
+  },
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "MAP.py:593",
+  "note": ""
+ },
+ {
+  "id": "B4-HM-05",
+  "process": "המרת גובה בחינה (_rsHeightM)",
+  "category": "יחידות גובה",
+  "kind": "invalid",
+  "input": {
+   "v": 500,
+   "unit": "yards"
+  },
+  "expected": "UNCLEAR: יחידה לא מוכרת — לדחות או להניח מטרים?",
+  "actual": 500,
+  "verdict": "unclear",
+  "source": "MAP.py:593",
+  "note": ""
+ },
+ {
+  "id": "B4-DST-01",
+  "process": "סרגל מדידה (_haversineM)",
+  "category": "מרחק",
+  "kind": "valid",
+  "input": "(31,35)→(31.1,35)",
+  "expected": 11119.5,
+  "actual": 11119.492664456031,
+  "verdict": "pass",
+  "source": "MAP.py:1111",
+  "note": ""
+ },
+ {
+  "id": "B4-DST-02",
+  "process": "סרגל מדידה (_haversineM)",
+  "category": "מרחק",
+  "kind": "boundary",
+  "input": "אותה נקודה",
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "MAP.py:1111",
+  "note": ""
+ },
+ {
+  "id": "B4-DST-03",
+  "process": "סרגל מדידה (_fmtDist)",
+  "category": "תצוגת מרחק",
+  "kind": "boundary",
+  "input": "9999 מ'",
+  "expected": "10.00 ק\"מ  /  5.40 NM",
+  "actual": "10.00 ק\"מ  /  5.40 NM",
+  "verdict": "pass",
+  "source": "MAP.py:1143",
+  "note": "9,999 מ' מעוגל ל-\"10.00\" (2 ספרות) ו-10,000 ל-\"10.0\" — עקבי מבחינת ערך"
+ },
+ {
+  "id": "B4-DST-04",
+  "process": "סרגל מדידה (_fmtDist)",
+  "category": "תצוגת מרחק",
+  "kind": "boundary",
+  "input": "10000 מ'",
+  "expected": "10.0 ק\"מ  /  5.40 NM",
+  "actual": "10.0 ק\"מ  /  5.40 NM",
+  "verdict": "pass",
+  "source": "MAP.py:1143",
+  "note": ""
+ },
+ {
+  "id": "B4-DST-05",
+  "process": "סרגל מדידה (_fmtDist)",
+  "category": "תצוגת מרחק",
+  "kind": "boundary",
+  "input": "18520 מ'",
+  "expected": "18.5 ק\"מ  /  10.0 NM",
+  "actual": "18.5 ק\"מ  /  10.0 NM",
+  "verdict": "pass",
+  "source": "MAP.py:1143",
+  "note": ""
+ },
+ {
+  "id": "B4-DST-06",
+  "process": "סרגל מדידה (_fmtDist)",
+  "category": "תצוגת מרחק",
+  "kind": "boundary",
+  "input": "0 מ'",
+  "expected": "0.00 ק\"מ  /  0.00 NM",
+  "actual": "0.00 ק\"מ  /  0.00 NM",
+  "verdict": "pass",
+  "source": "MAP.py:1143",
+  "note": ""
+ },
+ {
+  "id": "B4-LL-01",
+  "process": "מגבלות מכ\"ם לצמד קו ראייה (_rsLosLimitsText)",
+  "category": "טווח / טווח מינימלי / שדה אנכי",
+  "kind": "valid",
+  "input": {
+   "km": 20,
+   "observer_h": 10,
+   "target_h": 500,
+   "range": 30,
+   "minRange": 1,
+   "vc": 0,
+   "vw": 10
+  },
+  "expected": {
+   "contains": [
+    "בטווח ✔",
+    "עילוי 1.3° בשדה ✔"
+   ],
+   "notContains": []
+  },
+  "actual": "📡 R: בטווח ✔ · עילוי 1.3° בשדה ✔ | גובה בחינה 0 מ'",
+  "verdict": "pass",
+  "source": "MAP.py:4834",
+  "note": ""
+ },
+ {
+  "id": "B4-LL-02",
+  "process": "מגבלות מכ\"ם לצמד קו ראייה (_rsLosLimitsText)",
+  "category": "טווח / טווח מינימלי / שדה אנכי",
+  "kind": "boundary",
+  "input": {
+   "km": 30,
+   "observer_h": 10,
+   "target_h": 500,
+   "range": 30,
+   "minRange": 1,
+   "vc": 0,
+   "vw": 10
+  },
+  "expected": {
+   "contains": [
+    "בטווח ✔"
+   ],
+   "notContains": [
+    "מעבר לטווח"
+   ]
+  },
+  "actual": "📡 R: בטווח ✔ · עילוי 0.8° בשדה ✔ | גובה בחינה 0 מ'",
+  "verdict": "pass",
+  "source": "MAP.py:4834",
+  "note": ""
+ },
+ {
+  "id": "B4-LL-03",
+  "process": "מגבלות מכ\"ם לצמד קו ראייה (_rsLosLimitsText)",
+  "category": "טווח / טווח מינימלי / שדה אנכי",
+  "kind": "boundary",
+  "input": {
+   "km": 30.01,
+   "observer_h": 10,
+   "target_h": 500,
+   "range": 30,
+   "minRange": 1,
+   "vc": 0,
+   "vw": 10
+  },
+  "expected": {
+   "contains": [
+    "מעבר לטווח ✖"
+   ],
+   "notContains": []
+  },
+  "actual": "📡 R: מעבר לטווח ✖ (30.01 > 30 ק\"מ) · עילוי 0.8° בשדה ✔ | גובה בחינה 0 מ'",
+  "verdict": "pass",
+  "source": "MAP.py:4834",
+  "note": ""
+ },
+ {
+  "id": "B4-LL-04",
+  "process": "מגבלות מכ\"ם לצמד קו ראייה (_rsLosLimitsText)",
+  "category": "טווח / טווח מינימלי / שדה אנכי",
+  "kind": "boundary",
+  "input": {
+   "km": 0.99,
+   "observer_h": 10,
+   "target_h": 10,
+   "range": 30,
+   "minRange": 1,
+   "vc": 0,
+   "vw": 10
+  },
+  "expected": {
+   "contains": [
+    "בתוך הטווח המינימלי ✖"
+   ],
+   "notContains": []
+  },
+  "actual": "📡 R: בטווח ✔ · בתוך הטווח המינימלי ✖ · עילוי -0.0° בשדה ✔ | גובה בחינה 0 מ'",
+  "verdict": "pass",
+  "source": "MAP.py:4834",
+  "note": ""
+ },
+ {
+  "id": "B4-LL-05",
+  "process": "מגבלות מכ\"ם לצמד קו ראייה (_rsLosLimitsText)",
+  "category": "טווח / טווח מינימלי / שדה אנכי",
+  "kind": "boundary",
+  "input": {
+   "km": 1,
+   "observer_h": 10,
+   "target_h": 10,
+   "range": 30,
+   "minRange": 1,
+   "vc": 0,
+   "vw": 10
+  },
+  "expected": {
+   "contains": [],
+   "notContains": [
+    "בתוך הטווח המינימלי"
+   ]
+  },
+  "actual": "📡 R: בטווח ✔ · עילוי -0.0° בשדה ✔ | גובה בחינה 0 מ'",
+  "verdict": "pass",
+  "source": "MAP.py:4834",
+  "note": ""
+ },
+ {
+  "id": "B4-LL-06",
+  "process": "מגבלות מכ\"ם לצמד קו ראייה (_rsLosLimitsText)",
+  "category": "טווח / טווח מינימלי / שדה אנכי",
+  "kind": "valid",
+  "input": {
+   "km": 2,
+   "observer_h": 10,
+   "target_h": 800,
+   "range": 30,
+   "minRange": 1,
+   "vc": 0,
+   "vw": 10
+  },
+  "expected": {
+   "contains": [
+    "מחוץ לשדה האנכי ✖"
+   ],
+   "notContains": []
+  },
+  "actual": "📡 R: בטווח ✔ · עילוי 21.5° מחוץ לשדה האנכי ✖ | גובה בחינה 0 מ'",
+  "verdict": "pass",
+  "source": "MAP.py:4834",
+  "note": ""
+ },
+ {
+  "id": "B4-UN-01",
+  "process": "Undo/Redo (_pushUndo)",
+  "category": "תקרת מחסנית",
+  "kind": "boundary",
+  "input": "51 פעולות",
+  "expected": {
+   "len": 50,
+   "first": "a2",
+   "last": "a51"
+  },
+  "actual": {
+   "len": 50,
+   "first": "a2",
+   "last": "a51"
+  },
+  "verdict": "pass",
+  "source": "MAP.py:352",
+  "note": ""
+ },
+ {
+  "id": "B4-UN-02",
+  "process": "Undo/Redo (_pushUndo/_performUndo)",
+  "category": "פעולה חדשה מוחקת Redo",
+  "kind": "valid",
+  "input": "Undo ואז פעולה חדשה",
+  "expected": {
+   "redoAfterUndo": 1,
+   "redoAfterNew": 0,
+   "undoErr": null
+  },
+  "actual": {
+   "redoAfterUndo": 1,
+   "redoAfterNew": 0,
+   "undoErr": null
+  },
+  "verdict": "pass",
+  "source": "MAP.py:352",
+  "note": ""
+ },
+ {
+  "id": "B4-UN-03",
+  "process": "קיצור Ctrl+Z גלובלי",
+  "category": "Undo בזמן הקלדה",
+  "kind": "ambiguous",
+  "input": "Ctrl+Z כשהמוקד בשדה טקסט",
+  "expected": "ה-Undo של השדה עצמו (מחיקת ההקלדה), לא ביטול פעולת מפה",
+  "actual": {
+   "mapUndoCalls": 1,
+   "nativePrevented": true,
+   "listeners": 1
+  },
+  "verdict": "fail",
+  "source": "MAP.py:572",
+  "note": "B31"
+ },
+ {
+  "id": "B4-RCS-01",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "valid",
+  "input": "B744",
+  "expected": 150,
+  "actual": 150,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "747"
+ },
+ {
+  "id": "B4-RCS-02",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "valid",
+  "input": "A388",
+  "expected": 150,
+  "actual": 150,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "A380"
+ },
+ {
+  "id": "B4-RCS-03",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "valid",
+  "input": "B77W",
+  "expected": 80,
+  "actual": 80,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "777"
+ },
+ {
+  "id": "B4-RCS-04",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "valid",
+  "input": "B738",
+  "expected": 30,
+  "actual": 30,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "737"
+ },
+ {
+  "id": "B4-RCS-05",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "valid",
+  "input": "E190",
+  "expected": 8,
+  "actual": 8,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "אזורי"
+ },
+ {
+  "id": "B4-RCS-06",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "valid",
+  "input": "C172",
+  "expected": 1.5,
+  "actual": 1.5,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "קל"
+ },
+ {
+  "id": "B4-RCS-07",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "invalid",
+  "input": null,
+  "expected": 30,
+  "actual": 30,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "חסר → ברירת מחדל"
+ },
+ {
+  "id": "B4-RCS-08",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "boundary",
+  "input": "",
+  "expected": 30,
+  "actual": 30,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "ריק → ברירת מחדל"
+ },
+ {
+  "id": "B4-RCS-09",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "boundary",
+  "input": "b744",
+  "expected": 150,
+  "actual": 150,
+  "verdict": "pass",
+  "source": "MAP.py:3501",
+  "note": "אותיות קטנות"
+ },
+ {
+  "id": "B4-RCS-10",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "ambiguous",
+  "input": "C130",
+  "expected": "≥8 (מטוס תובלה גדול, לא \"מטוס קל\")",
+  "actual": 1.5,
+  "verdict": "fail",
+  "source": "MAP.py:3501",
+  "note": "C-130 Hercules: הקידומת C1 מסווגת אותו כמטוס קל"
+ },
+ {
+  "id": "B4-RCS-11",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "ambiguous",
+  "input": "C17",
+  "expected": "≥80 (מטוס תובלה כבד)",
+  "actual": 1.5,
+  "verdict": "fail",
+  "source": "MAP.py:3501",
+  "note": "C-17 Globemaster: הקידומת C1"
+ },
+ {
+  "id": "B4-RCS-12",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "ambiguous",
+  "input": "C5M",
+  "expected": "≥80 (C-5 Galaxy, מהגדולים בעולם)",
+  "actual": 1.5,
+  "verdict": "fail",
+  "source": "MAP.py:3501",
+  "note": "הקידומת C5 מיועדת ל-Cessna 5xx"
+ },
+ {
+  "id": "B4-RCS-13",
+  "process": "RCS לפי סוג מטוס (_rcsForAircraftType, מקבילה ל-ApiService.rcsForAircraftType ב-Android)",
+  "category": "קידומת ICAO → RCS",
+  "kind": "ambiguous",
+  "input": "F16",
+  "expected": "UNCLEAR: מטוס קרב לא בטבלה — ברירת מחדל 30 מ\"ר (נוסעים) סבירה?",
+  "actual": 30,
+  "verdict": "unclear",
+  "source": "MAP.py:3501",
+  "note": ""
+ },
+ {
+  "id": "B4-RCS-14",
+  "process": "RCS לפי סוג מטוס — Desktop מול Android",
+  "category": "זהות טבלאות",
+  "kind": "valid",
+  "input": "טבלת הקידומות ב-MAP.py מול api_service.dart",
+  "expected": "זהות מלאה (התיעוד בקוד טוען \"זהה בדיוק\")",
+  "actual": {
+   "js": [
+    [
+     [
+      "B74",
+      "A38"
+     ],
+     150
+    ],
+    [
+     [
+      "B77",
+      "B78",
+      "A33",
+      "A34",
+      "A35",
+      "MD1",
+      "DC1"
+     ],
+     80
+    ],
+    [
+     [
+      "B73",
+      "B75",
+      "B76",
+      "A31",
+      "A32",
+      "MD8",
+      "MD9"
+     ],
+     30
+    ],
+    [
+     [
+      "CRJ",
+      "E17",
+      "E19",
+      "E29",
+      "SU9",
+      "AT4",
+      "AT7",
+      "DH8",
+      "F70"
+     ],
+     8
+    ],
+    [
+     [
+      "C1",
+      "C2",
+      "C5",
+      "PA",
+      "SR2",
+      "BE",
+      "DA4"
+     ],
+     1.5
+    ]
+   ],
+   "dart": [
+    [
+     [
+      "B74",
+      "A38"
+     ],
+     150
+    ],
+    [
+     [
+      "B77",
+      "B78",
+      "A33",
+      "A34",
+      "A35",
+      "MD1",
+      "DC1"
+     ],
+     80
+    ],
+    [
+     [
+      "B73",
+      "B75",
+      "B76",
+      "A31",
+      "A32",
+      "MD8",
+      "MD9"
+     ],
+     30
+    ],
+    [
+     [
+      "CRJ",
+      "E17",
+      "E19",
+      "E29",
+      "SU9",
+      "AT4",
+      "AT7",
+      "DH8",
+      "F70"
+     ],
+     8
+    ],
+    [
+     [
+      "C1",
+      "C2",
+      "C5",
+      "PA",
+      "SR2",
+      "BE",
+      "DA4"
+     ],
+     1.5
+    ]
+   ],
+   "jsDefault": 30
+  },
+  "verdict": "pass",
+  "source": "MAP.py:3501 ; maps-gui-android-src/lib/services/api_service.dart:1320",
+  "note": "השוואת טקסט של הטבלאות בלבד — קוד ה-Dart לא הורץ"
+ },
+ {
+  "id": "B4-AND-01",
+  "process": "Android parseCoordLine",
+  "category": "קואורדינטות — Android",
+  "kind": "valid",
+  "input": "parseCoordLine",
+  "expected": "הרצת Dart",
+  "actual": null,
+  "verdict": "not_run",
+  "source": "maps-gui-android-src/lib (Dart)",
+  "note": "Flutter/Dart לא מותקן (D-M9: לא מתקינים Flutter) — לא הורץ. המימוש המקביל ב-JS (_parseCustomRouteLine) נבדק ב-B4-CR-*; אין הוכחה שהמימושים זהים"
+ },
+ {
+  "id": "B4-AND-02",
+  "process": "Android classifyNotam",
+  "category": "NOTAM — Android",
+  "kind": "valid",
+  "input": "classifyNotam",
+  "expected": "הרצת Dart",
+  "actual": null,
+  "verdict": "not_run",
+  "source": "maps-gui-android-src/lib (Dart)",
+  "note": "Flutter/Dart לא מותקן (D-M9: לא מתקינים Flutter) — לא הורץ. מקבילה בפייתון: notam_categories.py / notam_drones.py — מחוץ לתחום B4 (נבדקת בתחום האלגוריתמים/השרת)"
+ },
+ {
+  "id": "B4-AND-03",
+  "process": "Android rcsForAircraftType",
+  "category": "RCS — Android",
+  "kind": "valid",
+  "input": "rcsForAircraftType",
+  "expected": "הרצת Dart",
+  "actual": null,
+  "verdict": "not_run",
+  "source": "maps-gui-android-src/lib (Dart)",
+  "note": "Flutter/Dart לא מותקן (D-M9: לא מתקינים Flutter) — לא הורץ. המקבילה ב-JS (_rcsForAircraftType) נבדקה ב-B4-RCS-01..13, והטבלאות הושוו טקסטואלית ב-B4-RCS-14"
+ }
+]

@@ -7,6 +7,7 @@ wa-status — כלי גנרי וחד-כיווני לשליחת עדכוני סט
 
 import argparse  # פרסור פקודות ה-CLI (setup/send/summary/daily/check-interval/test)
 import datetime  # חותמות זמן ללוג, לדגל-הכשל ולמצב "נשלח לאחרונה"
+import html  # הימלטות (escape) של טקסט שנכנס לחלון ה-HTML של ה-QR
 import json  # קריאה/כתיבה של config.json ושל קבצי ה-state
 import logging  # לוג מקומי לקובץ — שגיאות שליחה נרשמות כאן ולא שוברות את העבודה
 import os  # os.startfile לפתיחת תמונת ה-QR במציג ברירת-המחדל של Windows
@@ -16,6 +17,7 @@ import subprocess  # הרצת git לשם הפרויקט ולסיכומים
 import sys  # קוד יציאה והגדרת קידוד הפלט
 import threading  # טיימר-הגנה שעוצר את החיבור אחרי שליחה/פסק-זמן
 import time  # מדידת זמן להמתנות קצרות
+import webbrowser  # פתיחת חלון ה-HTML של ה-QR בדפדפן ברירת-המחדל (קובץ מקומי, בלי שרת)
 from pathlib import Path  # נתיבים יחסיים לתיקיית הכלי — עובד זהה בכל ריפו
 
 # ── נתיבים — הכל יחסי לתיקיית הכלי עצמה, כדי שהעתקה לריפו אחר תעבוד בלי שינוי קוד ──
@@ -29,7 +31,10 @@ DB_PATH = SESSION_DIR / "wa.db"  # קובץ ה-session של neonize (SQLite)
 LOG_PATH = STATE_DIR / "wa_status.log"  # לוג מקומי של כל ניסיון שליחה
 LAST_SENT_PATH = STATE_DIR / "last_sent.json"  # מתי נשלח העדכון האחרון — עבור check-interval
 FLAG_PATH = STATE_DIR / "failed.flag"  # דגל "ה-session פג / נדרש QR מחדש" — Claude מדווח עליו פעם אחת
-QR_PNG_PATH = STATE_DIR / "qr.png"  # תמונת ה-QR של setup — נפתחת על המסך לסריקה
+QR_PNG_PATH = STATE_DIR / "qr.png"  # תמונת ה-QR של setup — עותק לגיבוי (למשל לתצוגה ב-VS Code)
+QR_HTML_PATH = STATE_DIR / "qr.html"  # חלון ה-HTML של setup (עברית, RTL) — נפתח בדפדפן ונמחק בסיום
+QR_PAGE_REFRESH_SEC = 3  # כל כמה שניות החלון טוען את עצמו מחדש — כך הוא מציג QR חדש ומצב מעודכן
+QR_PAGE_FINAL_SEC = 8  # כמה זמן להשאיר את דף המצב הסופי לפני מחיקתו — יותר ממרווח הרענון, כדי שהדפדפן יספיק לטעון אותו
 PAIR_CODE_PATH = STATE_DIR / "pair_code.txt"  # קוד-הצימוד (8 תווים) כשמשתמשים ב-setup --code
 
 # ── קבועים ──
@@ -243,6 +248,58 @@ def _import_neonize():
     return NewClient, ConnectedEv, LoggedOutEv, PairStatusEv, TemporaryBanEv, ConnectFailureEv, build_jid  # כל מה שצריך לחיבור
 
 
+_QR_PAGE_STATES = {  # מצבי החלון: (אימוג'י, תווית בעברית, צבע)
+    "waiting": ("⏳", "ממתין לסריקה", "#b26a00"),  # ה-QR מוצג ומחכה לטלפון
+    "pairing": ("🔄", "נסרק. מתחבר ושולח הודעת אימות...", "#1565c0"),  # הצימוד הצליח, ממתינים לשליחת האימות
+    "connected": ("✅", "התחבר. אפשר לסגור את החלון", "#2e7d32"),  # הודעת האימות נשלחה
+    "failed": ("❌", "נכשל", "#c62828"),  # פסק-זמן או כשל — מריצים setup שוב
+}
+
+
+def write_qr_page(status, title, qr_svg="", detail="", refresh=True):
+    """
+    כותב את חלון ה-HTML של setup ל-state/qr.html: עברית מימין לשמאל, מצב, ברקוד והוראות סריקה.
+    הברקוד הוא SVG שנוצר מקומית (segno) ומוטמע בדף — אין שום טעינה מהאינטרנט ואין שרת.
+    refresh=True: הדף טוען את עצמו מחדש כל כמה שניות, כך שמוצג תמיד הברקוד העדכני והמצב העדכני.
+    refresh=False: דף סופי (התחבר / נכשל) שלא מתרענן — נשאר על המסך גם אחרי שהקובץ נמחק.
+    """
+    icon, label, color = _QR_PAGE_STATES[status]  # התווית והצבע של המצב
+    refresh_tag = f'<meta http-equiv="refresh" content="{QR_PAGE_REFRESH_SEC}">' if refresh else ""  # רענון אוטומטי רק בזמן ההמתנה
+    detail_html = f'<p class="detail">{html.escape(detail)}</p>' if detail else ""  # שורת פירוט (סיבת כשל / קוד צימוד), מוגנת מהזרקה
+    qr_html = f'<div class="qr">{qr_svg}</div>' if qr_svg else ""  # הברקוד, רק כשממתינים לסריקה
+    steps_html = (  # הוראות הסריקה — מוצגות רק כשיש ברקוד על המסך
+        "<ol><li>פותחים את וואטסאפ בטלפון.</li>"  # צעד 1
+        "<li>וואטסאפ ← מכשירים מקושרים ← קישור מכשיר.</li>"  # צעד 2 — הנתיב בתפריט של וואטסאפ
+        "<li>מכוונים את המצלמה לברקוד שבחלון הזה.</li></ol>"  # צעד 3
+        '<p class="note">הברקוד מתחלף לבד כשפג תוקפו, והחלון מתרענן לבד. '  # הסבר על הרענון
+        "הברקוד נוצר במחשב הזה בלבד, בלי שירות אינטרנט.</p>"  # הבהרה שהכל מקומי
+    ) if qr_svg else ""  # בלי ברקוד — בלי הוראות
+    page = (  # הדף המלא
+        '<!DOCTYPE html>\n<html lang="he" dir="rtl"><head><meta charset="utf-8">'  # עברית, מימין לשמאל
+        f"{refresh_tag}<title>wa-status: חיבור וואטסאפ</title>"  # רענון + כותרת הלשונית
+        "<style>body{font-family:'Segoe UI',Arial,sans-serif;background:#f4f6f8;color:#222;"  # גופן ורקע
+        "display:flex;flex-direction:column;align-items:center;margin:0;padding:24px;}"  # תוכן ממורכז
+        ".card{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);"  # כרטיס לבן
+        "padding:24px 32px;max-width:520px;text-align:right;}"  # רוחב וכיוון טקסט
+        "h1{font-size:22px;margin:0 0 4px;}.project{color:#555;margin:0 0 16px;}"  # כותרת ושם הפרויקט
+        ".status{font-size:20px;font-weight:bold;margin:8px 0;}"  # שורת המצב
+        ".qr{display:flex;justify-content:center;margin:16px 0;background:#fff;}"  # הברקוד במרכז, רקע לבן לסריקה
+        ".detail{color:#444;}.note{color:#666;font-size:13px;}li{margin:4px 0;}</style></head>"  # פירוט, הערות ורשימה
+        '<body><div class="card"><h1>חיבור wa-status לוואטסאפ</h1>'  # כותרת הכרטיס
+        f'<p class="project">פרויקט: <bdi>{html.escape(title)}</bdi></p>'  # שם הפרויקט (bdi — שם באנגלית לא ישבש את הכיווניות)
+        f'<div class="status" style="color:{color}">{icon} {label}</div>'  # המצב הנוכחי
+        f"{detail_html}{qr_html}{steps_html}</div></body></html>\n"  # פירוט, ברקוד והוראות
+    )
+    STATE_DIR.mkdir(parents=True, exist_ok=True)  # לוודא שתיקיית state/ קיימת
+    tmp = QR_HTML_PATH.with_suffix(".tmp")  # קובץ זמני — הדפדפן לא יקרא דף כתוב-למחצה
+    tmp.write_text(page, encoding="utf-8")  # כתיבת הדף לקובץ הזמני
+    try:  # החלפה אטומית של הדף הקודם
+        os.replace(tmp, QR_HTML_PATH)  # הקובץ הזמני הופך ל-qr.html
+    except OSError:  # ב-Windows ההחלפה עלולה להיכשל אם הדפדפן קורא את הקובץ באותו רגע
+        QR_HTML_PATH.write_text(page, encoding="utf-8")  # חלופה: כתיבה ישירה
+        tmp.unlink(missing_ok=True)  # ניקוי הקובץ הזמני
+
+
 # ═══════════════════════════ חיבור ושליחה ═══════════════════════════
 
 def deliver(text, cfg, setup_mode=False, use_code=False, timeout=SEND_TIMEOUT_SEC, file_path=None):  # file_path: שליחת קובץ (מסמך) עם text ככיתוב
@@ -271,6 +328,7 @@ def deliver(text, cfg, setup_mode=False, use_code=False, timeout=SEND_TIMEOUT_SE
     done = threading.Event()  # מסומן כשיש תוצאה (נשלח / כשל) — משחרר את טיימר-ההגנה
     state = {"qr_opened": False, "code_requested": False}  # מונע פתיחה חוזרת של חלון ה-QR / בקשת קוד כפולה
     phone = normalize_phone(cfg.get("phone"))  # המספר מההגדרות, ספרות בלבד
+    title = project_name(cfg) if setup_mode else ""  # שם הפרויקט לחלון ה-HTML (רק ב-setup — חוסך קריאה ל-git בשליחה רגילה)
     client = NewClient(str(DB_PATH))  # הלקוח; שם = נתיב קובץ ה-session
 
     def finish(ok, reason):
@@ -285,20 +343,24 @@ def deliver(text, cfg, setup_mode=False, use_code=False, timeout=SEND_TIMEOUT_SE
             _write_flag("ה-session פג — נדרש QR מחדש")  # דגל לדיווח חד-פעמי של Claude
             finish(False, "session_expired")  # כשל
             return  # לא ממשיכים
-        import segno  # תלות של neonize — יצירת תמונת QR
+        import segno  # תלות של neonize — יצירת QR מקומית, בלי שירות אינטרנט
         STATE_DIR.mkdir(parents=True, exist_ok=True)  # לוודא שהתיקייה קיימת
-        segno.make_qr(data_qr).save(str(QR_PNG_PATH), scale=10, border=4)  # שומר PNG גדול וקריא לסריקה (מתעדכן כשה-QR מתחלף)
+        qr = segno.make_qr(data_qr)  # הברקוד הנוכחי (מתחלף כל 20 עד 60 שניות — האירוע הזה נקרא שוב)
+        qr.save(str(QR_PNG_PATH), scale=10, border=4)  # עותק PNG לגיבוי (מתעדכן כשה-QR מתחלף)
+        state["qr_svg"] = qr.svg_inline(scale=8, border=4)  # הברקוד כ-SVG להטמעה בחלון ה-HTML — נשמר לעדכוני מצב בהמשך
+        write_qr_page("waiting", title, state["qr_svg"], state.get("code_detail", ""))  # החלון מציג את הברקוד החדש (ואת קוד הצימוד אם יש)
         try:  # הדפסת QR בטרמינל — שימושי כשמריצים setup ידנית
-            segno.make_qr(data_qr).terminal(compact=True)  # QR בתווי טקסט
-        except (OSError, UnicodeError):  # טרמינל שלא תומך בתווים — לא קריטי, יש PNG
-            pass  # ממשיכים עם ה-PNG בלבד
-        print(f"QR עודכן: {QR_PNG_PATH}", flush=True)  # הודעה שה-QR מוכן/התחלף
-        if not state["qr_opened"] and hasattr(os, "startfile"):  # פתיחה פעם אחת בלבד, רק ב-Windows
-            state["qr_opened"] = True  # לא לפתוח שוב בכל החלפת QR
-            try:  # פתיחה במציג התמונות ברירת-המחדל
-                os.startfile(str(QR_PNG_PATH))  # החלון נפתח על המסך של המשתמש
-            except OSError as exc:  # אין מציג משויך — המשתמש יפתח ידנית
-                logging.warning("פתיחת QR נכשלה: %s", exc)  # נרשם בלוג
+            qr.terminal(compact=True)  # QR בתווי טקסט
+        except (OSError, UnicodeError):  # טרמינל שלא תומך בתווים — לא קריטי, יש חלון HTML
+            pass  # ממשיכים עם החלון בלבד
+        print(f"QR עודכן: {QR_HTML_PATH.name}", flush=True)  # הודעה שה-QR מוכן/התחלף (שם קובץ בלבד, בלי נתיב מלא)
+        if not state["qr_opened"]:  # פתיחת החלון פעם אחת בלבד — אחר כך הוא מתרענן לבד
+            state["qr_opened"] = True  # לא לפתוח לשונית חדשה בכל החלפת QR
+            try:  # פתיחה בדפדפן ברירת-המחדל, כקובץ מקומי (file://)
+                if not webbrowser.open(QR_HTML_PATH.as_uri()):  # False = לא נמצא דפדפן
+                    print(f"פתחו ידנית בדפדפן: {QR_HTML_PATH.name} בתיקייה wa-status/state", flush=True)  # הוראה לפתיחה ידנית
+            except Exception as exc:  # noqa: BLE001 — כשל בפתיחת הדפדפן לא עוצר את ההמתנה לסריקה
+                logging.warning("פתיחת חלון ה-QR נכשלה: %s", exc)  # נרשם בלוג
         if use_code and not state["code_requested"]:  # מצב קוד-צימוד — מבקשים קוד פעם אחת
             state["code_requested"] = True  # לא לבקש שוב
             threading.Thread(target=request_pair_code, daemon=True).start()  # בקשה ב-thread נפרד — לא קוראים ל-Go מתוך ה-callback שלו
@@ -313,6 +375,8 @@ def deliver(text, cfg, setup_mode=False, use_code=False, timeout=SEND_TIMEOUT_SE
             return  # ה-QR נשאר זמין
         PAIR_CODE_PATH.write_text(code + "\n", encoding="utf-8")  # שמירת הקוד לקובץ — Claude יכול לקרוא ולמסור אותו
         print(f"קוד צימוד: {code}", flush=True)  # הקוד בפלט
+        state["code_detail"] = f"קוד צימוד: {code} (בטלפון: קישור עם מספר טלפון)"  # הקוד יוצג גם בחלון
+        write_qr_page("waiting", title, state.get("qr_svg", ""), state["code_detail"])  # עדכון החלון עם הקוד
 
     def on_connected(_client, _ev):
         """מחובר עם session תקף — שולחים את ההודעה ל"הודעה לעצמי"."""
@@ -358,6 +422,8 @@ def deliver(text, cfg, setup_mode=False, use_code=False, timeout=SEND_TIMEOUT_SE
             print(f"הצימוד נכשל: {ev.Error}", flush=True)  # הודעה ברורה
         else:  # הצימוד הצליח — ממתינים לחיבור ולשליחת הודעת האימות
             print("הצימוד הצליח, שולח הודעת אימות...", flush=True)  # עדכון התקדמות
+            if setup_mode:  # רק ב-setup יש חלון
+                write_qr_page("pairing", title)  # החלון עובר ל"מתחבר" — בלי ברקוד, ממשיך להתרענן עד התוצאה
 
     client.event.qr(on_qr)  # רישום מטפל ה-QR — חייב לפני connect
     client.event(ConnectedEv)(on_connected)  # רישום מטפל "מחובר"
@@ -452,8 +518,28 @@ def cmd_setup(args):
     cfg = dict(cfg, dry_run=False, enabled=True)  # setup תמיד מתחבר באמת, גם אם dry_run מוגדר
     print("ממתין לסריקה: וואטסאפ בטלפון > הגדרות > מכשירים מקושרים > קישור מכשיר.", flush=True)  # הוראות למשתמש
     text = build_message("test", "wa-status מחובר ✔ — עדכוני סטטוס יגיעו לכאן.", cfg)  # הודעת האימות
+    QR_HTML_PATH.unlink(missing_ok=True)  # מוחקים חלון שנשאר מהרצה קודמת שנקטעה — כדי שבסיום נדע אם החלון נפתח בהרצה הזו
     ok, reason = deliver(text, cfg, setup_mode=True, use_code=args.code, timeout=SETUP_TIMEOUT_SEC)  # חיבור + שליחה
-    for tmp in (QR_PNG_PATH, PAIR_CODE_PATH):  # ניקוי קבצים זמניים של הצימוד
+    if not ok and reason == "logged_out" and not args.retried:  # ה-session הישן נותק מהטלפון — וואטסאפ לא שולח QR, אלא "נותק"
+        removed = True  # האם הצלחנו למחוק את קבצי ה-session הישנים
+        for f in SESSION_DIR.glob(DB_PATH.name + "*"):  # wa.db וקבצי הלוואי שלו (‎-wal, ‎-shm, ‎-journal)
+            try:  # הקובץ עלול להיות עדיין נעול בידי ספריית ה-Go
+                f.unlink()  # מחיקת החיבור המת (בלי לקרוא את תוכנו)
+            except OSError as exc:  # נעול — לא ניתן למחוק בתהליך הזה
+                logging.warning("מחיקת session ישן נכשלה: %s", exc)  # נרשם בלוג
+                removed = False  # נדווח למשתמש מה לעשות ידנית
+        if not removed:  # לא הצלחנו לנקות
+            print("החיבור הקודם נותק מהטלפון. מחקו את wa-status/session/wa.db והריצו setup שוב.")  # הוראה ברורה
+            return 1  # כשל
+        print("החיבור הקודם נותק מהטלפון. נמחק, ופותח ברקוד חדש...", flush=True)  # עדכון למשתמש
+        retry = [sys.executable, str(Path(__file__).resolve()), "setup", "--retried"] + (["--code"] if args.code else [])  # הרצה חוזרת בתהליך חדש — ספריית ה-Go לא תומכת בחיבור שני באותו תהליך
+        return subprocess.run(retry, check=False).returncode  # קוד היציאה של ההרצה החוזרת (פעם אחת בלבד, בזכות --retried)
+    if QR_HTML_PATH.exists():  # החלון נפתח — מציגים בו את התוצאה הסופית
+        write_qr_page("connected" if ok else "failed", project_name(cfg),  # מצב סופי: התחבר / נכשל
+                      detail="" if ok else f"סיבה: {reason}. מריצים שוב: python wa-status/wa_status.py setup",  # בכשל — הסיבה ומה לעשות
+                      refresh=False)  # דף סופי שלא מתרענן — נשאר על המסך אחרי מחיקת הקובץ
+        time.sleep(QR_PAGE_FINAL_SEC)  # נותנים לדפדפן להתרענן ולטעון את הדף הסופי לפני המחיקה
+    for tmp in (QR_PNG_PATH, QR_HTML_PATH, QR_HTML_PATH.with_suffix(".tmp"), PAIR_CODE_PATH):  # ניקוי קבצים זמניים של הצימוד (כולל החלון)
         try:  # הקובץ אולי לא נוצר בכלל
             tmp.unlink(missing_ok=True)  # מחיקה
         except OSError:  # הקובץ פתוח במציג תמונות — לא קריטי
@@ -546,6 +632,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="cmd", required=True)  # פקודת-משנה חובה
     p_setup = sub.add_parser("setup", help="התחברות ראשונה (QR) ושליחת הודעת אימות")  # setup
     p_setup.add_argument("--code", action="store_true", help="קוד-צימוד בן 8 תווים במקום QR (דורש phone ב-config)")  # חלופה ל-QR
+    p_setup.add_argument("--retried", action="store_true", help=argparse.SUPPRESS)  # פנימי: מסמן הרצה חוזרת אחרי ניקוי session מנותק — מונע לולאה
     p_send = sub.add_parser("send", help="שליחת עדכון")  # send
     p_send.add_argument("--type", required=True, choices=SEND_TYPES, help="סוג העדכון")  # סוג
     p_send.add_argument("--msg", required=True, help="תוכן ההודעה (שורה-שתיים)")  # תוכן

@@ -1,0 +1,26 @@
+D_e2e.json D-E2E-02 pass | all_visible=true, ‏2 נקודות
+D_e2e.json D-E2E-03 pass | all_visible=false
+B2_servers_security.json B2-TOK-12 pass | {"same_in_process": true, "len": 43, "new_process_differs": true}
+B2_servers_security.json B2-TOK-10 pass | {"status": 200, "body": {"endpoints": {"/stations/save": {"avg_ms": 0.1, "count": 2, "errors": 1, "last_call": "23:18:20", "last_status": 40
+B2_servers_security.json B2-TOK-02 pass | {"status": 403, "body": {"error": "בקשה בלי טוקן הפעלה תקין"}, "ACAO": "file://"}
+B2_servers_security.json B2-LEAK-01 fail | {"status": 500, "key_in_body": true, "key_in_log": true}
+B2_servers_security.json B2-ST-31 pass | {"names": ["nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "שששששששששששששששששששששששש
+B2_servers_security.json B2-ST-32 pass | {"names": ["nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "שששששששששששששששששששששששש
+B1_algorithms.json B1-37h fail | {'all_visible': True, 'sampled_km': [0.0, 5.0, 10.0]}
+B1_algorithms.json B1-39a fail | {'north_blocked': False, 'radar_dist_km': 10.0}
+E_android.json E-14 fail | ✅ '5 ק"מ, 9 כיוונים, 9 פנויים לגמרי' על רצועה ברוחב 0; לא צויר כלום
+E_android.json E-01 pass | נפתח
+E_android.json E-02 pass | גלוי
+E_android.json E-03 pass | נפתח
+E_android.json E-04 pass | נפתח
+B3_web.json B3-14 fail | {'start': 200, 'status_http': 404, 'status_body': {'error': 'job לא נמצא (אולי נוקה, או job_id שגוי)'}, 'in_memory_job_status': 'done', 'in_
+B3_web.json B3-01b fail | {'missing_count': 12, 'missing': {'/ballistics/area/cancel': [6480], '/ballistics/area/csv': [6695], '/ballistics/area/estimate': [6389, 640
+B3_web.json B3-02 NOT FOUND
+B3_web.json B3-23 NOT FOUND
+B4_desktop_logic.json B4-RCS-10 fail | 1.5
+B4_desktop_logic.json B4-RCS-11 fail | 1.5
+B4_desktop_logic.json B4-PY-SS-01 pass | {'sent': True, 'logs': ['הנתונים נשמרו ונשלחו', "מבנה ההודעה נשמר: {'lat': 31.77, 'lon': 35.21}"]}
+B4_desktop_logic.json B4-PY-SS-06 fail | {'sent': True, 'logs': ['שליחה של קואורדינטות: LAT=0.0, LON=0.0']}
+C_public.json C-GEO-01 pass | lat=31.7788472, lon=35.2257856, boundary=יש, rings=4
+C_public.json C-EL-01 pass | 0.0 מ'
+C_public.json C-NOTAM-01 unclear | אזורים=0, טקסט בלבד=0, שגיאה=אין, 0 שנ'

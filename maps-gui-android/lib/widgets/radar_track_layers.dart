@@ -16,6 +16,7 @@ const Map<String, Color> rtColors = {
   'detected': Color(0xFF00CC44), 'doppler_blind': Color(0xFFFF9500), 'blocked': Color(0xFFFF3300),
   'out_of_range': Color(0xFF6C7086), 'tracked': Color(0xFF00CC44), 'coasting': Color(0xFF86EFAC),
   'detected_untracked': Color(0xFF3B82F6),
+  'unknown': Color(0xFFD946EF), // FR-D-324 (R-09, D-M7): "לא ידוע" — חסרים נתוני גובה (זהה לדסקטופ ול-kUnknownColor)
 };
 
 /// מצב מעקב -> עברית.

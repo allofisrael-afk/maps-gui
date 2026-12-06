@@ -22,9 +22,9 @@ import re
 # פסטליים, כולם רוויה נמוכה) היו קשים להבחנה הן מהמפה והן זה מזה.
 NOTAM_CATEGORIES = [
     {"id": "prohibited",       "label": "אזורים אסורים לטיסה",        "color": "#e63946", "keywords": ["PROHIBITED"]},
-    {"id": "restricted",       "label": "אזורים מוגבלים לטיסה",       "color": "#f4a261", "keywords": ["RESTRICTED"]},
+    {"id": "restricted",       "label": "אזורים מוגבלים לטיסה",       "color": "#f4a261", "keywords": ["RESTRICTED", "RESTRICTION"]},  # FR-D-322: נוסף RESTRICTION
     {"id": "danger",           "label": "אזורים מסוכנים לטיסה",       "color": "#e9c46a", "keywords": ["DANGER"]},
-    {"id": "uas",              "label": 'אזורי כלי טיס בלתי מאויש',   "color": "#9b5de5", "keywords": ["UAS", "UAV"]},
+    {"id": "uas",              "label": 'אזורי כלי טיס בלתי מאויש',   "color": "#9b5de5", "keywords": ["UAS", "UAV", "RPAS"]},  # FR-D-322: נוסף RPAS (כלי טיס בהטסה מרחוק)
     {"id": "heliport_control", "label": "אזורי פיקוח מנחתים",         "color": "#00b4d8", "keywords": ["HELIPORT", "HELIPAD"]},
     {"id": "helicopter",       "label": "אזורי מסוקים",               "color": "#2a9d8f", "keywords": ["HELICOPTER"]},
     {"id": "airport_control",  "label": "אזורי פיקוח שדות תעופה",     "color": "#4361ee", "keywords": ["AERODROME", "AIRPORT", "CTR", "ATZ"]},
@@ -34,8 +34,18 @@ NOTAM_CATEGORIES = [
 NOTAM_CATEGORY_BY_ID = {c["id"]: c for c in NOTAM_CATEGORIES}
 
 # regex יחיד לכל קטגוריה, \b כדי שלא יתפוס תת-מחרוזת בתוך מילה אחרת (למשל "AIRPORT" בתוך "SEAPORT")
+# FR-D-322 (R-11, D-M8): תבניות שאינן מילה רגילה — ייעודי אזורים ישראליים (LLP/LLR/LLD ומספר) והקיצור AD (שדה תעופה).
+# AD לא מקבל סיומת רבים: "ADS" הוא בדרך כלל ADS-B, לא "שדות תעופה".
+_EXTRA_PATTERNS = {
+    "prohibited": [r"LLP\d+"],  # אזור אסור, למשל LLP4
+    "restricted": [r"LLR\d+"],  # אזור מוגבל, למשל LLR27
+    "danger": [r"LLD\d+"],  # אזור מסוכן, למשל LLD5
+    "airport_control": [r"AD"],  # Aerodrome — שדה תעופה
+}
+
+# FR-D-322: כל מילת מפתח נתפסת גם ברבים (S?), למשל UAVS, HELICOPTERS, AIRPORTS, HELIPADS
 _CATEGORY_PATTERNS = {
-    c["id"]: re.compile(r"\b(?:" + "|".join(re.escape(k) for k in c["keywords"]) + r")\b", re.IGNORECASE)
+    c["id"]: re.compile(r"\b(?:" + "|".join([re.escape(k) + "S?" for k in c["keywords"]] + _EXTRA_PATTERNS.get(c["id"], [])) + r")\b", re.IGNORECASE)  # FR-D-322: רבים ותבניות נוספות
     for c in NOTAM_CATEGORIES
 }
 

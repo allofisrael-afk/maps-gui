@@ -572,7 +572,7 @@ class MapState extends ChangeNotifier {
   LatLng? radialLosObs;                // נקודת התצפית הנוכחית — null אם לא הוצבה עדיין
   // שדות הפרמטרים — ברירות מחדל זהות ל-Desktop (RadialLosControl)
   double radialRangeKm = 5.0;
-  double radialMinRangeKm = 5.0;
+  double radialMinRangeKm = 0.0; // FR-D-318 (R-07): ברירת מחדל 0. היה 5.0, זהה לטווח, ולכן הרצועה הנבדקת הייתה ברוחב אפס
   double radialAngleStepDeg = 10.0;
   double radialStartBearingDeg = 315.0; // מגזר 90° סביב צפון כברירת מחדל — לא מעגל מלא חופף (שתי ידיות נפרדות)
   double radialEndBearingDeg = 45.0;
@@ -1112,6 +1112,7 @@ class MapState extends ChangeNotifier {
   bool uasNotamLoaded  = false;          // האם הטעינה החד-פעמית כבר הצליחה
   bool uasNotamLoading = false;          // בקשת רשת פעילה ברקע
   String? uasNotamError;                 // הודעת השגיאה מהניסיון האחרון, אם נכשל
+  int uasNotamUnclassified = 0;          // FR-D-322: כמה פריטי NOTAM לא סווגו לאף קטגוריה ולכן לא מוצגים
   Set<String> activeNotamCategories = {}; // אילו id-ים של קטגוריות מסומנים כרגע (תיבות סימון בפאנל)
   bool notamFitPending = false; // טריגר חד-פעמי — "יש קטגוריה חדשה שהופעלה, יש להתאים תצוגת מפה" — נצרך ע"י map_screen.dart
 
@@ -1121,6 +1122,7 @@ class MapState extends ChangeNotifier {
       uasNotamLoading = true; uasNotamError = null; notifyListeners();
       try {
         uasNotamZones = await ApiService.fetchUasNotamZones();
+        uasNotamUnclassified = ApiService.lastNotamUnclassified; // FR-D-322: שומרים את מונה הלא-מסווגים מהטעינה
         uasNotamLoaded = true;
         activeNotamCategories.add(catId); // הקטגוריה שסומנה ברגע שהפעילה את הטעינה
         notamFitPending = true; // אזורים חדשים על המפה — יש להתאים את התצוגה אליהם
@@ -1157,6 +1159,7 @@ class MapState extends ChangeNotifier {
     uasNotamLoaded = false;
     activeNotamCategories.clear();
     uasNotamError = null;
+    uasNotamUnclassified = 0; // FR-D-322: מאפסים גם את מונה הלא-מסווגים יחד עם המטמון
     notifyListeners();
   }
 

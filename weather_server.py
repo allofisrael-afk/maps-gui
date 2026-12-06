@@ -157,9 +157,9 @@ def get_weather():
             return jsonify({"error": data.get("message", "Error fetching weather data")}), response.status_code
 
     except (requests.RequestException, ValueError, KeyError, IndexError) as e:  # F-017: צומצם מ-Exception רחב לסוגי-השגיאה האמיתיים האפשריים כאן
-        error_message = f"שגיאה בשרת: {e}"
-        logging.error(error_message)  # רישום שגיאה
-        return jsonify({"error": error_message}), 500
+        status = getattr(getattr(e, "response", None), "status_code", None)  # FR-D-317: קוד הסטטוס של OpenWeather, אם התקבלה תשובה
+        logging.error(f"שגיאה בשרת (מזג אוויר): {type(e).__name__}, סטטוס {status}")  # FR-D-317: רק סוג החריגה וקוד הסטטוס; str(e) כולל את ה-URL עם appid
+        return jsonify({"error": "שגיאה בשרת בקבלת נתוני מזג האוויר"}), 500  # FR-D-317: הודעה קבועה למשתמש, בלי המפתח
 
 @app.route("/heatmap_data", methods=["GET"])
 def get_heatmap_data():
@@ -605,6 +605,10 @@ def line_of_sight():
 
     if len(elevs) < len(pts):
         return jsonify({'error': 'נתוני גובה חסרים'}), 500
+    if elevs[0] is None or elevs[-1] is None:  # FR-D-324 (R-09): בלי גובה בצופה או ביעד אין חישוב בכלל — הודעה ברורה, לא 500 כללי
+        return jsonify({'error': 'חסר גובה קרקע בנקודת הצופה או היעד, ולכן קו הראייה לא ידוע'}), 502  # FR-D-324: כמו שאר שגיאות שירות הגבהים
+    known = [i for i, e in enumerate(elevs) if e is not None]  # FR-D-324 (D-M7): הדגימות שיש להן גובה; השאר "לא ידוע"
+    gap_m = next((pts[i]['dist_m'] for i, e in enumerate(elevs) if e is None), None)  # FR-D-324: מרחק הדגימה החסרה הראשונה (None = אין)
 
     h_obs = elevs[0] + obs_h  # גובה עין המצפה = גובה קרקע בנקודת ההתחלה + גובה עמידה
     # גובה היעד מתווסף רק לנקודה האחרונה — נקודות ביניים נשארות גובה קרקע גולמי (מכשולים), לא "יעד"
@@ -614,11 +618,21 @@ def line_of_sight():
     h_offsets = [0.0] * (n - 1) + [tgt_off]
     # קורא לליבת האלגוריתם המשותפת (_horizon_ratchet) — ללא margin/הגבלת זווית אנכית כאן,
     # כדי לשמר בדיוק את התנהגות /los המקורית (margin_slope=0, min/max_angle_slope=None)
-    ratchet = _horizon_ratchet([p['dist_m'] for p in pts], elevs, h_obs, h_offsets,
-                               math.tan(math.radians(ridge_margin_deg)))  # FR-D-290: מרווח רכס (0 = כמו קודם)
+    known_ratchet = _horizon_ratchet([pts[i]['dist_m'] for i in known], [elevs[i] for i in known], h_obs,  # FR-D-324: רק הדגימות הידועות
+                                     [h_offsets[i] for i in known],  # FR-D-324: ההיסטים המקבילים
+                                     math.tan(math.radians(ridge_margin_deg)))  # FR-D-290: מרווח רכס (0 = כמו קודם)
+    ratchet = [None] * n  # FR-D-324: תוצאה לכל דגימה, באותו סדר כמו pts
+    for j, i in enumerate(known):  # FR-D-324: מחזירים כל תוצאה ידועה למקומה
+        ratchet[i] = known_ratchet[j]  # FR-D-324: dist_m/elevation/los_h/visible
+        if ratchet[i]['visible'] and gap_m is not None and pts[i]['dist_m'] > gap_m:  # FR-D-324: גלוי לפי השטח הידוע, אבל חסר שטח לפניו
+            ratchet[i]['visible'] = None  # FR-D-324 (D-M7): "לא ידוע" — לא גלוי ולא חסום
+    for i in range(n):  # FR-D-324: דגימה בלי גובה
+        if ratchet[i] is None:  # FR-D-324: לא חושבה
+            ratchet[i] = {'dist_m': pts[i]['dist_m'], 'elevation': None, 'los_h': None, 'visible': None}  # FR-D-324: הכול "לא ידוע"
     if tgt_ref == 'msl' and tgt_off < 0:  # FR-D-290: היעד מתחת לפני הקרקע בנקודה שלו — לא גלוי פיזית
         ratchet[-1]['visible'] = False
-    first_block_m = next((r['dist_m'] for r in ratchet if not r['visible']), None)  # המרחק הראשון החסום, None אם הכל גלוי
+    first_block_m = next((r['dist_m'] for r in ratchet if r['visible'] is False), None)  # המרחק הראשון החסום, None אם אין חסום (FR-D-324: "לא ידוע" אינו חסום)
+    unknown_count = sum(1 for r in ratchet if r['visible'] is None)  # FR-D-324: כמה דגימות "לא ידוע"
 
     result = [
         {
@@ -642,7 +656,9 @@ def line_of_sight():
         'tgt_ref':        tgt_ref,  # FR-D-290: הייחוס שבו חושב
         'ridge_margin_deg': ridge_margin_deg,  # FR-D-290: מרווח הרכס שבו חושב
         'first_block_km': round(first_block_m / 1000, 2) if first_block_m is not None else None,
-        'all_visible':    first_block_m is None
+        'all_visible':    first_block_m is None and unknown_count == 0,  # FR-D-324: "הכול גלוי" רק כשאין גם דגימות "לא ידוע"
+        'unknown_count':  unknown_count,  # FR-D-324 (R-09): דגימות בלי ודאות (חסר גובה בהן או לפניהן)
+        'first_unknown_km': round(gap_m / 1000, 2) if gap_m is not None else None,  # FR-D-324: מאיפה מתחיל ה"לא ידוע"
     })
 
 
@@ -670,8 +686,8 @@ _RADIAL_BATCH_PAUSE_SEC = 0.5  # השהיה בין batches — כמו /temp_grid
 _RADIAL_JOB_TTL_SEC = 600  # jobs שהסתיימו ולא נשאלו יותר מ-10 דק' מנוקים, כדי לא לדלוף זיכרון
 _RADIAL_VERTICAL_CENTER_DEFAULT_DEG = 0.0  # ברירת מחדל למרכז שדה-הראייה האנכי (0°=אופקי) — ניתן לשינוי ע"י המשתמש
 _RADIAL_VERTICAL_WIDTH_DEFAULT_DEG = 4.0  # ברירת מחדל לרוחב שדה-הראייה האנכי הכולל (±2° מהמרכז)
-_RADIAL_MIN_RANGE_KM_DEFAULT = 5.0  # טווח מינימלי ("אזור עיוור") כברירת מחדל — בלעדיו, אלומה צרה (4°)
-# ממשקיף נמוך תמיד "נחסמת" מיד ליד המשקיף (זווית תלולה גיאומטרית מתחייבת מקרוב) — ר' תוכנית
+_RADIAL_MIN_RANGE_KM_DEFAULT = 0.0  # FR-D-318 (R-07, 06/12/2026): היה 5.0, ויחד עם טווח 5 נתן רצועה ברוחב אפס. בעל הפרויקט בחר 0 בידיעה
+# שאלומה צרה (4°) ממשקיף נמוך תסומן "חסומה" מיד ליד המשקיף (זווית תלולה גיאומטרית מקרוב). המשתמש יכול להגדיל ידנית
 
 
 def _cleanup_old_radial_jobs():
@@ -716,7 +732,7 @@ def _radial_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bea
         # שלב 3: צפיפות דגימה — מרבי בין "תקציב לפי מספר כיוונים" (טובה בטווח קצר) לבין
         # "מרווח יעד קבוע" (טובה בטווח ארוך), עם תקרת נקודות כוללת שגוברת בשילובים קיצוניים
         budget_based = min(20, max(_RADIAL_SAMPLES_MIN, _RADIAL_BASE_BUDGET // n_bearings))
-        spacing_based = round((range_km - min_range_km) / _RADIAL_TARGET_SPACING_KM) + 1  # רק טווח הדגימה בפועל (לא כולל אזור עיוור)
+        spacing_based = round(range_km / _RADIAL_TARGET_SPACING_KM) + 1  # FR-D-323 (R-08): כל הקרן מ-0, כי גם השטח שבאזור העיוור בונה את האופק
         samples_per_ray = max(_RADIAL_SAMPLES_MIN, min(_RADIAL_SAMPLES_MAX, max(budget_based, spacing_based)))
         if n_bearings * samples_per_ray > _RADIAL_MAX_TOTAL_POINTS:  # שילוב קיצוני (טווח ארוך + צעד עדין) — מצמצם
             samples_per_ray = max(_RADIAL_SAMPLES_MIN, _RADIAL_MAX_TOTAL_POINTS // n_bearings)
@@ -725,10 +741,11 @@ def _radial_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bea
         all_points = []  # בסדר: קרן 0 (כל דגימותיה), קרן 1 (כל דגימותיה), ...
         for bearing in bearings:
             for j in range(samples_per_ray):
-                # מרחק הדגימה ה-j לאורך הקרן — מתחיל ב-min_range_m (לא 0!) ומגיע עד range_m.
-                # min_range_km=0 נותן dist=0 בדגימה הראשונה בדיוק כמו קודם (תאימות לאחור מלאה).
-                frac = j / (samples_per_ray - 1) if samples_per_ray > 1 else 0.0
-                dist = min_range_m + frac * (range_m - min_range_m)
+                # FR-D-323 (R-08): מרחק הדגימה ה-j מתחיל ב-0 ומגיע עד range_m. קודם התחיל ב-min_range_m,
+                # ולכן רכס בתוך אזור העיוור לא נכנס לאופק ולא חסם את מה שמאחוריו (B1-39a).
+                # הטווח המינימלי מוחל עכשיו רק בשלב 6, בבחירת הנקודות שנחשבות "גלויות".
+                frac = j / (samples_per_ray - 1) if samples_per_ray > 1 else 0.0  # החלק היחסי לאורך הקרן
+                dist = frac * range_m  # FR-D-323: מ-0 ועד הטווח המלא
                 plat, plon = _destination_point(obs_lat, obs_lon, bearing, dist)  # נקודת הדגימה בפועל
                 all_points.append({'lat': round(plat, 6), 'lon': round(plon, 6), 'dist_m': dist})
 
@@ -765,15 +782,19 @@ def _radial_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bea
         rays = []  # תוצאה סופית — רשומה אחת לכל אזימוט
         clear_count = 0  # כמה קרניים הגיעו פנויות לגמרי עד הטווח המלא
         failed_rays = 0  # כמה קרניים חסרות נתונים חלקיים (batch שנכשל)
+        unknown_rays = 0  # FR-D-324 (R-09): קרניים שסופן "לא ידוע" (חסר גובה בדרך, והשטח הידוע לא חוסם)
         for ray_idx, bearing in enumerate(bearings):
             ray_points = all_points[ray_idx * samples_per_ray:(ray_idx + 1) * samples_per_ray]  # נקודות הדגימה של הקרן הזו
             ray_elevs = elevations[ray_idx * samples_per_ray:(ray_idx + 1) * samples_per_ray]  # הגבהים המקבילים
             surviving = [(p, e) for p, e in zip(ray_points, ray_elevs) if e is not None]  # מסנן נקודות בלי גובה, שומר סדר
             samples_ok = len(surviving)
+            gap_m = next((p['dist_m'] for p, e in zip(ray_points, ray_elevs) if e is None), None)  # FR-D-324: מרחק הדגימה החסרה הראשונה (None = אין)
             if samples_ok < 2:  # אין מספיק נתונים בכלל לאורך הקרן הזו
                 rays.append({'bearing_deg': round(bearing, 3), 'clear_dist_km': 0.0, 'lat': obs_lat, 'lon': obs_lon,
-                             'blocked': True, 'ok': False, 'samples_ok': samples_ok})
+                             'blocked': False, 'unknown': True, 'unknown_from_km': 0.0,  # FR-D-324 (D-M7): "לא ידוע", לא "חסום" (היה blocked=True)
+                             'ok': False, 'samples_ok': samples_ok})
                 failed_rays += 1
+                unknown_rays += 1  # FR-D-324: נספרת בנפרד
                 continue
             dists = [p['dist_m'] for p, _ in surviving]  # מרחקי הדגימות ששרדו, לפי סדר עולה
             elevs_only = [e for _, e in surviving]  # הגבהים המקבילים
@@ -792,14 +813,22 @@ def _radial_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bea
             # גדול+קבוע ביחד עם אלומה אנכית צרה, ששם הזווית הנדרשת *יורדת* עם המרחק — לא כמו רכס אמיתי).
             clear_dist_m, clear_lat, clear_lon = 0.0, obs_lat, obs_lon  # ברירת מחדל — אף נקודה לא נמצאה גלויה
             for i, rr in enumerate(ratchet):
+                if rr['dist_m'] < min_range_m - 1e-6:  # FR-D-323 (R-08): בתוך אזור העיוור — בנה את האופק, אבל לא נחשב כגלוי
+                    continue  # FR-D-323: לא מועמד לקודקוד הקרן
+                if gap_m is not None and rr['dist_m'] > gap_m:  # FR-D-324 (D-M7): אחרי החור בנתונים — הנראות לא ודאית
+                    continue  # FR-D-324: קודקוד הקרן רק מנקודה ודאית
                 if rr['visible']:  # כל נקודה גלויה נבדקת בנפרד — לא עוצרים בראשונה הלא-גלויה
                     clear_dist_m = rr['dist_m']  # dists_m עולה מונוטונית, אז זו תמיד הגלויה-הרחוקה-ביותר-עד-כה
                     clear_lat, clear_lon = surviving[i][0]['lat'], surviving[i][0]['lon']
-            blocked = not ratchet[-1]['visible']  # "פנוי לגמרי" רק אם הנקודה הרחוקה ביותר בקרן עצמה גלויה
-            if not blocked:
+            blocked = not ratchet[-1]['visible']  # "פנוי לגמרי" רק אם הנקודה הרחוקה ביותר בקרן עצמה גלויה (FR-D-324: חסימה לפי שטח ידוע נשארת חסימה)
+            unknown = gap_m is not None and not blocked  # FR-D-324: גלוי לפי השטח הידוע, אבל חסר גובה בדרך (או בקצה) — "לא ידוע"
+            if not blocked and not unknown:  # FR-D-324: "פנויה" רק בוודאות
                 clear_count += 1
+            if unknown:  # FR-D-324
+                unknown_rays += 1  # FR-D-324: נספרת בנפרד
             rays.append({'bearing_deg': round(bearing, 3), 'clear_dist_km': round(clear_dist_m / 1000, 3),
                          'lat': clear_lat, 'lon': clear_lon, 'blocked': blocked,
+                         'unknown': unknown, 'unknown_from_km': round(gap_m / 1000, 3) if gap_m is not None else None,  # FR-D-324: לציור ולתצוגה
                          'ok': samples_ok == samples_per_ray, 'samples_ok': samples_ok})
             if samples_ok != samples_per_ray:
                 failed_rays += 1
@@ -812,6 +841,7 @@ def _radial_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bea
             'start_bearing_deg': start_bearing_deg, 'end_bearing_deg': end_bearing_deg, 'span_deg': span,
             'n_bearings': n_bearings, 'samples_per_ray': samples_per_ray,
             'clear_count': clear_count, 'failed_rays': failed_rays, 'rays': rays,
+            'unknown_rays': unknown_rays,  # FR-D-324 (R-09): קרניים "לא ידוע"
         }
         with _radial_jobs_lock:
             _radial_jobs[job_id]['status'] = 'done'
@@ -1070,7 +1100,7 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
 
         # שלב 4: צפיפות דגימה — אותה נוסחה בדיוק כמו רדיוס-ראייה רדיאלי (קבועים גנריים משותפים)
         budget_based = min(20, max(_RADIAL_SAMPLES_MIN, _RADIAL_BASE_BUDGET // n_bearings))
-        spacing_based = round((range_km - min_range_km) / _RADIAL_TARGET_SPACING_KM) + 1
+        spacing_based = round(range_km / _RADIAL_TARGET_SPACING_KM) + 1  # FR-D-323 (R-08): כל הקרן מ-0, כמו ברדיוס הראייה
         samples_per_ray = max(_RADIAL_SAMPLES_MIN, min(_RADIAL_SAMPLES_MAX, max(budget_based, spacing_based)))
         if n_bearings * samples_per_ray > _RADIAL_MAX_TOTAL_POINTS:  # שילוב קיצוני — מצמצם כדי לא לחרוג מהתקרה הכוללת
             samples_per_ray = max(_RADIAL_SAMPLES_MIN, _RADIAL_MAX_TOTAL_POINTS // n_bearings)
@@ -1079,8 +1109,8 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
         all_points = []  # בסדר: קרן 0 (כל דגימותיה), קרן 1 (כל דגימותיה), ...
         for bearing in bearings:
             for j in range(samples_per_ray):
-                frac = j / (samples_per_ray - 1) if samples_per_ray > 1 else 0.0
-                dist = min_range_m + frac * (range_m - min_range_m)  # מרחק הדגימה — מתחיל ב-min_range_m, לא 0
+                frac = j / (samples_per_ray - 1) if samples_per_ray > 1 else 0.0  # החלק היחסי לאורך הקרן
+                dist = frac * range_m  # FR-D-323 (R-08): מ-0, כדי ששטח באזור העיוור ייכנס לאופק. הטווח המינימלי מוחל בשלב 7
                 plat, plon = _destination_point(obs_lat, obs_lon, bearing, dist)  # נקודת הדגימה בפועל
                 all_points.append({'lat': round(plat, 6), 'lon': round(plon, 6), 'dist_m': dist})
 
@@ -1118,6 +1148,7 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
         clear_count = 0  # קרניים שהגיעו מזוהות-לגמרי (ירוק) עד סוף הטווח המבוקש
         doppler_blocked_rays = 0  # קרניים שכל הקרן שלהן מוסתרת ע"י הדופלר (כתום בלבד, לא ירוק בכלל)
         failed_rays = 0  # קרניים חסרות נתונים חלקיים
+        unknown_rays = 0  # FR-D-324 (R-09): קרניים שסופן "לא ידוע" (חסר גובה בדרך, והשטח הידוע לא חוסם)
         for ray_idx, bearing in enumerate(bearings):
             # מהירות רדיאלית משוערת של המטרה באזימוט הזה — תלויה רק בכיוון (קבועה לאורך כל הקרן),
             # לפי הזווית בין כיוון התנועה של המטרה לבין קו-הראייה מהמשקיף לאזימוט הזה
@@ -1132,11 +1163,14 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
             ray_elevs = elevations[ray_idx * samples_per_ray:(ray_idx + 1) * samples_per_ray]  # הגבהים המקבילים
             surviving = [(p, e) for p, e in zip(ray_points, ray_elevs) if e is not None]  # מסנן נקודות בלי גובה
             samples_ok = len(surviving)
+            gap_m = next((p['dist_m'] for p, e in zip(ray_points, ray_elevs) if e is None), None)  # FR-D-324: מרחק הדגימה החסרה הראשונה (None = אין)
             if samples_ok < 2:  # אין מספיק נתונים בכלל לאורך הקרן הזו
                 rays.append({'bearing_deg': round(bearing, 3), 'radar_dist_km': 0.0, 'radar_lat': obs_lat,
-                             'radar_lon': obs_lon, 'doppler_ok': doppler_ok, 'blocked': True, 'ok': False,
+                             'radar_lon': obs_lon, 'doppler_ok': doppler_ok, 'blocked': False, 'ok': False,  # FR-D-324 (D-M7): לא "חסום" (היה True)
+                             'unknown': True, 'unknown_from_km': 0.0,  # FR-D-324: "לא ידוע"
                              'samples_ok': samples_ok})
                 failed_rays += 1
+                unknown_rays += 1  # FR-D-324: נספרת בנפרד
                 continue
             dists = [p['dist_m'] for p, _ in surviving]  # מרחקי הדגימות ששרדו, לפי סדר עולה
             elevs_only = [e for _, e in surviving]  # הגבהים המקבילים
@@ -1153,10 +1187,14 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
 
             # הנקודה הרחוקה ביותר שעדיין בטווח המכ"ם ולא חסומה שטח — נבדקות כל הנקודות, לא נעצר בכישלון הראשון
             radar_dist_m, radar_lat, radar_lon = 0.0, obs_lat, obs_lon
+            radar_dist_any = 0.0  # FR-D-324 (R-09): קצה הגילוי אילו מתעלמים מהחור בנתונים — כדי להבחין בין "חסום" ל"לא ידוע"
             for i, rr in enumerate(ratchet):
                 if not rr['visible']:
                     continue  # חסום ע"י שטח/מחוץ לשדה-הראייה האנכי — לא נבדק מול טווח המכ"ם כלל
                 d = dists[i]
+                if d < min_range_m - 1e-6:  # FR-D-323 (R-08): בתוך אזור העיוור — בנה את האופק, אבל המכ"ם לא מגלה כאן
+                    continue  # FR-D-323: לא מועמד לקצה הגילוי
+                after_gap = gap_m is not None and d > gap_m  # FR-D-324 (D-M7): אחרי החור בנתונים — הגילוי כאן לא ודאי
                 if legacy:  # FR-D-304: מטרה על הקרקע — כמו קודם
                     dz, rng = elevs_only[i] - h_obs, d  # הפרש גובה אל הקרקע; משוואת המכ"ם לפי המרחק הקרקעי
                 else:  # FR-D-304: מטרה בגובה — הפרש גובה אמיתי (עם עקמומיות+שבירה) וטווח אלכסוני
@@ -1169,20 +1207,27 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
                     ceiling = radar_ceiling_m  # ריבוד כבוי — התקרה הנקייה בלבד
                 ceiling *= ray_scan_loss  # הפסד-סריקה של מערך-מופעים (1.0 אם גנרי/בתוך תחום הסריקה המלא)
                 if rng <= ceiling:  # FR-D-304: טווח אלכסוני ליעד בגובה (מרחק קרקעי למטרה על הקרקע — כמו קודם)
-                    radar_dist_m = d
-                    radar_lat, radar_lon = surviving[i][0]['lat'], surviving[i][0]['lon']
+                    radar_dist_any = d  # FR-D-324: נספר גם אחרי החור
+                    if not after_gap:  # FR-D-324: קצה הגילוי הוודאי — רק לפני החור
+                        radar_dist_m = d
+                        radar_lat, radar_lon = surviving[i][0]['lat'], surviving[i][0]['lon']
 
-            blocked = radar_dist_m < dists[-1] - 1e-6  # לא הגיע לקצה הטווח המבוקש בפועל — יצטייר קטע אדום בהמשך
+            # FR-D-324: "לא ידוע" = יש חור בנתונים, ובלי החור הגילוי היה מגיע עד הנקודה הרחוקה הידועה (וגם היא לא בחור)
+            unknown = gap_m is not None and radar_dist_any >= dists[-1] - 1e-6  # FR-D-324: אחרת — חסום מסיבה ידועה (שטח ידוע או תקרת המכ"ם)
+            blocked = (not unknown) and radar_dist_m < dists[-1] - 1e-6  # לא הגיע לקצה הטווח המבוקש בפועל — יצטייר קטע אדום בהמשך (FR-D-324: לא כש"לא ידוע")
             if doppler_ok:
-                if not blocked:
+                if not blocked and not unknown:  # FR-D-324: "פנויה" רק בוודאות
                     clear_count += 1
             else:
                 doppler_blocked_rays += 1
+            if unknown:  # FR-D-324
+                unknown_rays += 1  # FR-D-324: נספרת בנפרד
             rays.append({
                 'bearing_deg': round(bearing, 3),
                 'radar_dist_km': round(radar_dist_m / 1000, 3),
                 'radar_lat': radar_lat, 'radar_lon': radar_lon,
                 'doppler_ok': doppler_ok, 'blocked': blocked,
+                'unknown': unknown, 'unknown_from_km': round(gap_m / 1000, 3) if gap_m is not None else None,  # FR-D-324: לציור ולתצוגה
                 'ok': samples_ok == samples_per_ray, 'samples_ok': samples_ok,
             })
             if samples_ok != samples_per_ray:
@@ -1204,6 +1249,7 @@ def _radar_worker(job_id, obs_lat, obs_lon, range_km, angle_step_deg, start_bear
             'lobing_enabled': lobing_enabled, 'reflectivity_key': reflectivity_key,
             'antenna_type': antenna_type, 'boresight_deg': boresight_deg, 'max_scan_deg': max_scan_deg,
             'clear_count': clear_count, 'doppler_blocked_rays': doppler_blocked_rays,
+            'unknown_rays': unknown_rays,  # FR-D-324 (R-09): קרניים "לא ידוע"
             'tgt_h': tgt_h, 'tgt_ref': tgt_ref,  # FR-D-304: גובה היעד שבו חושב
             'failed_rays': failed_rays, 'rays': rays,
         }
@@ -1349,12 +1395,12 @@ def radar_doppler_profile():
     # בבקשת Open-Meteo אחת פשוטה, בלי לוגיקת ה-batches של הסריקה המלאה (מיותרת לקרן בודדת)
     range_m = p['range_km'] * 1000.0
     min_range_m = p['min_range_km'] * 1000.0
-    spacing_based = round((p['range_km'] - p['min_range_km']) / _RADIAL_TARGET_SPACING_KM) + 1
+    spacing_based = round(p['range_km'] / _RADIAL_TARGET_SPACING_KM) + 1  # FR-D-323 (R-08): כל הקרן מ-0, כמו בסריקה המלאה
     samples = max(_RADIAL_SAMPLES_MIN, min(100, max(20, spacing_based)))
     sample_points = []
     for j in range(samples):
-        frac = j / (samples - 1) if samples > 1 else 0.0
-        dist = min_range_m + frac * (range_m - min_range_m)
+        frac = j / (samples - 1) if samples > 1 else 0.0  # החלק היחסי לאורך הקרן
+        dist = frac * range_m  # FR-D-323 (R-08): מ-0, כדי שהשטח באזור העיוור ייכנס לאופק ולגרף
         plat, plon = _destination_point(lat, lon, bearing_deg, dist)
         sample_points.append({'lat': round(plat, 6), 'lon': round(plon, 6), 'dist_m': dist})
 
@@ -1381,6 +1427,8 @@ def radar_doppler_profile():
         if not rr['visible']:
             continue
         d = dists[i]
+        if d < min_range_m - 1e-6:  # FR-D-323 (R-08): בתוך אזור העיוור — לא מועמד לקצה הגילוי
+            continue  # FR-D-323: דילוג
         if p['lobing_enabled']:
             elev_angle_deg = math.degrees(math.atan2(elevs_only[i] - h_obs, d)) if d > 0 else 90.0
             ceiling = radar_ceiling_m * _lobing_factor(elev_angle_deg, p['h_antenna'], wavelength_m, reflectivity)
@@ -1395,7 +1443,8 @@ def radar_doppler_profile():
         {'dist_km': round(rr['dist_m'] / 1000, 2), 'elevation': rr['elevation'], 'los_h': rr['los_h'], 'visible': rr['visible']}
         for rr in ratchet
     ]
-    first_block_m = next((rr['dist_m'] for rr in ratchet if not rr['visible']), None)  # כמו /los — נדרש כדי ש-_drawProfileSingle יציג שורת מידע זהה
+    first_block_m = next((rr['dist_m'] for rr in ratchet  # כמו /los — נדרש כדי ש-_drawProfileSingle יציג שורת מידע זהה
+                          if not rr['visible'] and rr['dist_m'] >= min_range_m - 1e-6), None)  # FR-D-323 (R-08): רק מחוץ לאזור העיוור
     return jsonify({
         'points': points, 'total_km': round(dists[-1] / 1000, 2), 'bearing_deg': round(bearing_deg, 3),
         'first_block_km': round(first_block_m / 1000, 2) if first_block_m is not None else None,
@@ -1520,7 +1569,7 @@ def _radar_route_eval_worker(job_id, obs_lat, obs_lon, p, trail, alt_override_m=
         # שלב 6: הערכה פר-נקודה — ratchet במצב יעד-יחיד (h_offset רק בנקודה האחרונה, כמו /los) +
         # טווח מכ"ם/ריבוד לפי הגובה האמיתי + דופלר לפי המהירות/כיוון האמיתיים
         prev_tp = None  # הנקודה הקודמת במסלול-ההערכה (resampled) — לשימוש כ-fallback לכיוון חסר
-        counts = {'detected': 0, 'doppler_blind': 0, 'blocked': 0, 'out_of_range': 0}
+        counts = {'detected': 0, 'doppler_blind': 0, 'blocked': 0, 'out_of_range': 0, 'unknown': 0}  # FR-D-324 (R-09): + "לא ידוע"
         eval_results = []
         for (start_idx, n), r in zip(ray_offsets, rays_meta):
             a = r['a']
@@ -1528,11 +1577,12 @@ def _radar_route_eval_worker(job_id, obs_lat, obs_lon, p, trail, alt_override_m=
             ray_elevs = elevations[start_idx:start_idx + n]
             if ray_elevs[-1] is None:  # אין גובה בנקודת המטוס עצמה — אי אפשר לחשב h_offset נכון, לא ממשיכים
                 eval_results.append({'lat': tp['lat'], 'lng': tp['lng'], 'orig_idx': a['orig_idx'],
-                                      'dist_km': round(dist_m / 1000, 2), 'status': 'blocked', 'reason': 'no_elevation_data'})
-                counts['blocked'] += 1
+                                      'dist_km': round(dist_m / 1000, 2), 'status': 'unknown', 'reason': 'no_elevation_data'})  # FR-D-324 (D-M7): "לא ידוע" (היה 'blocked')
+                counts['unknown'] += 1  # FR-D-324: נספר בנפרד, לא כחסום
                 prev_tp = tp
                 continue
             surviving = [(pt, e) for pt, e in zip(r['ray_points'], ray_elevs) if e is not None]  # מסנן נקודות-ביניים חסרות-גובה בלבד
+            terrain_gap = len(surviving) < n  # FR-D-324: חסר גובה לנקודת ביניים — שטח לא ידוע בדרך
             dists = [pt['dist_m'] for pt, _ in surviving]
             elevs_only = [e for _, e in surviving]
             target_terrain_elev = elevs_only[-1]  # גובה קרקע בנקודת המטוס עצמה (אושר לא-None למעלה)
@@ -1578,6 +1628,8 @@ def _radar_route_eval_worker(job_id, obs_lat, obs_lon, p, trail, alt_override_m=
                 status, reason = 'doppler_blind', 'doppler'
             else:
                 status, reason = 'detected', 'ok'
+            if terrain_gap and status in ('detected', 'doppler_blind'):  # FR-D-324 (D-M7): לא נחסם מסיבה ידועה, אבל חסר שטח בדרך
+                status, reason = 'unknown', 'no_elevation_data'  # FR-D-324: "לא ידוע" במקום "מזוהה"
             counts[status] += 1
             eval_results.append({
                 'lat': tp['lat'], 'lng': tp['lng'], 'orig_idx': a['orig_idx'],
@@ -2569,7 +2621,8 @@ def _area_map_view(job):  # 28/11: התוצאה כפי שנשלחת למפה —
         return dict(res, states=[res['states'][i] for i in idx], rows=[res['rows'][i] for i in idx])  # הסיכום — מכולם
     if 'masks' not in res:  # בלי מסיכות
         return res  # כמו שהיא
-    return dict(res, masks=[res['masks'][i] for i in idx])  # המסיכות של המסלולים שבמפה בלבד (הסיכום — מכולם)
+    return dict(res, masks=[res['masks'][i] for i in idx],  # המסיכות של המסלולים שבמפה בלבד (הסיכום — מכולם)
+                unknown=[res['unknown'][i] for i in idx] if 'unknown' in res else None)  # FR-D-324: גם מסיכת "לא ידוע", באותו סדר
 
 
 @app.route("/ballistics/area/cancel", methods=["POST"])
@@ -2606,7 +2659,7 @@ def ballistics_area_csv():  # A4: ייצוא כל המסלולים האפשרי�
         frac, by, tk, ft, ws = '', '', '', '', ''  # A4: נראות (FR-D-302: + מעקב)
         if vis and vis.get('mode') == 'full':  # FR-D-302: בדיקה מלאה — "נצפה" = מזוהה (קוד 3 ומעלה)
             st, pr = vis['states'][i], vis['rows'][i]  # מצבי הנקודות ומדדי המסלול
-            frac = round(sum(1 for c in st if c >= 3) / len(st), 3)  # FR-D-302: חלק הנקודות שבהן המטרה מזוהה
+            frac = round(sum(1 for c in st if 3 <= c <= 5) / len(st), 3)  # FR-D-302: חלק הנקודות שבהן המטרה מזוהה (FR-D-324: קודים 3–5 בלבד; 6 = לא ידוע)
             tk = 'כן' if pr['tk'] else 'לא'  # FR-D-302: נפתח מעקב (במצב גילוי — זוהה)
             ft = '' if pr['ft'] is None else pr['ft']  # FR-D-302: זמן מעקב ראשון
             ws = '' if pr['ws'] is None else pr['ws']  # FR-D-302: זמן התרעה

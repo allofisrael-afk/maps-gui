@@ -28,6 +28,21 @@ from mpm.fire_control import (  # שכבת בקרת-האש — solve/solve_mv ה
 )
 from mpm.geodesy import direct as _geo_direct, inverse as _geo_inverse  # Vincenty — ללא שינוי
 from mpm.projectile import load_projectile  # טעינת קובץ-פגז (ברירת מחדל: generic_155)
+
+# FR-D-320 (R-15, 06/12/2026): גבולות לערכי קלט קיצוניים. dt=0.0001 גרם לריצה של 75.9 ש' (B3-30, SEC-06),
+# ו-resolution_m של 0.01, 0 או שלילי גרם לאלפי נקודות דגימה ולקריאות גובה רבות (B3-31, BUG-25).
+DT_MIN_S, DT_MAX_S, DT_DEFAULT_S = 0.005, 0.1, 0.02  # צעד האינטגרציה המותר [s] וברירת המחדל
+RESOLUTION_MIN_M, RESOLUTION_MAX_M = 30.0, 1000.0  # רזולוציית בדיקת השטח המותרת [m]: 30 מ' ≈ רזולוציית SRTM, דגימה צפופה יותר לא מוסיפה מידע
+
+
+def _clamp_param(value, lo, hi, default):  # FR-D-320: ערך מספרי בתוך [lo, hi]; ריק, לא מספרי או לא סופי → ברירת המחדל
+    try:  # ניסיון המרה למספר
+        v = float(value)  # המרה (גם ממחרוזת)
+    except (TypeError, ValueError):  # None או טקסט שאינו מספר
+        return default  # ברירת המחדל
+    if not math.isfinite(v):  # NaN או אינסוף
+        return default  # ברירת המחדל
+    return min(hi, max(lo, v))  # הצמדה לטווח המותר
 from mpm.units import angle_to_rad, both, mils_to_rad  # המרות-זווית — ללא שינוי
 
 _DEFAULT_PROJECTILE = load_projectile()  # generic_155 — נטען פעם אחת בטעינת המודול
@@ -66,7 +81,7 @@ def _fire_params(gun, mv, fitting, coriolis, earth_curvature, dt, qe=0.0, azimut
     fitting = fitting or {}
     return FireParams(
         qe=qe, azimuth=azimuth, mv=float(mv), latitude=math.radians(float(gun["lat"])),
-        gun_alt=float(gun["alt_m"]), target_alt=target_alt, dt=float(dt or 0.02),
+        gun_alt=float(gun["alt_m"]), target_alt=target_alt, dt=_clamp_param(dt or DT_DEFAULT_S, DT_MIN_S, DT_MAX_S, DT_DEFAULT_S),  # FR-D-320: dt מוגבל ל-[0.005, 0.1]
         drag_factor=float(fitting.get("drag_factor", 1.0)), lift_factor=float(fitting.get("lift_factor", 1.0)),
         coriolis=bool(coriolis), earth_curvature=bool(earth_curvature),
     )
@@ -251,6 +266,7 @@ def terrain_check(path, elevation_fetcher, safety_margin_m=0.0, resolution_m=75.
     """
     if not path:
         return {"ok": False, "error": "אין נתוני מסלול לבדיקה"}
+    resolution_m = _clamp_param(resolution_m, RESOLUTION_MIN_M, RESOLUTION_MAX_M, 75.0)  # FR-D-320: רצפה 30 מ' ותקרה 1000 מ' (ערך ≤0 עולה לרצפה); ריק או לא מספרי → 75
     sampled = [path[0]]  # הלוע נבדק תמיד
     next_mark = resolution_m
     for p in path[1:]:

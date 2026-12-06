@@ -1,0 +1,1476 @@
+[
+ {
+  "id": "B1-24a",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "mv": 49.9
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: mv: מחוץ לטווח 50–2000 מ'/ש'",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": ""
+ },
+ {
+  "id": "B1-24b",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "mv": 50
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": ""
+ },
+ {
+  "id": "B1-24c",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "mv": 2000
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": ""
+ },
+ {
+  "id": "B1-24d",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "mv": 2000.1
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: mv: מחוץ לטווח 50–2000 מ'/ש'",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": ""
+ },
+ {
+  "id": "B1-24e",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "launch_res_m": 49.9
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: רזולוציה (launch_res_m) חייבת להיות בין 50 ל-5000 מ'",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": ""
+ },
+ {
+  "id": "B1-24f",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "launch_res_m": 50
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": ""
+ },
+ {
+  "id": "B1-24g",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "target_res_m": 5000
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": ""
+ },
+ {
+  "id": "B1-24h",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "target_res_m": 5000.1
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: רזולוציה (target_res_m) חייבת להיות בין 50 ל-5000 מ'",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": ""
+ },
+ {
+  "id": "B1-24i",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "launch_areas": "2 קודקודים"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: launch_areas[0]: מצולע צריך לפחות 3 נקודות",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "2 קודקודים"
+ },
+ {
+  "id": "B1-24j",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "launch_areas": "3 קודקודים"
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "3 קודקודים"
+ },
+ {
+  "id": "B1-24k",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "launch_areas": "500 קודקודים"
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "500 קודקודים"
+ },
+ {
+  "id": "B1-24l",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "launch_areas": "501 קודקודים"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: launch_areas[0]: יותר מ-500 קודקודים",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "501 קודקודים"
+ },
+ {
+  "id": "B1-24m",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "launch_areas": "רוחב 89 בדיוק"
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "רוחב 89 בדיוק"
+ },
+ {
+  "id": "B1-24n",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "boundary",
+  "input": {
+   "launch_areas": "רוחב 89.0001"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: launch_areas[0][0]: קואורדינטה מחוץ לטווח",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "רוחב 89.0001"
+ },
+ {
+  "id": "B1-24o",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "invalid",
+  "input": {
+   "launch_areas": "אין אזור שיגור"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: נדרש לפחות אזור שיגור אחד ואזור מטרה אחד",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "אין אזור שיגור"
+ },
+ {
+  "id": "B1-24p",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "invalid",
+  "input": {
+   "groups": [
+    "mid"
+   ]
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: נדרש לפחות ענף אחד (נמוך/גבוה)",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "ענף לא מוכר"
+ },
+ {
+  "id": "B1-24q",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "invalid",
+  "input": {
+   "mv": "abc"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: mv: ערך לא מספרי",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "mv לא מספרי"
+ },
+ {
+  "id": "B1-24r",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "invalid",
+  "input": {
+   "mv": "nan"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: mv: ערך לא סופי",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "mv NaN"
+ },
+ {
+  "id": "B1-24s",
+  "process": "area_fire.parse_request",
+  "category": "אימות בקשה",
+  "kind": "invalid",
+  "input": {
+   "launch_areas": "קואורדינטה לא מספרית"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: launch_areas[0][1].lon: ערך לא מספרי",
+  "verdict": "pass",
+  "source": "area_fire.py:65-76, 118-166",
+  "note": "קואורדינטה לא מספרית"
+ },
+ {
+  "id": "B1-24t",
+  "process": "area_fire.parse_request",
+  "category": "seed לא מספרי",
+  "kind": "invalid",
+  "input": {
+   "seed": "abc"
+  },
+  "expected": "ValueError עם הודעה ברורה בעברית",
+  "actual": "ValueError: invalid literal for int() with base 10: 'abc'",
+  "verdict": "fail",
+  "source": "area_fire.py:154",
+  "note": "באג 16: הודעת Python באנגלית"
+ },
+ {
+  "id": "B1-24u",
+  "process": "area_fire.parse_request",
+  "category": "צמידת dt",
+  "kind": "boundary",
+  "input": {
+   "dt": [
+    0.001,
+    0.2
+   ]
+  },
+  "expected": [
+   0.005,
+   0.1
+  ],
+  "actual": [
+   0.005,
+   0.1
+  ],
+  "verdict": "pass",
+  "source": "area_fire.py:150",
+  "note": ""
+ },
+ {
+  "id": "B1-24v",
+  "process": "area_fire.parse_request",
+  "category": "groups ריק",
+  "kind": "ambiguous",
+  "input": {
+   "groups": []
+  },
+  "expected": "UNCLEAR: רשימת ענפים ריקה — שגיאה 'נדרש לפחות ענף אחד' או ברירת המחדל low+high?",
+  "actual": [
+   "low",
+   "high"
+  ],
+  "verdict": "unclear",
+  "source": "area_fire.py:128",
+  "note": "הקוד: [] → ברירת המחדל"
+ },
+ {
+  "id": "B1-24w",
+  "process": "area_fire.parse_request",
+  "category": "min_range_m שלילי",
+  "kind": "invalid",
+  "input": {
+   "min_range_m": -5
+  },
+  "expected": 0.0,
+  "actual": 0.0,
+  "verdict": "pass",
+  "source": "area_fire.py:137-141",
+  "note": "נצמד ל-0"
+ },
+ {
+  "id": "B1-25a",
+  "process": "area_fire.grid_points",
+  "category": "רשת נקודות באזור",
+  "kind": "valid",
+  "input": {
+   "square_m": 1000,
+   "res_m": 500
+  },
+  "expected": 4,
+  "actual": 4,
+  "verdict": "pass",
+  "source": "area_fire.py:97-115",
+  "note": ""
+ },
+ {
+  "id": "B1-25b",
+  "process": "area_fire.grid_points",
+  "category": "רשת נקודות באזור",
+  "kind": "valid",
+  "input": {
+   "square_m": 100,
+   "res_m": 500
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:97-115",
+  "note": "אזור קטן מתא → נקודה אחת במרכז"
+ },
+ {
+  "id": "B1-25c",
+  "process": "area_fire.grid_points",
+  "category": "רשת נקודות באזור",
+  "kind": "boundary",
+  "input": {
+   "square_m": 1000,
+   "res_m": 1000
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:97-115",
+  "note": ""
+ },
+ {
+  "id": "B1-25d",
+  "process": "area_fire.grid_points",
+  "category": "רשת נקודות באזור",
+  "kind": "boundary",
+  "input": {
+   "square_m": 1000,
+   "res_m": 999.9
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:97-115",
+  "note": ""
+ },
+ {
+  "id": "B1-25e",
+  "process": "area_fire.grid_points",
+  "category": "רשת נקודות באזור",
+  "kind": "boundary",
+  "input": {
+   "square_m": 1000,
+   "res_m": 333.3
+  },
+  "expected": 9,
+  "actual": 9,
+  "verdict": "pass",
+  "source": "area_fire.py:97-115",
+  "note": ""
+ },
+ {
+  "id": "B1-26a",
+  "process": "area_fire._invert",
+  "category": "out_of_range (טווח מחוץ לענף)",
+  "kind": "boundary",
+  "input": {
+   "branch_ranges": [
+    1000.0,
+    2000.0,
+    3000.0
+   ],
+   "rng": 999.9
+  },
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "area_fire.py:209-215",
+  "note": "קצות הענף כלולים"
+ },
+ {
+  "id": "B1-26b",
+  "process": "area_fire._invert",
+  "category": "out_of_range (טווח מחוץ לענף)",
+  "kind": "boundary",
+  "input": {
+   "branch_ranges": [
+    1000.0,
+    2000.0,
+    3000.0
+   ],
+   "rng": 1000.0
+  },
+  "expected": 100.0,
+  "actual": 100.0,
+  "verdict": "pass",
+  "source": "area_fire.py:209-215",
+  "note": "קצות הענף כלולים"
+ },
+ {
+  "id": "B1-26c",
+  "process": "area_fire._invert",
+  "category": "out_of_range (טווח מחוץ לענף)",
+  "kind": "valid",
+  "input": {
+   "branch_ranges": [
+    1000.0,
+    2000.0,
+    3000.0
+   ],
+   "rng": 2500.0
+  },
+  "expected": 250.0,
+  "actual": 250.0,
+  "verdict": "pass",
+  "source": "area_fire.py:209-215",
+  "note": "קצות הענף כלולים"
+ },
+ {
+  "id": "B1-26d",
+  "process": "area_fire._invert",
+  "category": "out_of_range (טווח מחוץ לענף)",
+  "kind": "boundary",
+  "input": {
+   "branch_ranges": [
+    1000.0,
+    2000.0,
+    3000.0
+   ],
+   "rng": 3000.0
+  },
+  "expected": 300.0,
+  "actual": 300.0,
+  "verdict": "pass",
+  "source": "area_fire.py:209-215",
+  "note": "קצות הענף כלולים"
+ },
+ {
+  "id": "B1-26e",
+  "process": "area_fire._invert",
+  "category": "out_of_range (טווח מחוץ לענף)",
+  "kind": "boundary",
+  "input": {
+   "branch_ranges": [
+    1000.0,
+    2000.0,
+    3000.0
+   ],
+   "rng": 3000.1
+  },
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "area_fire.py:209-215",
+  "note": "קצות הענף כלולים"
+ },
+ {
+  "id": "B1-26f",
+  "process": "area_fire._invert",
+  "category": "out_of_range (טווח מחוץ לענף)",
+  "kind": "boundary",
+  "input": {
+   "branch_ranges": [
+    3000.0,
+    2000.0,
+    1000.0
+   ],
+   "rng": 3000.0
+  },
+  "expected": 900.0,
+  "actual": 900.0,
+  "verdict": "pass",
+  "source": "area_fire.py:209-215",
+  "note": "קצות הענף כלולים"
+ },
+ {
+  "id": "B1-26g",
+  "process": "area_fire._invert",
+  "category": "out_of_range (טווח מחוץ לענף)",
+  "kind": "boundary",
+  "input": {
+   "branch_ranges": [
+    3000.0,
+    2000.0,
+    1000.0
+   ],
+   "rng": 3000.1
+  },
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "area_fire.py:209-215",
+  "note": "קצות הענף כלולים"
+ },
+ {
+  "id": "B1-26h",
+  "process": "area_fire._invert",
+  "category": "out_of_range (טווח מחוץ לענף)",
+  "kind": "boundary",
+  "input": {
+   "branch_ranges": [
+    3000.0,
+    2000.0,
+    1000.0
+   ],
+   "rng": 999.9
+  },
+  "expected": null,
+  "actual": null,
+  "verdict": "pass",
+  "source": "area_fire.py:209-215",
+  "note": "קצות הענף כלולים"
+ },
+ {
+  "id": "B1-27a",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "valid",
+  "input": {
+   "az": 350,
+   "start": 300,
+   "end": 30
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": ""
+ },
+ {
+  "id": "B1-27b",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "valid",
+  "input": {
+   "az": 31,
+   "start": 300,
+   "end": 30
+  },
+  "expected": false,
+  "actual": false,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": ""
+ },
+ {
+  "id": "B1-27c",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "valid",
+  "input": {
+   "az": 0,
+   "start": 0,
+   "end": 360
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": ""
+ },
+ {
+  "id": "B1-27d",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "boundary",
+  "input": {
+   "az": 300,
+   "start": 300,
+   "end": 30
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": ""
+ },
+ {
+  "id": "B1-27e",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "boundary",
+  "input": {
+   "az": 299.9999,
+   "start": 300,
+   "end": 30
+  },
+  "expected": false,
+  "actual": false,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": ""
+ },
+ {
+  "id": "B1-27f",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "boundary",
+  "input": {
+   "az": 30,
+   "start": 300,
+   "end": 30
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": ""
+ },
+ {
+  "id": "B1-27g",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "boundary",
+  "input": {
+   "az": 30.0001,
+   "start": 300,
+   "end": 30
+  },
+  "expected": false,
+  "actual": false,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": ""
+ },
+ {
+  "id": "B1-27h",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "valid",
+  "input": {
+   "az": 180,
+   "start": null,
+   "end": null
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": ""
+ },
+ {
+  "id": "B1-27i",
+  "process": "area_fire._in_sector",
+  "category": "גזרה (כולל קצוות)",
+  "kind": "valid",
+  "input": {
+   "az": 45,
+   "start": 90,
+   "end": 90
+  },
+  "expected": true,
+  "actual": true,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631",
+  "note": "start==end → גזרה מלאה"
+ },
+ {
+  "id": "B1-28a",
+  "process": "area_fire.run",
+  "category": "מסלול אפשרי (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "launch": [
+    31.0,
+    35.0
+   ],
+   "target": "4 ק\"מ צפונה",
+   "mv": 684,
+   "group": "low",
+   "terrain": "שטוח 0 מ'",
+   "dt": 0.05
+  },
+  "expected": "שורה אחת, בלי פסילות",
+  "actual": {
+   "rows": 1,
+   "rejected": {
+    "out_of_range": 0,
+    "qe_limits": 0,
+    "min_range": 0,
+    "max_tof": 0,
+    "terrain": 0
+   },
+   "range_m": 3983.8,
+   "qe": {
+    "mils": 53.18,
+    "deg": 2.9914
+   },
+   "tof_s": 6.91,
+   "apex_msl_m": 57.8,
+   "min_terrain_margin_m": 21.1
+  },
+  "verdict": "pass",
+  "source": "area_fire.py:327-564",
+  "note": ""
+ },
+ {
+  "id": "B1-28am",
+  "process": "area_fire.run",
+  "category": "פסילה min_range",
+  "kind": "boundary",
+  "input": {
+   "range_m": 3983.772687228977,
+   "min_range_m": 3983.672687228977
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:472-473",
+  "note": "< חד: טווח = מינימום עובר"
+ },
+ {
+  "id": "B1-28bm",
+  "process": "area_fire.run",
+  "category": "פסילה min_range",
+  "kind": "boundary",
+  "input": {
+   "range_m": 3983.772687228977,
+   "min_range_m": 3983.772687228977
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:472-473",
+  "note": "< חד: טווח = מינימום עובר"
+ },
+ {
+  "id": "B1-28cm",
+  "process": "area_fire.run",
+  "category": "פסילה min_range",
+  "kind": "boundary",
+  "input": {
+   "range_m": 3983.772687228977,
+   "min_range_m": 3983.8726872289767
+  },
+  "expected": "min_range",
+  "actual": "min_range",
+  "verdict": "pass",
+  "source": "area_fire.py:472-473",
+  "note": "< חד: טווח = מינימום עובר"
+ },
+ {
+  "id": "B1-28at",
+  "process": "area_fire.run",
+  "category": "פסילה max_tof",
+  "kind": "boundary",
+  "input": {
+   "tof_s(exact)": 6.911215210830968,
+   "max_tof_s": 6.901215210830968
+  },
+  "expected": "max_tof",
+  "actual": "max_tof",
+  "verdict": "pass",
+  "source": "area_fire.py:474-475",
+  "note": "> חד: שוויון עובר"
+ },
+ {
+  "id": "B1-28bt",
+  "process": "area_fire.run",
+  "category": "פסילה max_tof",
+  "kind": "boundary",
+  "input": {
+   "tof_s(exact)": 6.911215210830968,
+   "max_tof_s": 6.911215210830968
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:474-475",
+  "note": "> חד: שוויון עובר"
+ },
+ {
+  "id": "B1-28ct",
+  "process": "area_fire.run",
+  "category": "פסילה max_tof",
+  "kind": "boundary",
+  "input": {
+   "tof_s(exact)": 6.911215210830968,
+   "max_tof_s": 6.921215210830968
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:474-475",
+  "note": "> חד: שוויון עובר"
+ },
+ {
+  "id": "B1-28aq",
+  "process": "area_fire.run",
+  "category": "פסילה qe_limits (qe_max)",
+  "kind": "boundary",
+  "input": {
+   "qe_mils(exact)": 53.18119726717368,
+   "qe_max": 53.17119726717368
+  },
+  "expected": "qe_limits",
+  "actual": "qe_limits",
+  "verdict": "pass",
+  "source": "area_fire.py:470-471",
+  "note": ""
+ },
+ {
+  "id": "B1-28bq",
+  "process": "area_fire.run",
+  "category": "פסילה qe_limits (qe_max)",
+  "kind": "boundary",
+  "input": {
+   "qe_mils(exact)": 53.18119726717368,
+   "qe_max": 53.18119726717368
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:470-471",
+  "note": ""
+ },
+ {
+  "id": "B1-28cq",
+  "process": "area_fire.run",
+  "category": "פסילה qe_limits (qe_max)",
+  "kind": "boundary",
+  "input": {
+   "qe_mils(exact)": 53.18119726717368,
+   "qe_max": 53.19119726717368
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:470-471",
+  "note": ""
+ },
+ {
+  "id": "B1-28an",
+  "process": "area_fire.run",
+  "category": "פסילה qe_limits (qe_min)",
+  "kind": "boundary",
+  "input": {
+   "qe_mils(exact)": 53.18119726717368,
+   "qe_min": 53.17119726717368
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:470-471",
+  "note": ""
+ },
+ {
+  "id": "B1-28bn",
+  "process": "area_fire.run",
+  "category": "פסילה qe_limits (qe_min)",
+  "kind": "boundary",
+  "input": {
+   "qe_mils(exact)": 53.18119726717368,
+   "qe_min": 53.18119726717368
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:470-471",
+  "note": ""
+ },
+ {
+  "id": "B1-28cn",
+  "process": "area_fire.run",
+  "category": "פסילה qe_limits (qe_min)",
+  "kind": "boundary",
+  "input": {
+   "qe_mils(exact)": 53.18119726717368,
+   "qe_min": 53.19119726717368
+  },
+  "expected": "qe_limits",
+  "actual": "qe_limits",
+  "verdict": "pass",
+  "source": "area_fire.py:470-471",
+  "note": ""
+ },
+ {
+  "id": "B1-28d",
+  "process": "area_fire.run",
+  "category": "qe_max במעלות",
+  "kind": "valid",
+  "input": {
+   "qe_mils": 53.18119726717368,
+   "qe_max_deg": 2.98144234627852,
+   "angle_unit": "deg"
+  },
+  "expected": "qe_limits",
+  "actual": "qe_limits",
+  "verdict": "pass",
+  "source": "area_fire.py:131-136",
+  "note": ""
+ },
+ {
+  "id": "B1-28as",
+  "process": "area_fire.run",
+  "category": "פסילה terrain (מרווח רכס)",
+  "kind": "boundary",
+  "input": {
+   "min_shell_height_m(exact)": 21.133171239644522,
+   "safety_margin_m": 21.03317123964452,
+   "reported_margin_m": 0.1
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:510-520",
+  "note": "מרווח 0 בדיוק עובר; שלילי נפסל"
+ },
+ {
+  "id": "B1-28bs",
+  "process": "area_fire.run",
+  "category": "פסילה terrain (מרווח רכס)",
+  "kind": "boundary",
+  "input": {
+   "min_shell_height_m(exact)": 21.133171239644522,
+   "safety_margin_m": 21.133171239644522,
+   "reported_margin_m": 0.0
+  },
+  "expected": "pass",
+  "actual": "pass",
+  "verdict": "pass",
+  "source": "area_fire.py:510-520",
+  "note": "מרווח 0 בדיוק עובר; שלילי נפסל"
+ },
+ {
+  "id": "B1-28cs",
+  "process": "area_fire.run",
+  "category": "פסילה terrain (מרווח רכס)",
+  "kind": "boundary",
+  "input": {
+   "min_shell_height_m(exact)": 21.133171239644522,
+   "safety_margin_m": 21.233171239644523,
+   "reported_margin_m": null
+  },
+  "expected": "terrain",
+  "actual": "terrain",
+  "verdict": "pass",
+  "source": "area_fire.py:510-520",
+  "note": "מרווח 0 בדיוק עובר; שלילי נפסל"
+ },
+ {
+  "id": "B1-28e",
+  "process": "area_fire.run",
+  "category": "פסילה out_of_range",
+  "kind": "valid",
+  "input": {
+   "target": "40 ק\"מ צפונה",
+   "mv": 684
+  },
+  "expected": "out_of_range",
+  "actual": "out_of_range",
+  "verdict": "pass",
+  "source": "area_fire.py:465-467",
+  "note": ""
+ },
+ {
+  "id": "B1-28f",
+  "process": "area_fire.run",
+  "category": "סדר פסילות",
+  "kind": "ambiguous",
+  "input": {
+   "min_range_m": 3984.772687228977,
+   "max_tof_s": 0.001
+  },
+  "expected": "min_range",
+  "actual": "min_range",
+  "verdict": "pass",
+  "source": "area_fire.py:470-476",
+  "note": "שתי סיבות — הראשונה בסדר (min_range לפני max_tof) נספרת"
+ },
+ {
+  "id": "B1-28g",
+  "process": "area_fire.run",
+  "category": "שטח חסר בבדיקת רכס (D-M7)",
+  "kind": "invalid",
+  "input": {
+   "terrain": "None בכל תאי הדרך",
+   "safety_margin_m": 21.233171239644523
+  },
+  "expected": "לא ידוע — לא 'עבר' בשקט (סימון נפרד)",
+  "actual": {
+   "rows": 1,
+   "rejected_terrain": 0,
+   "min_terrain_margin_m": null
+  },
+  "verdict": "fail",
+  "source": "area_fire.py:506-508",
+  "note": "D-M7: תא בלי גובה מדולג; בלי אף תא, המסלול מתקבל עם min_terrain_margin=None"
+ },
+ {
+  "id": "B1-29a",
+  "process": "area_fire.visibility",
+  "category": "ירוק/אדום (שוויון לאופק)",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 8000.00000000039,
+   "alt_m": 99.9858647132397,
+   "alt_at_horizon(exact)": 99.99586471323971
+  },
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "area_fire.py:715",
+  "note": ">= : הגובה הנמוך ביותר שנצבע ירוק; שיפוע=-0.0011717419932496785, אופק=-0.00117174199324968, שוויון מדויק=False"
+ },
+ {
+  "id": "B1-29b",
+  "process": "area_fire.visibility",
+  "category": "ירוק/אדום (שוויון לאופק)",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 8000.00000000039,
+   "alt_m": 99.99586471323971,
+   "alt_at_horizon(exact)": 99.99586471323971
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:715",
+  "note": ">= : הגובה הנמוך ביותר שנצבע ירוק; שיפוע=-0.0011717419932496785, אופק=-0.00117174199324968, שוויון מדויק=False"
+ },
+ {
+  "id": "B1-29c",
+  "process": "area_fire.visibility",
+  "category": "ירוק/אדום (שוויון לאופק)",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 8000.00000000039,
+   "alt_m": 100.00586471323972,
+   "alt_at_horizon(exact)": 99.99586471323971
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:715",
+  "note": ">= : הגובה הנמוך ביותר שנצבע ירוק; שיפוע=-0.0011717419932496785, אופק=-0.00117174199324968, שוויון מדויק=False"
+ },
+ {
+  "id": "B1-29d",
+  "process": "area_fire.visibility",
+  "category": "טווח המכ\"ם (d ≤ r_max)",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 9999.899999999892,
+   "range_km": 10
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:679",
+  "note": "d = r_max בטווח"
+ },
+ {
+  "id": "B1-29e",
+  "process": "area_fire.visibility",
+  "category": "טווח המכ\"ם (d ≤ r_max)",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 9999.999999999958,
+   "range_km": 10
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:679",
+  "note": "d = r_max בטווח"
+ },
+ {
+  "id": "B1-29f",
+  "process": "area_fire.visibility",
+  "category": "טווח המכ\"ם (d ≤ r_max)",
+  "kind": "boundary",
+  "input": {
+   "dist_m": 10000.100000000024,
+   "range_km": 10
+  },
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "area_fire.py:679",
+  "note": "d = r_max בטווח"
+ },
+ {
+  "id": "B1-29g",
+  "process": "area_fire.visibility",
+  "category": "נקודה פחות מ-1 מ' מהמכ\"ם",
+  "kind": "ambiguous",
+  "input": {
+   "dist_m": 0.5
+  },
+  "expected": "UNCLEAR: נקודה ישר מעל המכ\"ם — גלויה או לא? (הקוד מדלג על d<1 → אדום)",
+  "actual": 0,
+  "verdict": "unclear",
+  "source": "area_fire.py:679",
+  "note": ""
+ },
+ {
+  "id": "B1-29h",
+  "process": "area_fire.visibility",
+  "category": "גזרת המכ\"ם",
+  "kind": "boundary",
+  "input": {
+   "az": 0.0,
+   "start": 350.0,
+   "end": 10.0
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631, 679",
+  "note": ""
+ },
+ {
+  "id": "B1-29i",
+  "process": "area_fire.visibility",
+  "category": "גזרת המכ\"ם",
+  "kind": "boundary",
+  "input": {
+   "az": 0.0,
+   "start": 0.0,
+   "end": 10.0
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631, 679",
+  "note": ""
+ },
+ {
+  "id": "B1-29j",
+  "process": "area_fire.visibility",
+  "category": "גזרת המכ\"ם",
+  "kind": "boundary",
+  "input": {
+   "az": 0.0,
+   "start": 0.0001,
+   "end": 10.0
+  },
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631, 679",
+  "note": ""
+ },
+ {
+  "id": "B1-29k",
+  "process": "area_fire.visibility",
+  "category": "גזרת המכ\"ם",
+  "kind": "boundary",
+  "input": {
+   "az": 0.0,
+   "start": 10.0,
+   "end": 350.0
+  },
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "area_fire.py:625-631, 679",
+  "note": ""
+ },
+ {
+  "id": "B1-29l",
+  "process": "area_fire.visibility",
+  "category": "בלי מכ\"מים",
+  "kind": "valid",
+  "input": {
+   "radars": 0
+  },
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "area_fire.py:659-660",
+  "note": "החלטה 14: הכול אדום"
+ },
+ {
+  "id": "B1-29m",
+  "process": "area_fire.visibility",
+  "category": "יותר מ-30 מכ\"מים",
+  "kind": "boundary",
+  "input": {
+   "radars": 31
+  },
+  "expected": "כל 31 המכ\"מים נבדקים, או הודעה מפורשת שהמכ\"ם ה-31 הושמט",
+  "actual": {
+   "radars_in_stats": 30,
+   "mask": 1073741823,
+   "warning": false
+  },
+  "verdict": "fail",
+  "source": "area_fire.py:665-666",
+  "note": "באג 14: השמטה שקטה"
+ },
+ {
+  "id": "B1-29n",
+  "process": "area_fire.visibility",
+  "category": "בדיוק 30 מכ\"מים",
+  "kind": "boundary",
+  "input": {
+   "radars": 30
+  },
+  "expected": 30,
+  "actual": 30,
+  "verdict": "pass",
+  "source": "area_fire.py:665",
+  "note": ""
+ },
+ {
+  "id": "B1-29o",
+  "process": "area_fire.visibility",
+  "category": "רכס חוסם (ידוע)",
+  "kind": "valid",
+  "input": {
+   "ridge_m": 1000,
+   "target_alt": 300
+  },
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "area_fire.py:700-716",
+  "note": ""
+ },
+ {
+  "id": "B1-29p",
+  "process": "area_fire.visibility",
+  "category": "שטח חסר (D-M7)",
+  "kind": "invalid",
+  "input": {
+   "terrain": "None בכל התאים",
+   "target_alt": 300
+  },
+  "expected": "לא ידוע (לא ירוק)",
+  "actual": 1,
+  "verdict": "fail",
+  "source": "area_fire.py:703-706",
+  "note": "D-M7: שטח חסר מדולג → הנקודה ירוקה"
+ },
+ {
+  "id": "B1-30a",
+  "process": "area_track.point_code",
+  "category": "קוד מצב",
+  "kind": "valid",
+  "input": {
+   "track_state": "tracked",
+   "status": "blocked"
+  },
+  "expected": 5,
+  "actual": 5,
+  "verdict": "pass",
+  "source": "area_track.py:27-34",
+  "note": ""
+ },
+ {
+  "id": "B1-30b",
+  "process": "area_track.point_code",
+  "category": "קוד מצב",
+  "kind": "valid",
+  "input": {
+   "track_state": "coasting",
+   "status": "blocked"
+  },
+  "expected": 4,
+  "actual": 4,
+  "verdict": "pass",
+  "source": "area_track.py:27-34",
+  "note": ""
+ },
+ {
+  "id": "B1-30c",
+  "process": "area_track.point_code",
+  "category": "קוד מצב",
+  "kind": "valid",
+  "input": {
+   "track_state": "detected_untracked",
+   "status": "detected"
+  },
+  "expected": 3,
+  "actual": 3,
+  "verdict": "pass",
+  "source": "area_track.py:27-34",
+  "note": ""
+ },
+ {
+  "id": "B1-30d",
+  "process": "area_track.point_code",
+  "category": "קוד מצב",
+  "kind": "valid",
+  "input": {
+   "status": "doppler_blind"
+  },
+  "expected": 2,
+  "actual": 2,
+  "verdict": "pass",
+  "source": "area_track.py:27-34",
+  "note": ""
+ },
+ {
+  "id": "B1-30e",
+  "process": "area_track.point_code",
+  "category": "קוד מצב",
+  "kind": "valid",
+  "input": {
+   "status": "blocked"
+  },
+  "expected": 1,
+  "actual": 1,
+  "verdict": "pass",
+  "source": "area_track.py:27-34",
+  "note": ""
+ },
+ {
+  "id": "B1-30f",
+  "process": "area_track.point_code",
+  "category": "קוד מצב",
+  "kind": "valid",
+  "input": {
+   "status": "out_of_range"
+  },
+  "expected": 0,
+  "actual": 0,
+  "verdict": "pass",
+  "source": "area_track.py:27-34",
+  "note": ""
+ },
+ {
+  "id": "B1-30g",
+  "process": "area_track.point_code",
+  "category": "סטטוס לא מוכר",
+  "kind": "ambiguous",
+  "input": {
+   "status": "weird"
+  },
+  "expected": "UNCLEAR: איזה קוד צריך לקבל סטטוס לא מוכר? (כיום 0 = out_of_range בשקט)",
+  "actual": 0,
+  "verdict": "unclear",
+  "source": "area_track.py:34",
+  "note": ""
+ },
+ {
+  "id": "B1-30h",
+  "process": "area_track (נצפה ≥3)",
+  "category": "סף 'נצפה'",
+  "kind": "boundary",
+  "input": {
+   "codes": [
+    2,
+    3,
+    4
+   ]
+  },
+  "expected": [
+   false,
+   true,
+   true
+  ],
+  "actual": [
+   false,
+   true,
+   true
+  ],
+  "verdict": "pass",
+  "source": "radar_android.py:442",
+  "note": "doppler_blind לא 'נצפה'; detected כן"
+ },
+ {
+  "id": "B1-30i",
+  "process": "area_track.track_check",
+  "category": "בדיקה מלאה (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "radar": [
+    31.0,
+    35.0
+   ],
+   "path": "2→5 ק\"מ צפונה, 1500 מ', 150 מ'/ש'",
+   "scan": "phased 0.5s, M/N 2/3"
+  },
+  "expected": "המסלול נעקב (tk=1), רוב הנקודות בקוד 5",
+  "actual": {
+   "states": [
+    3,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    2
+   ],
+   "row": {
+    "tk": 1,
+    "dt": 1,
+    "ft": 0.5,
+    "ws": 19.5,
+    "by": 1
+   },
+   "summary": {
+    "trajectories_tracked": 1,
+    "points_by_state": {
+     "out_of_range": 0,
+     "blocked": 0,
+     "doppler_blind": 1,
+     "detected": 1,
+     "coasting": 9,
+     "tracked": 10
+    }
+   }
+  },
+  "verdict": "pass",
+  "source": "area_track.py:51-136",
+  "note": ""
+ }
+]

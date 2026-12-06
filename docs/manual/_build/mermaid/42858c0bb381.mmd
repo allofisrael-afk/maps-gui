@@ -1,0 +1,11 @@
+flowchart LR
+  MAIN["main.py חלון PyQt5"] -->|"Popen"| GEO["GeoServer 5003"]
+  MAIN -->|"Popen"| WS["WeatherServer 5002"]
+  MAIN -->|"Popen"| FS["FlightServer 5004"]
+  MAIN --> VIEW["QWebEngineView"]
+  VIEW --> PAGE["map.html בתוך החלון"]
+  PAGE -->|"fetch עם טוקן"| WS
+  PAGE -->|"fetch עם טוקן"| GEO
+  MAIN -->|"requests עם טוקן"| FS
+  PAGE -.->|"שינוי כותרת"| MAIN
+  MAIN -.->|"runJavaScript"| PAGE

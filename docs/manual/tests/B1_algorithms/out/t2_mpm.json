@@ -1,0 +1,869 @@
+[
+ {
+  "id": "B1-19a",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 0.999,
+   "sg_min": 2.0,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [
+   "sg_muzzle<1"
+  ],
+  "actual": [
+   "sg_muzzle<1"
+  ],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19b",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 1.0,
+   "sg_min": 2.0,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [],
+  "actual": [],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19c",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 1.001,
+   "sg_min": 2.0,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [],
+  "actual": [],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19d",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 0.999,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [
+   "sg_min<1"
+  ],
+  "actual": [
+   "sg_min<1"
+  ],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19e",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 1.0,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [
+   "sg_min<1.3"
+  ],
+  "actual": [
+   "sg_min<1.3"
+  ],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19f",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 1.001,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [
+   "sg_min<1.3"
+  ],
+  "actual": [
+   "sg_min<1.3"
+  ],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19g",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 1.299,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [
+   "sg_min<1.3"
+  ],
+  "actual": [
+   "sg_min<1.3"
+  ],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19h",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 1.3,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [],
+  "actual": [],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19i",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 1.301,
+   "max_yaw_repose_deg": 1.0
+  },
+  "expected": [],
+  "actual": [],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19j",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 2.0,
+   "max_yaw_repose_deg": 4.99
+  },
+  "expected": [],
+  "actual": [],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19k",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 2.0,
+   "max_yaw_repose_deg": 5.0
+  },
+  "expected": [],
+  "actual": [],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19l",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "boundary",
+  "input": {
+   "sg_muzzle": 2.0,
+   "sg_min": 2.0,
+   "max_yaw_repose_deg": 5.01
+  },
+  "expected": [
+   "yaw>5"
+  ],
+  "actual": [
+   "yaw>5"
+  ],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-19m",
+  "process": "mpm.engine.stability_warnings",
+  "category": "אזהרות יציבות",
+  "kind": "valid",
+  "input": {
+   "sg_muzzle": 0.5,
+   "sg_min": 0.5,
+   "max_yaw_repose_deg": 6.0
+  },
+  "expected": [
+   "sg_muzzle<1",
+   "yaw>5"
+  ],
+  "actual": [
+   "sg_muzzle<1",
+   "yaw>5"
+  ],
+  "verdict": "pass",
+  "source": "mpm/engine.py:243-257",
+  "note": "אי-שוויון חד: ערך השווה לסף לא מקבל את האזהרה של אותו סף"
+ },
+ {
+  "id": "B1-20a",
+  "process": "mpm.fire_control.solve",
+  "category": "מחוץ לטווח (target > r_max)",
+  "kind": "boundary",
+  "input": {
+   "target_range_m": 18147.41,
+   "r_max_m": 18147.51,
+   "mv": 684,
+   "group": "low"
+  },
+  "expected": {
+   "ok": true
+  },
+  "actual": {
+   "ok": false
+  },
+  "verdict": "fail",
+  "source": "mpm/fire_control.py:100-103, 122-131",
+  "note": "פירוט: {'ok': False, 'error': \"המטרה מחוץ לתחום-ההגבהות המותר — הטווח הקרוב ביותר האפשרי בענף זה: 18146 מ'\", 'residual_m': None}"
+ },
+ {
+  "id": "B1-20b",
+  "process": "mpm.fire_control.solve",
+  "category": "מחוץ לטווח (target > r_max)",
+  "kind": "boundary",
+  "input": {
+   "target_range_m": 18147.51,
+   "r_max_m": 18147.51,
+   "mv": 684,
+   "group": "low"
+  },
+  "expected": {
+   "ok": true
+  },
+  "actual": {
+   "ok": false
+  },
+  "verdict": "fail",
+  "source": "mpm/fire_control.py:100-103, 122-131",
+  "note": "פירוט: {'ok': False, 'error': \"המטרה מחוץ לתחום-ההגבהות המותר — הטווח הקרוב ביותר האפשרי בענף זה: 18146 מ'\", 'residual_m': None}"
+ },
+ {
+  "id": "B1-20c",
+  "process": "mpm.fire_control.solve",
+  "category": "מחוץ לטווח (target > r_max)",
+  "kind": "boundary",
+  "input": {
+   "target_range_m": 18147.609999999997,
+   "r_max_m": 18147.51,
+   "mv": 684,
+   "group": "low"
+  },
+  "expected": {
+   "ok": false
+  },
+  "actual": {
+   "ok": false
+  },
+  "verdict": "pass",
+  "source": "mpm/fire_control.py:100-103, 122-131",
+  "note": "פירוט: {'ok': False, 'error': \"המטרה מחוץ לטווח: מרחק 18148 מ', טווח מרבי 18148 מ'\", 'residual_m': None}"
+ },
+ {
+  "id": "B1-20f",
+  "process": "mpm.fire_control.solve",
+  "category": "פס הכשל מתחת ל-r_max",
+  "kind": "boundary",
+  "input": {
+   "r_max_m": 18147.51,
+   "offsets_m": [
+    -0.5,
+    -1.0,
+    -1.5,
+    -2.0,
+    -3.0,
+    -5.0
+   ]
+  },
+  "expected": "כל הטווחים ≤ r_max נפתרים",
+  "actual": {
+   "-0.5": false,
+   "-1.0": true,
+   "-1.5": true,
+   "-2.0": true,
+   "-3.0": true,
+   "-5.0": true
+  },
+  "verdict": "fail",
+  "source": "mpm/fire_control.py:100, 120-131",
+  "note": "באיטרציה 2 האזימוט מתוקן לסחיפה, אבל r_max נשמר מאיטרציה 0; בדיקת ההישג (±0.5 מ') נכשלת בהודעה 'מחוץ לתחום-ההגבהות'"
+ },
+ {
+  "id": "B1-20d",
+  "process": "mpm.fire_control.solve",
+  "category": "פתרון ירי (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "target_range_m": 15000,
+   "mv": 684,
+   "az": 0,
+   "dt": 0.05
+  },
+  "expected": "ok, שארית < 0.5 מ'",
+  "actual": {
+   "ok": true,
+   "qe": {
+    "mils": 449.76,
+    "deg": 25.2989
+   },
+   "fire_azimuth": {
+    "mils": 6382.42,
+    "deg": 359.011
+   },
+   "residual_range_error_m": 0.06,
+   "max_range_m": 18147.5,
+   "warnings": [],
+   "tof_s": null,
+   "drift_m": 258.91
+  },
+  "verdict": "pass",
+  "source": "mpm/fire_control.py:81-159",
+  "note": ""
+ },
+ {
+  "id": "B1-20e",
+  "process": "mpm.fire_control.solve",
+  "category": "פתרון ירי ענף גבוה (דוגמה)",
+  "kind": "valid",
+  "input": {
+   "target_range_m": 15000,
+   "group": "high"
+  },
+  "expected": "ok, qe מעל qe של הטווח המרבי",
+  "actual": {
+   "ok": true,
+   "qe": {
+    "mils": 1128.87,
+    "deg": 63.499
+   },
+   "residual_range_error_m": 0.09,
+   "warnings": [
+    "זווית מנוחה מרבית 8.0° — מעבר לתחום הלינארי, הקירוב נחלש"
+   ]
+  },
+  "verdict": "pass",
+  "source": "mpm/fire_control.py:107-108",
+  "note": ""
+ },
+ {
+  "id": "B1-21a",
+  "process": "mpm.fire_control.solve_mv",
+  "category": "מונוטוניות (יורד)",
+  "kind": "ambiguous",
+  "input": {
+   "range(mv)": "30000−10·mv (סינתטי, יורד)",
+   "mv": [
+    300,
+    700
+   ],
+   "target": 25000
+  },
+  "expected": {
+   "ok": true,
+   "mv": 500.0
+  },
+  "actual": {
+   "ok": false,
+   "mv": null,
+   "error": "הטווח אינו מונוטוני ב-מהירות-הלוע בתחום שהוגדר — לא ניתן לפתור בבי-סקציה"
+  },
+  "verdict": "fail",
+  "source": "mpm/fire_control.py:185-189",
+  "note": "באג 6: טווח יורד-מונוטוני נדחה"
+ },
+ {
+  "id": "B1-21b",
+  "process": "mpm.fire_control.solve_mv",
+  "category": "מונוטוניות (לא מונוטוני)",
+  "kind": "invalid",
+  "input": {
+   "range(mv)": "10000→30000→20000 (סינתטי)",
+   "mv": [
+    300,
+    700
+   ],
+   "target": 15000
+  },
+  "expected": {
+   "ok": false,
+   "error": "לא מונוטוני"
+  },
+  "actual": {
+   "ok": true,
+   "mv": 350.0,
+   "error": null
+  },
+  "verdict": "fail",
+  "source": "mpm/fire_control.py:185-189",
+  "note": "באג 6: טווח לא מונוטוני עם r_lo ≤ r_hi עובר את הבדיקה"
+ },
+ {
+  "id": "B1-21c",
+  "process": "mpm.fire_control.solve_mv",
+  "category": "מהירות לוע נדרשת (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "target_m": 12000,
+   "qe_mils": 400,
+   "mv_range": [
+    300,
+    900
+   ]
+  },
+  "expected": "ok, שארית < 0.5 מ'",
+  "actual": {
+   "ok": true,
+   "muzzle_velocity_mps": 587.4,
+   "residual_range_error_m": -0.27,
+   "error": null
+  },
+  "verdict": "pass",
+  "source": "mpm/fire_control.py:168-233",
+  "note": ""
+ },
+ {
+  "id": "B1-22a",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "invalid",
+  "input": {
+   "mach": [
+    0.5,
+    0.5,
+    1.5
+   ]
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: עמודת mach חייבת להיות עולה ממש",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "mach לא עולה ממש (כפילות)"
+ },
+ {
+  "id": "B1-22b",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "invalid",
+  "input": {
+   "mach": [
+    0.5,
+    0.4,
+    1.5
+   ]
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: עמודת mach חייבת להיות עולה ממש",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "mach יורד"
+ },
+ {
+  "id": "B1-22c",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "invalid",
+  "input": {
+   "table": "…"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: עמודה חסרה או באורך שגוי בטבלת המקדמים: cl_p",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "עמודה חסרה"
+ },
+ {
+  "id": "B1-22d",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "invalid",
+  "input": {
+   "table": "…"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: עמודה חסרה או באורך שגוי בטבלת המקדמים: cl_p",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "עמודה באורך שגוי"
+ },
+ {
+  "id": "B1-22e",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "boundary",
+  "input": {
+   "mach": [
+    0.5
+   ],
+   "table": "…"
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: טבלת המקדמים חייבת לכלול לפחות שתי שורות",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "שורה אחת (פחות מ-2)"
+ },
+ {
+  "id": "B1-22f",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "boundary",
+  "input": {
+   "mach": [
+    0.5,
+    1.0
+   ],
+   "table": "…"
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "בדיוק 2 שורות"
+ },
+ {
+  "id": "B1-22g",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "boundary",
+  "input": {
+   "mass": 0.0
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: מסה, קוטר ומומנטי התמד חייבים להיות חיוביים",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "מסה 0"
+ },
+ {
+  "id": "B1-22h",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "boundary",
+  "input": {
+   "mass": 1e-09
+  },
+  "expected": "ok",
+  "actual": "ok",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "מסה חיובית זעירה"
+ },
+ {
+  "id": "B1-22i",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "boundary",
+  "input": {
+   "twist_calibers": 0.0
+  },
+  "expected": "ValueError",
+  "actual": "ValueError: פיתול הקנה חייב להיות חיובי",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:52-63",
+  "note": "פיתול 0"
+ },
+ {
+  "id": "B1-22j",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "invalid",
+  "input": {
+   "table": "…"
+  },
+  "expected": "ValueError",
+  "actual": "ok",
+  "verdict": "fail",
+  "source": "mpm/projectile.py:52-63",
+  "note": "באג 7: cm_a=0 מתקבל (חלוקה באפס במנוע)"
+ },
+ {
+  "id": "B1-22k",
+  "process": "mpm.projectile.Projectile",
+  "category": "אימות נתוני פגז",
+  "kind": "invalid",
+  "input": {
+   "table": "…"
+  },
+  "expected": "ValueError",
+  "actual": "ok",
+  "verdict": "fail",
+  "source": "mpm/projectile.py:52-63",
+  "note": "מקדם NaN לא נבדק"
+ },
+ {
+  "id": "B1-22l",
+  "process": "mpm.engine.simulate",
+  "category": "cm_a=0 בסימולציה",
+  "kind": "invalid",
+  "input": {
+   "cm_a": 0
+  },
+  "expected": "הודעת שגיאה ברורה (לא קריסה)",
+  "actual": "EXC: ZeroDivisionError: division by zero",
+  "verdict": "fail",
+  "source": "mpm/engine.py (sg_of, alpha)",
+  "note": "מה שקורה בפועל כש-cm_a=0 עובר את האימות"
+ },
+ {
+  "id": "B1-22m",
+  "process": "mpm.projectile.Projectile.coeffs",
+  "category": "צמידה לקצוות הטבלה",
+  "kind": "boundary",
+  "input": {
+   "mach": [
+    0.0,
+    0.5,
+    9.0
+   ]
+  },
+  "expected": [
+   [
+    0.1344,
+    2.9,
+    1.55,
+    3.55,
+    0.2,
+    -0.014
+   ],
+   [
+    0.2722,
+    7.1,
+    2.95,
+    3.22,
+    0.2,
+    -0.01
+   ]
+  ],
+  "actual": [
+   [
+    0.1344,
+    2.9,
+    1.55,
+    3.55,
+    0.2,
+    -0.014
+   ],
+   [
+    0.2722,
+    7.1,
+    2.95,
+    3.22,
+    0.2,
+    -0.01
+   ]
+  ],
+  "verdict": "pass",
+  "source": "mpm/projectile.py:65-77",
+  "note": "מתחת לטבלה = השורה הראשונה; מעל = האחרונה"
+ },
+ {
+  "id": "B1-22n",
+  "process": "mpm.projectile.Projectile.coeffs",
+  "category": "mach NaN",
+  "kind": "invalid",
+  "input": {
+   "mach": "nan"
+  },
+  "expected": "ValueError",
+  "actual": "EXC: ValueError: מספר מאך לא תקין (NaN)",
+  "verdict": "pass",
+  "source": "mpm/projectile.py:68-69",
+  "note": ""
+ },
+ {
+  "id": "B1-22o",
+  "process": "mpm.projectile.Projectile.muzzle_spin",
+  "category": "ספין בלוע (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "mv": 684,
+   "twist": 20,
+   "d": 0.15475
+  },
+  "expected": "≈1388.6 rad/s ≈221.0 סל\"ש",
+  "actual": {
+   "rad_s": 1388.5941034283803,
+   "rev_s": 221.0016155088853
+  },
+  "verdict": "pass",
+  "source": "mpm/projectile.py:78-81",
+  "note": ""
+ },
+ {
+  "id": "B1-23a",
+  "process": "mpm.geodesy.inverse",
+  "category": "נקודה עם עצמה",
+  "kind": "boundary",
+  "input": {
+   "p1": [
+    31,
+    35
+   ],
+   "p2": [
+    31,
+    35
+   ]
+  },
+  "expected": [
+   0.0,
+   0.0
+  ],
+  "actual": [
+   0.0,
+   0.0
+  ],
+  "verdict": "pass",
+  "source": "mpm/geodesy.py:13-14",
+  "note": ""
+ },
+ {
+  "id": "B1-23b",
+  "process": "mpm.geodesy.inverse",
+  "category": "הפרש 1e-13°",
+  "kind": "boundary",
+  "input": {
+   "p1": [
+    31,
+    35
+   ],
+   "p2": [
+    31.0000000000001,
+    35
+   ]
+  },
+  "expected": [
+   0.0,
+   0.0
+  ],
+  "actual": [
+   0.0,
+   0.0
+  ],
+  "verdict": "pass",
+  "source": "mpm/geodesy.py:13",
+  "note": "מתחת ל-1e-12 נחשב זהה"
+ },
+ {
+  "id": "B1-23c",
+  "process": "mpm.geodesy.inverse",
+  "category": "כמעט אנטיפודיות",
+  "kind": "ambiguous",
+  "input": {
+   "p1": [
+    0,
+    0
+   ],
+   "p2": [
+    0.5,
+    179.7
+   ]
+  },
+  "expected": "מרחק סופי (~2.0e7 מ')",
+  "actual": [
+   19950277.343496535,
+   30.962999361007565
+  ],
+  "verdict": "pass",
+  "source": "mpm/geodesy.py:38-39, 47-55",
+  "note": "אי-התכנסות → נפילה ל-haversine"
+ },
+ {
+  "id": "B1-23d",
+  "process": "mpm.geodesy.inverse/direct",
+  "category": "Vincenty (דוגמה מספרית)",
+  "kind": "valid",
+  "input": {
+   "p1": [
+    31.0,
+    35.0
+   ],
+   "p2": [
+    31.5,
+    35.5
+   ]
+  },
+  "expected": "מרחק ≈72 ק\"מ; direct מחזיר ל-(31.5,35.5) בדיוק של 1e-8°",
+  "actual": {
+   "dist_m": 73085.94185750384,
+   "az_deg": 40.537203567710414,
+   "direct_back": [
+    31.499999999992333,
+    35.49999999999227
+   ]
+  },
+  "verdict": "pass",
+  "source": "mpm/geodesy.py:11-89",
+  "note": ""
+ },
+ {
+  "id": "B1-23e",
+  "process": "mpm.units.angle_to_rad",
+  "category": "1600 מיל",
+  "kind": "valid",
+  "input": {
+   "v": 1600,
+   "unit": "mils"
+  },
+  "expected": 1.5707963267948966,
+  "actual": 1.5707963267948968,
+  "verdict": "pass",
+  "source": "mpm/units.py:26-33",
+  "note": ""
+ },
+ {
+  "id": "B1-23f",
+  "process": "mpm.units.angle_to_rad",
+  "category": "יחידה לא מוכרת",
+  "kind": "invalid",
+  "input": {
+   "v": 10,
+   "unit": "grad"
+  },
+  "expected": "ValueError",
+  "actual": "EXC: ValueError: יחידת זווית לא מוכרת: grad",
+  "verdict": "pass",
+  "source": "mpm/units.py:33",
+  "note": ""
+ }
+]

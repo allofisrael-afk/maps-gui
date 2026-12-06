@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant U as המשתמש
+  participant P as דף המפה
+  participant W as WeatherServer
+  participant M as main.py
+  U->>P: לחיצה על הפעל חישוב
+  P->>W: GET /los_radial/start
+  W-->>P: job_id
+  W->>W: חישוב ברקע בתור של ארבעה
+  loop כל שנייה
+    P->>W: GET /los_radial/status
+    W-->>P: running והתקדמות
+  end
+  W-->>P: done ותוצאה
+  P->>P: ציור הקרניים על המפה
+  P->>M: איתות כותרת radial_los_loaded
+  M->>M: רישום הצלחה ביומן

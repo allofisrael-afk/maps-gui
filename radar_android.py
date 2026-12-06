@@ -355,7 +355,8 @@ def _area_map_view(job):
         return dict(res, states=[res["states"][i] for i in idx], rows=[res["rows"][i] for i in idx])  # הסיכום — מכולם
     if "masks" not in res:  # בלי מסיכות
         return res  # כמו שהיא
-    return dict(res, masks=[res["masks"][i] for i in idx])  # המסיכות של המסלולים שבמדגם
+    return dict(res, masks=[res["masks"][i] for i in idx],  # המסיכות של המסלולים שבמדגם
+                unknown=[res["unknown"][i] for i in idx] if "unknown" in res else None)  # FR-D-324: גם מסיכת "לא ידוע", באותו סדר
 
 
 def _area_estimate(params):
@@ -439,7 +440,7 @@ def _area_csv(params):
         frac, by, tk, ft, ws = "", "", "", "", ""  # נראות (FR-D-310: + מעקב)
         if vis and vis.get("mode") == "full":  # FR-D-310: בדיקה מלאה — "נצפה" = מזוהה (קוד 3 ומעלה)
             st, pr = vis["states"][i], vis["rows"][i]  # מצבי הנקודות ומדדי המסלול
-            frac = round(sum(1 for c in st if c >= 3) / len(st), 3)  # חלק הנקודות שבהן המטרה מזוהה
+            frac = round(sum(1 for c in st if 3 <= c <= 5) / len(st), 3)  # חלק הנקודות שבהן המטרה מזוהה (FR-D-324: קודים 3–5 בלבד; 6 = לא ידוע, לא נצפה)
             tk = "כן" if pr["tk"] else "לא"  # נפתח מעקב (במצב גילוי — זוהה)
             ft = "" if pr["ft"] is None else pr["ft"]  # זמן מעקב ראשון
             ws = "" if pr["ws"] is None else pr["ws"]  # זמן התרעה

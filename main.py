@@ -2061,8 +2061,11 @@ class MapApp(QMainWindow):
         self._notam_loaded = True  # תואם ל-uasNotamLoaded ב-JS — הטעינה החד-פעמית הצליחה, אין fetch נוסף מעכשיו
         for checkbox in self.notam_checkboxes.values():
             checkbox.setEnabled(True)  # שחרור הנעילה שהוטלה בתחילת הטעינה ב-toggle_notam_category
-        self.log_action(
-            f"נתוני NOTAM נטענו — {count} אזורים (להימנעות, לא לטיסה חופשית)", is_success=True)
+        count, _, unclassified = count.partition("|")  # FR-D-322: "<אזורים>|<לא סווגו>"; בלי "|" (גרסה ישנה) המונה ריק
+        msg = f"נתוני NOTAM נטענו — {count} אזורים (להימנעות, לא לטיסה חופשית)"  # ההודעה הבסיסית, כמו קודם
+        if unclassified and unclassified != "0":  # FR-D-322 (D-M8): יש פריטים שלא סווגו לאף קטגוריה
+            msg += f". {unclassified} פריטי NOTAM לא סווגו לאף קטגוריה ולכן לא מוצגים"  # דיווח במקום היעלמות שקטה
+        self.log_action(msg, is_success=True)  # רישום ביומן
 
     def _on_uas_notam_error(self, failed_cat_id):
         # failed_cat_id — מזהה הקטגוריה שהטעינה שלה נכשלה, ר' toggleNotamCategory ב-JS

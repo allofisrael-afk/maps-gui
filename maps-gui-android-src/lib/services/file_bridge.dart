@@ -18,6 +18,16 @@ class FileBridge {
     }
   }
 
+  /// FR-D-325: שומר נכס מתוך ה-APK (למשל המדריך המלא, Word) לקובץ שהמשתמש בוחר, ומנסה לפתוח אותו.
+  /// מחזיר 'opened' (נשמר ונפתח), 'saved' (נשמר, אין במכשיר אפליקציה שפותחת אותו) או null (המשתמש ביטל).
+  static Future<String?> saveAsset(String asset, String fileName, String mime) async {
+    try {
+      return await _channel.invokeMethod<String>('saveAsset', {'asset': asset, 'fileName': fileName, 'mime': mime}); // FR-D-325: חלון "שמירה בשם" + העתקה ברקע בצד הנייטיבי
+    } on PlatformException catch (e) {
+      throw Exception('שמירת הקובץ נכשלה: ${e.message ?? e.code}'); // FR-D-325: הודעה ברורה
+    }
+  }
+
   /// פותח חלון בחירת קובץ ומחזיר את התוכן כטקסט, או null אם המשתמש ביטל.
   static Future<String?> openText() async {
     try {

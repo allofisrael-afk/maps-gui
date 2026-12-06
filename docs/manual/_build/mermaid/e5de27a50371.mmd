@@ -1,0 +1,13 @@
+flowchart TD
+  UI["מסכים ופאנלים Flutter"] --> ST["מצב Provider"]
+  ST --> API["ApiService Dart"]
+  API --> NET["שירותי רשת ישירים"]
+  ST --> BR["MpmBridge MethodChannel"]
+  API --> BR
+  BR --> KT["MainActivity Kotlin"]
+  KT --> PY["mpm_api dispatch_json"]
+  PY --> MPM["מנוע בליסטי MPM"]
+  PY --> RA["radar_android תור jobs"]
+  RA --> ENG["מנועי מכ״ם ו-SRTM"]
+  ST --> SP["SharedPreferences"]
+  KT --> SAF["חלון קבצים של Android"]

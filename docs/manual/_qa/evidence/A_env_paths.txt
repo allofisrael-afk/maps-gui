@@ -1,0 +1,7 @@
+elev_cache.default_path = <QA>/localappdata/maps-gui/elev_cache.sqlite
+met_cache.path = <QA>/localappdata/maps-gui/met_cache.sqlite
+srtm_dem.tiles_dir = <QA>/localappdata/maps-gui/srtm enabled = True
+MAPS_GUI_DEM='OFF ' -> enabled = False
+no overrides, LOCALAPPDATA set -> <QA>/localappdata\maps-gui\elev_cache.sqlite | <QA>/localappdata\maps-gui\met_cache.sqlite | <QA>/localappdata\maps-gui\srtm
+no LOCALAPPDATA -> C:\Users\allof\.maps-gui\elev_cache.sqlite
+:memory: -> met :memory:

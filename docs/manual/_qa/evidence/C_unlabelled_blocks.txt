@@ -1,0 +1,9 @@
+03_install_config.md:64 [powershell] py -3.14 -m venv .venv
+06_processes.md:65 [bash] python main.py
+06_processes.md:925 [powershell] powershell -ExecutionPolicy Bypass -File build_apk.ps1
+06_processes.md:1034 [bash] python -m pip install neonize==0.12.4
+06_processes.md:1038 [bash] python wa-status/wa_status.py setup
+06_processes.md:1043 [bash] python wa-status/wa_status.py send --type start --msg "מתחיל בדיקות"
+06_processes.md:1048 [bash] python wa-status/wa_status.py check-interval
+06_processes.md:1053 [bash] python wa-status/wa_status.py summary --since 3h
+10_security.md:104 [text] המידע נשמר ללא הצפנה על המכשיר

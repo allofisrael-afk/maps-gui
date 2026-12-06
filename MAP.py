@@ -1475,7 +1475,7 @@ def create_map(target='desktop', api_base='', output_path=None):
                         uasNotamLoaded = true;
                         activeNotamCategories.add(catId);  // הקטגוריה שסומנה ברגע שהפעילה את הטעינה
                         _redrawNotamLayer();
-                        document.title = '__uas_notam_loaded__:' + uasNotamZones.length;  // מספר האזורים מוטמע בכותרת עצמה
+                        document.title = '__uas_notam_loaded__:' + uasNotamZones.length + '|' + (data.unclassified_count || 0);  // מספר האזורים מוטמע בכותרת עצמה; FR-D-322: ואחרי "|" מספר הפריטים שלא סווגו
                         if (!_isRestoringUndo) {{  // בטעינה ראשונה הקטגוריה תמיד עברה מ-false ל-true
                             _pushUndo('קטגוריית NOTAM: ' + catId, _makeSimpleToggleRestore(
                                 function() {{ toggleNotamCategory(catId); }},
@@ -2465,6 +2465,8 @@ def create_map(target='desktop', api_base='', output_path=None):
 
         // פונקציה: ציור קווי LOS של סשן אחד על המפה (ירוק=גלוי, אדום=חסום)
         // האלגוריתם: איחוד נקודות עוקבות עם אותו סטטוס לקטע בצבע אחיד
+        var LOS_UNKNOWN_COLOR = '#d946ef';  // FR-D-324 (R-09, D-M7): צבע "לא ידוע" (חסרים נתוני גובה) — זהה בכל הכלים
+        function _visColor(v) {{ return v === true ? '#00cc44' : (v === null ? LOS_UNKNOWN_COLOR : '#ff3300'); }}  // FR-D-324: גלוי ירוק / לא ידוע סגול-ורוד / חסום אדום
         function _drawLosOnMap(session) {{
             session.lineLayers.forEach(function(l) {{ map.removeLayer(l); }});  // ניקוי קווים ישנים של הסשן
             session.lineLayers = [];  // איפוס
@@ -2480,7 +2482,7 @@ def create_map(target='desktop', api_base='', output_path=None):
                     seg.push(ll);  // אותו סטטוס — ממשיכים לאסוף לקטע הנוכחי
                 }} else {{
                     // שינוי ראות — ציור הקטע שנאסף ופתיחת קטע חדש
-                    var color = curVis ? '#00cc44' : '#ff3300';  // ירוק/אדום
+                    var color = _visColor(curVis);  // ירוק/אדום (FR-D-324: וסגול-ורוד ל"לא ידוע")
                     session.lineLayers.push(L.polyline(seg, {{color:color, weight:4, opacity:0.85}}).addTo(map));
                     seg    = [seg[seg.length - 1], ll];  // הקטע החדש מתחיל מנקודת הגבול (חיבור חלק)
                     curVis = p.visible;                   // עדכון סטטוס הקטע הנוכחי
@@ -2488,7 +2490,7 @@ def create_map(target='desktop', api_base='', output_path=None):
             }}
             if (seg.length >= 2) {{
                 // ציור הקטע האחרון שנשאר לאחר סיום הלולאה
-                var color = curVis ? '#00cc44' : '#ff3300';
+                var color = _visColor(curVis);  // FR-D-324: כולל "לא ידוע"
                 session.lineLayers.push(L.polyline(seg, {{color:color, weight:4, opacity:0.85}}).addTo(map));
             }}
         }}
@@ -2585,11 +2587,13 @@ def create_map(target='desktop', api_base='', output_path=None):
             // חישוב טווח גבהים — כולל גם גובה השטח וגם גובה קו הראייה
             var minE = Infinity, maxE = -Infinity;
             pts.forEach(function(p) {{
+                if (p.elevation === null || p.los_h === null) return;  // FR-D-324: דגימה בלי גובה ("לא ידוע") — לא נכנסת לקנה המידה
                 if (p.elevation < minE) minE = p.elevation;
                 if (p.elevation > maxE) maxE = p.elevation;
                 if (p.los_h     < minE) minE = p.los_h;
                 if (p.los_h     > maxE) maxE = p.los_h;
             }});
+            if (!isFinite(minE)) {{ minE = 0; maxE = 1; }}  // FR-D-324: אין אף דגימה ידועה — קנה מידה שרירותי, בלי NaN
             var eRange = maxE - minE || 1;  // || 1 מונע חלוקה באפס
 
             // המרת אינדקס נקודה → X בפיקסלים
@@ -2620,8 +2624,9 @@ def create_map(target='desktop', api_base='', output_path=None):
 
             // שטח טופוגרפיה — מצולע סגור מלא בירוק-זית שקוף
             ctx.beginPath();
-            ctx.moveTo(xOf(0), yOf(pts[0].elevation));
+            ctx.moveTo(xOf(0), yOf(pts[0].elevation === null ? minE : pts[0].elevation));  // FR-D-324: בלי גובה — בסיס הגרף
             for (var i = 1; i < pts.length; i++) {{
+                if (pts[i].elevation === null) continue;  // FR-D-324: דגימה בלי גובה — מדלגים (הקו מחבר בין הדגימות הידועות)
                 ctx.lineTo(xOf(i), yOf(pts[i].elevation));  // קו לכל נקודת שטח
             }}
             ctx.lineTo(xOf(pts.length - 1), PAD.t + cH);  // ירידה לבסיס (ציר X)
@@ -2633,10 +2638,11 @@ def create_map(target='desktop', api_base='', output_path=None):
             // קו הראייה — קטע לכל זוג נקודות עוקבות, ירוק=גלוי / אדום=חסום
             // los_h = הגובה המינימלי שמאפשר ראייה לנקודה זו מנקודת התצפית
             for (var i = 1; i < pts.length; i++) {{
+                if (pts[i - 1].los_h === null || pts[i].los_h === null) continue;  // FR-D-324: אין גובה קו ראייה בדגימה בלי נתונים
                 ctx.beginPath();
                 ctx.moveTo(xOf(i - 1), yOf(pts[i - 1].los_h));  // גובה קו ראייה בנקודה הקודמת
                 ctx.lineTo(xOf(i),     yOf(pts[i].los_h));       // גובה קו ראייה בנקודה הנוכחית
-                ctx.strokeStyle = pts[i].visible ? '#00cc44' : '#ff3300';
+                ctx.strokeStyle = _visColor(pts[i].visible);  // FR-D-324: ירוק / אדום / סגול-ורוד ל"לא ידוע"
                 ctx.lineWidth = 1.5; ctx.stroke();
             }}
 
@@ -2660,11 +2666,14 @@ def create_map(target='desktop', api_base='', output_path=None):
             var info = data.total_km + ' ק"מ';
             if (data.first_block_km !== null) {{
                 info += '  ⛔ ' + data.first_block_km + 'ק';  // מרחק חסימה ראשונה
-            }} else {{
+            }} else if (!data.unknown_count) {{  // FR-D-324: "✓" רק כשאין גם "לא ידוע"
                 info += '  ✓';  // ✓ ראייה מלאה לאורך כל המסלול
             }}
             if (typeof data.doppler_ok !== 'undefined' && !data.doppler_ok) {{
                 info += '  〰️ חסום-דופלר';  // כל הכיוון הזה עיוור לדופלר, ללא קשר לשטח
+            }}
+            if (data.unknown_count) {{  // FR-D-324 (R-09): יש דגימות "לא ידוע"
+                info += '  ❓ לא ידוע מ-' + data.first_unknown_km + 'ק (חסרים נתוני גובה)';  // FR-D-324: מאיפה מתחיל חוסר הוודאות
             }}
             ctx.fillStyle = '#aaa'; ctx.font = '10px Arial'; ctx.textAlign = 'center';
             ctx.fillText(info, PAD.l + cW / 2, PAD.t - 3);  // מעל אזור הגרף
@@ -2982,7 +2991,7 @@ def create_map(target='desktop', api_base='', output_path=None):
             var vCenter    = _radialVCenterInput  ? parseFloat(_radialVCenterInput.value)  : NaN;
             var vWidth     = _radialVWidthInput   ? parseFloat(_radialVWidthInput.value)   : NaN;
             if (isNaN(rangeKm))    rangeKm = 5;
-            if (isNaN(minRangeKm)) minRangeKm = 5;
+            if (isNaN(minRangeKm)) minRangeKm = 0;  // FR-D-318: ברירת מחדל 0 (היה 5, זהה לטווח, ונתן רצועה ריקה)
             if (isNaN(stepDeg))    stepDeg = 10;
             if (isNaN(startDeg))   startDeg = 315;
             if (isNaN(endDeg))     endDeg = 45;
@@ -3045,7 +3054,7 @@ def create_map(target='desktop', api_base='', output_path=None):
                     rn.status = 'done';  // 28/11: מצב
                     document.title = '__radial_los_loaded__';
                     _drawRadialRun(rn, data.result);  // 28/11: לשכבה של החישוב הזה — התוצאות הקודמות נשארות
-                    rn.note = data.result.range_km + ' ק"מ, ' + data.result.n_bearings + ' כיוונים, ' + data.result.clear_count + ' פנויים לגמרי' + '\\n📡 ' + rn.radarLbl;  // FR-D-288: לפי איזה מכ"ם (שורה נפרדת)
+                    rn.note = data.result.range_km + ' ק"מ, ' + data.result.n_bearings + ' כיוונים, ' + data.result.clear_count + ' פנויים לגמרי' + (data.result.unknown_rays ? ', ' + data.result.unknown_rays + ' לא ידוע (חסרים נתוני גובה)' : '') + '\\n📡 ' + rn.radarLbl;  // FR-D-324: + ספירת "לא ידוע". FR-D-288: לפי איזה מכ"ם (שורה נפרדת)
                     if (radialLosInfoEl) {{ radialLosInfoEl.textContent = rn.label + ': ' + rn.note; radialLosInfoEl.style.whiteSpace = 'pre-line'; }}  // מכבד את מעבר השורה (28/11: עם שם החישוב)
                 }} else if (data.status === 'error') {{
                     rn.status = 'error'; rn.note = data.error || 'לא ידועה';  // 28/11: מצב
@@ -3086,6 +3095,11 @@ def create_map(target='desktop', api_base='', output_path=None):
                 if (r.blocked) {{
                     var farPt = _destPointJs(obsLatLng, r.bearing_deg, rangeM);  // אדום — ממשיך מהנקודה הגלויה האחרונה עד סוף הטווח המבוקש
                     L.polyline([clearPt, farPt], {{color: '#ff3300', weight: 3}}).addTo(rn.layer);  // הקטע המוסתר
+                }} else if (r.unknown) {{  // FR-D-324 (R-09, D-M7): חסרים נתוני גובה בדרך — מהנקודה הוודאית האחרונה ועד סוף הטווח
+                    var farPtU = _destPointJs(obsLatLng, r.bearing_deg, rangeM);  // FR-D-324: סוף הטווח המבוקש
+                    L.polyline([clearPt, farPtU], {{color: LOS_UNKNOWN_COLOR, weight: 3, dashArray: '6 4'}})  // FR-D-324: סגול-ורוד מקווקו
+                        .bindTooltip('לא ידוע — חסרים נתוני גובה' + (r.unknown_from_km != null ? ' מ-' + r.unknown_from_km + ' ק"מ' : ''), {{sticky:true}})  // FR-D-324: הסבר במעבר עכבר
+                        .addTo(rn.layer);  // FR-D-324: לשכבת החישוב
                 }}
             }});
             if (result.rays.length > 0 && radialLosObs && radialLosObs.distanceTo(obsLatLng) < 1) {{  // הזזת הידיות לקצוות הקשת (28/11: רק אם הצופה לא הוזז מאז)
@@ -3195,7 +3209,7 @@ def create_map(target='desktop', api_base='', output_path=None):
                     return inp;
                 }}
                 _radialRangeInput    = _mkField('טווח (ק"מ, עד 300)',  5,   0.5, 0.5, 300, 'מרחק מרבי לבדיקת ראייה');
-                _radialMinRangeInput = _mkField('טווח מינימלי (ק"מ)',  5,   0.5, 0,   300, 'אזור עיוור קרוב למשקיף שלא נבדק כלל');
+                _radialMinRangeInput = _mkField('טווח מינימלי (ק"מ)',  0,   0.5, 0,   300, 'אזור עיוור קרוב למשקיף שלא נבדק כלל');  // FR-D-318: ברירת מחדל 0 (היה 5)
                 _radialStepInput     = _mkField('צעד זווית (°)',       10,  1,   3,   45,  'רווח בין כיוונים — קובע כמה קודקודים בפוליגון');
                 _radialStartInput    = _mkField('אזימוט התחלה (°)',    315, 1,   0,   360, 'ניתן לגרור גם על המפה');
                 _radialEndInput      = _mkField('אזימוט סיום (°)',     45,  1,   0,   360, 'ניתן לגרור גם על המפה');
@@ -3459,13 +3473,15 @@ def create_map(target='desktop', api_base='', output_path=None):
                         var c = data.result.counts;
                         // מציג גם את ה-RCS שנגזר אוטומטית מסוג כלי-הטיס — שקיפות: המשתמש לא הזין אותו ידנית
                         rn.note = c.detected + ' מזוהות, ' + c.doppler_blind + ' עיוורות-דופלר, ' +
-                            c.blocked + ' חסומות, ' + c.out_of_range + ' מחוץ-לטווח (מתוך ' + data.result.points_total + ') — ' +
+                            c.blocked + ' חסומות, ' + (c.unknown ? c.unknown + ' לא ידוע (חסרים נתוני גובה), ' : '') +  // FR-D-324: ספירת "לא ידוע"
+                            c.out_of_range + ' מחוץ-לטווח (מתוך ' + data.result.points_total + ') — ' +
                             'RCS משוער: ' + rn.rcsUsed + ' מ"ר (' + (rn.aircraft || '?') + ')' +
                             '\\n📡 ' + rn.profLbl;  // FR-D-286: לפי איזה פרופיל (שורה נפרדת)
                     }} else {{
                         _drawRadarScanRun(rn, data.result);  // 28/11: לשכבה של החישוב הזה — התוצאות הקודמות נשארות
                         rn.note = data.result.range_km + ' ק"מ, ' + data.result.n_bearings + ' כיוונים, ' +
                             data.result.clear_count + ' מזוהים לגמרי, ' + data.result.doppler_blocked_rays + ' חסומי-דופלר' +
+                            (data.result.unknown_rays ? ', ' + data.result.unknown_rays + ' לא ידוע (חסרים נתוני גובה)' : '') +  // FR-D-324: ספירת "לא ידוע"
                             (data.result.tgt_h ? ' · גובה יעד ' + Math.round(data.result.tgt_h) + " מ' " + (data.result.tgt_ref === 'msl' ? 'MSL' : 'AGL') : ' · מטרה על הקרקע') +  // FR-D-304: הגובה שבו חושב
                             '\\n📡 ' + rn.profLbl;  // FR-D-286: לפי איזה פרופיל (שורה נפרדת)
                     }}
@@ -3600,12 +3616,17 @@ def create_map(target='desktop', api_base='', output_path=None):
                 alert('לא התקבלו נתוני הערכה עבור מסלול הטיסה'); return;
             }}
             var statusColor = {{  // אותם צבעים בדיוק כמו הסריקה הרגילה (ירוק/כתום/אדום), ועוד אפור למחוץ-לטווח
-                detected: '#00cc44', doppler_blind: '#ff9500', blocked: '#ff3300', out_of_range: '#6c7086'
+                detected: '#00cc44', doppler_blind: '#ff9500', blocked: '#ff3300', out_of_range: '#6c7086',
+                unknown: LOS_UNKNOWN_COLOR  // FR-D-324 (R-09, D-M7): "לא ידוע" — חסרים נתוני גובה
             }};
             var reasonText = {{
                 ok: 'מזוהה', terrain: 'חסום ע"י שטח', radar_range: 'מעבר לטווח המכ"ם (משוואת מכ"ם/ריבוד)',
-                doppler: 'עיוור לדופלר', out_of_range: 'מחוץ לטווח המכ"ם כלל', no_elevation_data: 'נתוני גובה חסרים לנקודה זו'
+                doppler: 'עיוור לדופלר', out_of_range: 'מחוץ לטווח המכ"ם כלל',
+                no_elevation_data: 'לא ידוע — חסרים נתוני גובה בנקודה או בדרך אליה'  // FR-D-324: נוסח שמסביר למה "לא ידוע"
             }};
+            function colorFor(p) {{  // FR-D-324: הצבע לפי הסטטוס, אבל "נתוני גובה חסרים" תמיד בצבע "לא ידוע" (גם מתוצאה ישנה עם status אחר)
+                return (p.reason === 'no_elevation_data' ? LOS_UNKNOWN_COLOR : statusColor[p.status]) || '#6c7086';  // FR-D-324
+            }}
             function popupFor(p) {{
                 return '<div style="direction:rtl;font-family:Arial;font-size:12px;min-width:150px;">' +
                     '<div style="font-weight:bold;margin-bottom:3px;">' + (reasonText[p.reason] || p.status) + '</div>' +
@@ -3618,13 +3639,13 @@ def create_map(target='desktop', api_base='', output_path=None):
                 // נקודה בודדת בלבד (למשל טיסה חיה בלי היסטוריית מסלול עדיין) — אין מה לצייר כקו,
                 // מציג סמן עגול צבעוני יחיד במקום להיכשל בשקט כמו קודם (pts.length<2 היה פשוט מדלג על הכל)
                 var p0 = pts[0];
-                var color0 = statusColor[p0.status] || '#6c7086';
+                var color0 = colorFor(p0);  // FR-D-324: כולל "לא ידוע"
                 var mk = L.circleMarker([p0.lat, p0.lng], {{radius: 9, color: '#fff', weight: 2, fillColor: color0, fillOpacity: 0.95}}).addTo(rn.layer);  // 28/11: לשכבת ההערכה
                 mk.bindPopup(popupFor(p0)).openPopup();  // פתיחה מיידית — עם קטע יחיד המשתמש עלול לא לשים לב אחרת
             }} else {{
                 for (var i = 1; i < pts.length; i++) {{
                     var p0 = pts[i - 1], p1 = pts[i];
-                    var color = statusColor[p1.status] || '#6c7086';
+                    var color = colorFor(p1);  // FR-D-324: כולל "לא ידוע"
                     var seg = L.polyline([[p0.lat, p0.lng], [p1.lat, p1.lng]], {{color: color, weight: 4, opacity: 0.9}}).addTo(rn.layer);  // 28/11: לשכבת ההערכה
                     seg.bindPopup(popupFor(p1));
                 }}
@@ -3782,14 +3803,16 @@ def create_map(target='desktop', api_base='', output_path=None):
         }}
         var _RADAR_TRACK_COLORS = {{  // אותם צבעים כמו הערכת המסלול הקיימת, לעקביות חזותית, ועוד מצבי המעקב
             detected: '#00cc44', doppler_blind: '#ff9500', blocked: '#ff3300', out_of_range: '#6c7086',
-            tracked: '#00cc44', coasting: '#86efac', detected_untracked: '#3b82f6'  // במעקב / דעיכה / גילוי בלי מעקב
+            tracked: '#00cc44', coasting: '#86efac', detected_untracked: '#3b82f6',  // במעקב / דעיכה / גילוי בלי מעקב
+            unknown: '#d946ef'  // FR-D-324 (R-09, D-M7): "לא ידוע" — חסרים נתוני גובה בדרך (זהה ל-LOS_UNKNOWN_COLOR)
         }};
         var _RADAR_TRACK_REASONS = {{  // סיבה -> טקסט בעברית, לפופאפ ולסיכום
             ok: 'מזוהה', terrain: 'חסום ע"י שטח', elevation: 'מחוץ לשדה-הראייה האנכי',
             sector: 'מחוץ לסקטור המערך', radar_range: 'מעבר לתקרת המכ"ם', min_range: 'בתוך אזור העיוור הקרוב',
             doppler: 'עיוור לדופלר', out_of_range: 'מחוץ לטווח הבדיקה',
             angular_rate: 'מהיר מדי לאנטנת המעקב', end: 'עד סוף המסלול',  // סיבות של שלב א2
-            rain: 'נחלש בגשם מעבר לטווח'  // שלב א5: בטווח ביבש, מחוץ לטווח בגשם
+            rain: 'נחלש בגשם מעבר לטווח',  // שלב א5: בטווח ביבש, מחוץ לטווח בגשם
+            no_elevation: 'לא ידוע — חסרים נתוני גובה בין המכ"ם לנקודה'  // FR-D-324 (R-09)
         }};
         var _RADAR_TRACK_STATES = {{  // מצב מעקב -> טקסט בעברית
             tracked: 'במעקב', coasting: 'דעיכה (מעקב בלי גילוי)', detected_untracked: 'גילוי בלי מעקב'
@@ -5133,6 +5156,11 @@ def create_map(target='desktop', api_base='', output_path=None):
                     var seg2 = L.polyline([radarPt, farPt], {{color: '#ff3300', weight: 3}}).addTo(rn.layer);  // 28/11: לשכבת החישוב
                     seg2.bindTooltip('לחץ לחתך-צד', {{sticky:true}});
                     seg2.on('click', (function(ray) {{ return function(e) {{ L.DomEvent.stopPropagation(e); _showRadarRayProfile(ray); }}; }})(r));
+                }} else if (r.unknown) {{  // FR-D-324 (R-09, D-M7): חסרים נתוני גובה בדרך — "לא ידוע" עד סוף הטווח
+                    var farPtU = _destPointJs(obsLatLng, r.bearing_deg, rangeM);  // FR-D-324: סוף הטווח המבוקש
+                    var seg3 = L.polyline([radarPt, farPtU], {{color: LOS_UNKNOWN_COLOR, weight: 3, dashArray: '6 4'}}).addTo(rn.layer);  // FR-D-324: סגול-ורוד מקווקו
+                    seg3.bindTooltip('לא ידוע — חסרים נתוני גובה. לחץ לחתך-צד', {{sticky:true}});  // FR-D-324: הסבר
+                    seg3.on('click', (function(ray) {{ return function(e) {{ L.DomEvent.stopPropagation(e); _showRadarRayProfile(ray); }}; }})(r));  // FR-D-324: גם הוא פותח חתך צד
                 }}
             }});
             if (result.rays.length > 0 && radarObs && radarObs.distanceTo(obsLatLng) < 1) {{  // הזזת הידיות לקצוות הקשת (28/11: רק אם הצופה לא הוזז מאז)
@@ -6553,13 +6581,14 @@ def create_map(target='desktop', api_base='', output_path=None):
             var lines = ['✅ ' + s.pairs_feasible.toLocaleString() + ' מתוך ' + s.pairs.toLocaleString() + ' זוגות אפשריים · ' + s.trajectories_feasible.toLocaleString() + ' מסלולים אפשריים (מתוך ' + s.trajectories_checked.toLocaleString() + ' שנבדקו).'];  // ספירות (החלטה 10)
             var rej = Object.keys(s.rejected).filter(function(k) {{ return s.rejected[k]; }}).map(function(k) {{ return AF_REJECT_NAMES[k] + ': ' + s.rejected[k].toLocaleString(); }});  // פסילות
             if (rej.length) lines.push('נפסלו: ' + rej.join(' · '));  // פירוט
+            if (s.terrain_unknown) lines.push('❓ ' + s.terrain_unknown.toLocaleString() + ' מסלולים עם בדיקת רכס חלקית: חסרים נתוני גובה בדרך, ולכן לא ידוע אם הם עוברים מעל השטח.');  // FR-D-324 (R-09, D-M7)
             if (v.checked) lines.push('דיוק (מדגם ' + v.checked + ' מסלולים, מסלול אמיתי מכל נקודת שיגור): החטאה מרבית ' + v.miss_max_m + ' מ\\', RMS ' + v.miss_rms_m + ' מ\\'; שגיאת הגבהה עד ' + v.qe_err_max_mils + ' מיל.');  // אימות (החלטה 1)
             if (s.met) lines.push((s.met_stale ? '⚠️ ' : '') + 'מטאו: ' + s.met);  // FR-D-299: מקור התחזית, ואזהרה אם היא שמורה (השליפה נכשלה)
             if (r.rows_sampled) lines.push('🗺️ במפה מדגם אחיד של ' + r.rows.length.toLocaleString() + ' מסלולים מתוך ' + r.rows_total.toLocaleString() + '. הסינון, הציור והצביעה במפה הם על המדגם; הסיכום, מפות החום וה-CSV כוללים את כל המסלולים.');  // 28/11: תוצאה גדולה
             if (_afFull()) {{ var fs = _af.vis.summary, pb = fs.points_by_state || {{}}, ptot = Object.keys(pb).reduce(function(a, k) {{ return a + pb[k]; }}, 0) || 1;  // FR-D-302: סיכום הבדיקה המלאה
                 lines.push('🎯 בדיקת מעקב מלאה מול ' + fs.radars + ' מכ"מים (' + (_af.vis.track_mode === 'track' ? 'מצב מעקב' : 'מצב גילוי') + '): ' + fs.trajectories_tracked.toLocaleString() + (_af.vis.track_mode === 'track' ? ' במעקב, ' : ' זוהו, ') + (fs.trajectories_detected - (_af.vis.track_mode === 'track' ? fs.trajectories_tracked : fs.trajectories_detected)).toLocaleString() + ' זוהו בלי מעקב, ' + fs.trajectories_unseen.toLocaleString() + ' לא זוהו כלל.');  // FR-D-302: מסלולים
-                lines.push('נקודות: עיוור לדופלר ' + Math.round(100 * (pb.doppler_blind || 0) / ptot) + '% · חסום ' + Math.round(100 * (pb.blocked || 0) / ptot) + '% · מחוץ לטווח ' + Math.round(100 * (pb.out_of_range || 0) / ptot) + '%.' + (_af.vis.radars || []).filter(function(r) {{ return r.error; }}).map(function(r) {{ return ' ⚠️ ' + r.name + ': ' + r.error; }}).join(''));  // FR-D-302: למה לא נצפה, ושגיאות מכ"ם
-            }} else if (_af.vis) {{ var vs = _af.vis.summary; lines.push('🎨 ' + vs.radars + ' מכ"מים: ' + vs.trajectories_seen_any.toLocaleString() + ' מסלולים נצפים בחלקם, ' + vs.trajectories_seen_full.toLocaleString() + ' במלואם, ' + vs.trajectories_unseen.toLocaleString() + ' לא נצפים כלל.'); }}  // נראות (קו ראייה)
+                lines.push('נקודות: עיוור לדופלר ' + Math.round(100 * (pb.doppler_blind || 0) / ptot) + '% · חסום ' + Math.round(100 * (pb.blocked || 0) / ptot) + '% · ' + (pb.unknown ? 'לא ידוע (חסרים נתוני גובה) ' + Math.round(100 * pb.unknown / ptot) + '% · ' : '') + 'מחוץ לטווח ' + Math.round(100 * (pb.out_of_range || 0) / ptot) + '%.' + (_af.vis.radars || []).filter(function(r) {{ return r.error; }}).map(function(r) {{ return ' ⚠️ ' + r.name + ': ' + r.error; }}).join(''));  // FR-D-302: למה לא נצפה, ושגיאות מכ"ם. FR-D-324: + אחוז הנקודות "לא ידוע"
+            }} else if (_af.vis) {{ var vs = _af.vis.summary; lines.push('🎨 ' + vs.radars + ' מכ"מים: ' + vs.trajectories_seen_any.toLocaleString() + ' מסלולים נצפים בחלקם, ' + vs.trajectories_seen_full.toLocaleString() + ' במלואם, ' + vs.trajectories_unseen.toLocaleString() + ' לא נצפים כלל.' + (vs.points_unknown ? ' ' + vs.points_unknown.toLocaleString() + ' נקודות "לא ידוע" (חסרים נתוני גובה).' : '')); }}  // נראות (קו ראייה). FR-D-324: + ספירת "לא ידוע"
             _afLegend();  // FR-D-302: המקרא לפי סוג הצביעה
             lines.push('זמן חישוב: ' + _afFmtTime(s.elapsed_s) + '.');  // זמן
             _af.els.info.textContent = lines.join(String.fromCharCode(10));  // שורות
@@ -6572,22 +6601,24 @@ def create_map(target='desktop', api_base='', output_path=None):
         }}
         function _afFull() {{ return !!(_af.vis && _af.vis.mode === 'full'); }}  // FR-D-302: האם הצביעה הנוכחית היא בדיקת מעקב מלאה
         function _afMask(i) {{  // מסיכת הנראות של מסלול (או null אם לא חושבה)
-            if (_afFull()) {{ var st = _af.vis.states[i], by = _af.vis.rows[i].by || 1; return st ? st.map(function(c) {{ return c >= 3 ? by : 0; }}) : null; }}  // FR-D-302: "נצפה" = מזוהה (קוד 3+), עם ביטי המכ"מים שזיהו — כך הסינון, הטבלה ופרטי המסלול עובדים כמו קודם
+            if (_afFull()) {{ var st = _af.vis.states[i], by = _af.vis.rows[i].by || 1; return st ? st.map(function(c) {{ return (c >= 3 && c <= 5) ? by : 0; }}) : null; }}  // FR-D-324: קודים 3–5 בלבד (6 = לא ידוע, לא נצפה). FR-D-302: "נצפה" = מזוהה (קוד 3+), עם ביטי המכ"מים שזיהו — כך הסינון, הטבלה ופרטי המסלול עובדים כמו קודם
             return _af.vis && _af.vis.masks ? _af.vis.masks[i] : null;  // המסיכה
         }}
         function _afCodeKey(c) {{  // FR-D-302: קוד מצב → מפתח הצבע/הטקסט של בדיקת המעקב
             if (c === 3) return _af.vis && _af.vis.track_mode === 'track' ? 'detected_untracked' : 'detected';  // מזוהה: במצב מעקב — "גילוי בלי מעקב"
-            return ['out_of_range', 'blocked', 'doppler_blind', 'detected', 'coasting', 'tracked'][c] || 'out_of_range';  // שאר המצבים
+            return ['out_of_range', 'blocked', 'doppler_blind', 'detected', 'coasting', 'tracked', 'unknown'][c] || 'out_of_range';  // שאר המצבים (FR-D-324: 6 = לא ידוע)
         }}
         function _afPointColor(i, m, k) {{  // FR-D-302: צבע נקודה k במסלול i — לפי בדיקת המעקב המלאה, או ירוק/אדום של קו ראייה
             if (_afFull()) {{ var st = _af.vis.states[i]; return _RADAR_TRACK_COLORS[_afCodeKey(st ? st[k] : 0)] || '#6c7086'; }}  // אותם צבעים כמו בבדיקת המעקב
-            return (m && m[k]) ? AF_GREEN : AF_RED;  // קו ראייה
+            if (m && m[k]) return AF_GREEN;  // קו ראייה: לפחות מכ"ם אחד רואה בוודאות
+            var u = _af.vis && _af.vis.unknown ? _af.vis.unknown[i] : null;  // FR-D-324 (R-09): מסיכת "לא ידוע" של המסלול
+            return (u && u[k]) ? '#d946ef' : AF_RED;  // FR-D-324: "לא ידוע" (חסר גובה בדרך) או אדום
         }}
         function _afLegend() {{  // FR-D-302: מקרא לפי סוג הצביעה
             if (!_af.els.legend) return;  // עוד לא נבנה
             _af.els.legend.textContent = _afFull()
-                ? '🟢 במעקב · 🟩 דעיכה · 🔵 גילוי בלי מעקב · 🟧 עיוור לדופלר (מהירות רדיאלית מתחת לסף — למשל מסלול משיק למכ"ם) · 🟥 חסום (שטח / תקרת מכ"ם / שדה ראייה) · ⬜ מחוץ לטווח. בדיקה מלאה: אותו מנוע כמו "בדוק מעקב מכ"ם", הטוב מכל המכ"מים בכל נקודה.'
-                : '🟩 ירוק = לפחות מכ"ם מוצב אחד רואה את הקטע · 🟥 אדום = אף מכ"ם לא רואה. "רואה" = בטווח, בגזרה ולא מוסתר ע"י השטח (קו ראייה — קירוב, בלי דופלר ומשוואת מכ"ם).';  // המקרא
+                ? '🟢 במעקב · 🟩 דעיכה · 🔵 גילוי בלי מעקב · 🟧 עיוור לדופלר (מהירות רדיאלית מתחת לסף — למשל מסלול משיק למכ"ם) · 🟥 חסום (שטח / תקרת מכ"ם / שדה ראייה) · 🟪 לא ידוע (חסרים נתוני גובה) · ⬜ מחוץ לטווח. בדיקה מלאה: אותו מנוע כמו "בדוק מעקב מכ"ם", הטוב מכל המכ"מים בכל נקודה.'
+                : '🟩 ירוק = לפחות מכ"ם מוצב אחד רואה את הקטע · 🟥 אדום = אף מכ"ם לא רואה · 🟪 לא ידוע = חסרים נתוני גובה בדרך (FR-D-324). "רואה" = בטווח, בגזרה ולא מוסתר ע"י השטח (קו ראייה — קירוב, בלי דופלר ומשוואת מכ"ם).';  // המקרא
         }}
         function _afFiltered() {{  // אינדקסים של מסלולים אחרי הסינון
             var r = _af.result, out = [];  // התוצאה
@@ -6699,10 +6730,37 @@ def create_map(target='desktop', api_base='', output_path=None):
             }}).catch(function(e) {{ _af.els.info.textContent = '⚠️ ייצוא נכשל: ' + e.message; }});  // כשל
         }}
 
+        // FR-D-321 (R-06): שדות זווית בכלי הבליסטי נרשמים כאן, כדי שהחלפת "יחידות קלט" תמיר את ערכיהם ואת הגבולות שלהם
+        var _ballisticsAngleInputs = [];  // FR-D-321: כל שדות הזווית (אזימוט, הגבהה, צעד הגבהה, סחיפה) בכל הטאבים
+        var _ballisticsCurUnit = 'mils';  // FR-D-321: היחידה הנוכחית של שדות הזווית (ברירת המחדל של הבורר: מילים)
+        var _ballisticsUnitHooks = [];  // FR-D-321: פונקציות נוספות שמקבלות את מקדם ההמרה (למשל נקודות כיול שכבר נוספו)
+        function _ballisticsAngleField(inp) {{  // FR-D-321: מסמן שדה כשדה זווית ומחזיר אותו
+            _ballisticsAngleInputs.push(inp);  // רישום לשדה
+            return inp;  // אותו שדה, לשרשור בהגדרה
+        }}
+        function _ballisticsConvAngle(v, f) {{  // FR-D-321: המרת ערך אחד; ריק או לא מספרי נשאר כמו שהוא
+            if (v === '' || v === null || v === undefined) return v;  // שדה ריק (למשל "ריק=אין") לא משתנה
+            var n = parseFloat(v);  // הערך כמספר
+            if (isNaN(n)) return v;  // טקסט לא מספרי לא משתנה
+            return String(parseFloat((n * f).toFixed(4)));  // המרה ועיגול ל-4 ספרות (600 מיל = 33.75°, ‏360° = 6400 מיל)
+        }}
+        function _ballisticsConvertUnits(fromUnit, toUnit) {{  // FR-D-321: ממיר את כל שדות הזווית בין מילים (NATO 6400) למעלות
+            if (fromUnit === toUnit) return;  // אין שינוי
+            var f = (toUnit === 'deg') ? (360 / 6400) : (6400 / 360);  // מקדם ההמרה
+            _ballisticsAngleInputs.forEach(function(inp) {{  // כל שדה זווית
+                inp.value = _ballisticsConvAngle(inp.value, f);  // הערך
+                if (inp.min !== undefined && inp.min !== '') inp.min = _ballisticsConvAngle(inp.min, f);  // הגבול התחתון
+                if (inp.max !== undefined && inp.max !== '') inp.max = _ballisticsConvAngle(inp.max, f);  // הגבול העליון
+                if (inp.type !== 'range') inp.step = (toUnit === 'deg') ? 'any' : '1';  // במעלות מותרים שברים; סליידר שומר על צעד 1
+            }});
+            _ballisticsUnitHooks.forEach(function(fn) {{ fn(f); }});  // המרות נוספות (נקודות כיול)
+            _ballisticsCurUnit = toUnit;  // היחידה החדשה
+        }}
+
         function _ballisticsBuildTrajTab(body) {{
             var top = L.DomUtil.create('div', '', body);
             top.style.cssText = 'display:flex;flex-direction:column;gap:3px;';
-            var azInput   = _ballisticsMkField('אזימוט ירי', 600, 1, 0, 6400, '', top, null);
+            var azInput   = _ballisticsAngleField(_ballisticsMkField('אזימוט ירי', 600, 1, 0, 6400, '', top, null));  // FR-D-321: שדה זווית
             var taltInput = _ballisticsMkField('גובה פגיעה [מ\\'] (ריק=גובה התותח)', '', 1, null, null, '', top, null);
 
             // ---- הגבהה: שדה-מספר + סליידר מסונכרנים + כפתורי-צעד ±1/±10 מיל (לפי בקשת שלב 3) ----
@@ -6710,9 +6768,11 @@ def create_map(target='desktop', api_base='', output_path=None):
             qeRow.style.cssText = 'display:flex;align-items:center;gap:3px;';
             var qeLabel = L.DomUtil.create('span', '', qeRow); qeLabel.textContent = 'הגבהה'; qeLabel.style.cssText = 'font-size:9px;color:#666;';
             var qeNum = L.DomUtil.create('input', '', qeRow);
+            _ballisticsAngleField(qeNum);  // FR-D-321: שדה זווית (הגבהה)
             qeNum.type = 'number'; qeNum.value = 450; qeNum.style.cssText = 'width:52px;font-size:11px;padding:1px;border:1px solid #ccc;border-radius:3px;direction:ltr;text-align:center;';
             var qeSlider = L.DomUtil.create('input', '', top);
             qeSlider.type = 'range'; qeSlider.min = 5; qeSlider.max = 1350; qeSlider.step = 1; qeSlider.value = 450;
+            _ballisticsAngleField(qeSlider);  // FR-D-321: גם הסליידר מומר (ערך וגבולות)
             qeSlider.style.cssText = 'width:100%;';
             var qeStepRow = L.DomUtil.create('div', '', top);
             qeStepRow.style.cssText = 'display:flex;gap:2px;';
@@ -6722,10 +6782,10 @@ def create_map(target='desktop', api_base='', output_path=None):
                 L.DomEvent.on(b, 'click', function(e) {{
                     L.DomEvent.stopPropagation(e);
                     var v = (parseFloat(qeNum.value) || 0) + s[1];
-                    qeNum.value = v; qeSlider.value = Math.max(5, Math.min(1350, v));
+                    qeNum.value = v; qeSlider.value = Math.max(parseFloat(qeSlider.min), Math.min(parseFloat(qeSlider.max), v));  // FR-D-321: גבולות הסליידר לפי היחידה הנוכחית (היה 5..1350 קבוע)
                 }});
             }});
-            L.DomEvent.on(qeNum, 'input', function() {{ qeSlider.value = Math.max(5, Math.min(1350, parseFloat(qeNum.value) || 0)); }});
+            L.DomEvent.on(qeNum, 'input', function() {{ qeSlider.value = Math.max(parseFloat(qeSlider.min), Math.min(parseFloat(qeSlider.max), parseFloat(qeNum.value) || 0)); }});  // FR-D-321: גבולות לפי היחידה
             L.DomEvent.on(qeSlider, 'input', function() {{ qeNum.value = qeSlider.value; }});
 
             var runBtn = L.DomUtil.create('button', '', top);
@@ -7075,16 +7135,16 @@ def create_map(target='desktop', api_base='', output_path=None):
             modeRow.style.cssText = 'display:flex;gap:4px;font-size:9px;';
             var groupSel = _ballisticsMkSelect('קבוצת זוויות', [['נמוכה', 'low'], ['גבוהה', 'high'], ['שתיהן', 'both']], 0, '', top);
 
-            var qeMinInput = _ballisticsMkField('הגבהה מינימלית מותרת (ריק=אין)', '', 1, null, null, '', top, null);
-            var qeMaxInput = _ballisticsMkField('הגבהה מקסימלית מותרת (ריק=אין)', '', 1, null, null, '', top, null);
-            _ballisticsSolveSetQeMin = function(qeBoth) {{ qeMinInput.value = qeBoth.mils.toFixed(1); }};
+            var qeMinInput = _ballisticsAngleField(_ballisticsMkField('הגבהה מינימלית מותרת (ריק=אין)', '', 1, null, null, '', top, null));  // FR-D-321: שדה זווית
+            var qeMaxInput = _ballisticsAngleField(_ballisticsMkField('הגבהה מקסימלית מותרת (ריק=אין)', '', 1, null, null, '', top, null));  // FR-D-321: שדה זווית
+            _ballisticsSolveSetQeMin = function(qeBoth) {{ qeMinInput.value = (_ballisticsCurUnit === 'deg') ? qeBoth.deg.toFixed(4) : qeBoth.mils.toFixed(1); }};  // FR-D-321: לפי היחידה הנוכחית (היה תמיד מילים)
 
             var fixedWrap = L.DomUtil.create('label', '', top);
             fixedWrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:9px;color:#666;';
             var fixedSpan = L.DomUtil.create('span', '', fixedWrap); fixedSpan.textContent = 'הגבהה קבועה, V0 מחושב';
             fixedSpan.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';  // ר' הערה ב-_mkField למעלה — מונע חריגת-רוחב של הפאנל
             var fixedChk = L.DomUtil.create('input', '', fixedWrap); fixedChk.type = 'checkbox'; fixedChk.style.flexShrink = '0';
-            var fixedQeInput = _ballisticsMkField('הגבהה קבועה', 450, 1, 5, 1350, '', top, null);
+            var fixedQeInput = _ballisticsAngleField(_ballisticsMkField('הגבהה קבועה', 450, 1, 5, 1350, '', top, null));  // FR-D-321: שדה זווית
             var mvMinInput = _ballisticsMkField('מהירות-לוע מינ\\' [מ\\'/ש\\']', 400, 1, 1, null, '', top, null);
             var mvMaxInput = _ballisticsMkField('מהירות-לוע מקס\\' [מ\\'/ש\\']', 900, 1, 1, null, '', top, null);
             var fixedRowEls = [fixedQeInput.parentElement, mvMinInput.parentElement, mvMaxInput.parentElement];
@@ -7161,10 +7221,10 @@ def create_map(target='desktop', api_base='', output_path=None):
         function _ballisticsBuildTableTab(body) {{
             var top = L.DomUtil.create('div', '', body);
             top.style.cssText = 'display:flex;flex-direction:column;gap:3px;';
-            var azInput = _ballisticsMkField('אזימוט ירי', 0, 1, 0, 6400, '', top, null);
-            var startInput = _ballisticsMkField('הגבהה מ-', 100, 1, 5, 1350, '', top, null);
-            var endInput   = _ballisticsMkField('עד', 1200, 1, 5, 1350, '', top, null);
-            var stepInput  = _ballisticsMkField('צעד', 50, 1, 1, null, '', top, null);
+            var azInput = _ballisticsAngleField(_ballisticsMkField('אזימוט ירי', 0, 1, 0, 6400, '', top, null));  // FR-D-321: שדה זווית
+            var startInput = _ballisticsAngleField(_ballisticsMkField('הגבהה מ-', 100, 1, 5, 1350, '', top, null));  // FR-D-321: שדה זווית
+            var endInput   = _ballisticsAngleField(_ballisticsMkField('עד', 1200, 1, 5, 1350, '', top, null));  // FR-D-321: שדה זווית
+            var stepInput  = _ballisticsAngleField(_ballisticsMkField('צעד', 50, 1, 1, null, '', top, null));  // FR-D-321: צעד ההגבהה גם הוא ביחידת הזווית
             var btnRow = L.DomUtil.create('div', '', top); btnRow.style.cssText = 'display:flex;gap:3px;';
             var runBtn = L.DomUtil.create('button', '', btnRow);
             runBtn.textContent = 'חשב טבלה'; runBtn.style.cssText = 'flex:1;font-size:11px;padding:3px;border-radius:3px;border:1px solid #ccc;background:#f9e2af;cursor:pointer;';
@@ -7223,14 +7283,22 @@ def create_map(target='desktop', api_base='', output_path=None):
             var explain = L.DomUtil.create('div', '', top);
             explain.style.cssText = 'font-size:8.5px;color:#666;';
             explain.textContent = 'הזן נקודות פגיעה שנמדדו בירי אמיתי. מחשב fD (גרר, לפי טווח) ו-fL (עילוי, לפי סחיפה).';
-            var qeInput = _ballisticsMkField('הגבהה', 300, 1, 5, 1350, '', top, null);
-            var azInput = _ballisticsMkField('אזימוט', 1600, 1, 0, 6400, '', top, null);
+            var qeInput = _ballisticsAngleField(_ballisticsMkField('הגבהה', 300, 1, 5, 1350, '', top, null));  // FR-D-321: שדה זווית
+            var azInput = _ballisticsAngleField(_ballisticsMkField('אזימוט', 1600, 1, 0, 6400, '', top, null));  // FR-D-321: שדה זווית
             var rngInput = _ballisticsMkField('טווח שנמדד [מ\\']', '', 1, null, null, '', top, null);
-            var drInput = _ballisticsMkField('סחיפה שנמדדה (ריק=אין)', '', 0.1, null, null, '', top, null);
+            var drInput = _ballisticsAngleField(_ballisticsMkField('סחיפה שנמדדה (ריק=אין)', '', 0.1, null, null, '', top, null));  // FR-D-321: הסחיפה ביחידת הזווית (mpm_api.calibrate)
             var addBtn = L.DomUtil.create('button', '', top);
             addBtn.textContent = 'הוסף נקודה'; addBtn.style.cssText = 'font-size:10px;padding:2px;border-radius:3px;border:1px solid #ccc;background:#f5f5f5;cursor:pointer;';
             var tableWrap = L.DomUtil.create('div', '', top); tableWrap.style.cssText = 'max-height:100px;overflow:auto;font-size:8.5px;';
             var pts = [];
+            _ballisticsUnitHooks.push(function(f) {{  // FR-D-321: נקודות כיול שכבר נוספו מומרות גם הן ליחידה החדשה
+                pts.forEach(function(p) {{  // כל נקודה
+                    p.qe = parseFloat(_ballisticsConvAngle(p.qe, f));  // הגבהה
+                    p.azimuth = parseFloat(_ballisticsConvAngle(p.azimuth, f));  // אזימוט
+                    if (p.drift !== null) p.drift = parseFloat(_ballisticsConvAngle(p.drift, f));  // סחיפה, אם נמדדה
+                }});
+                _renderPts();  // הצגה מחודשת של הטבלה
+            }});
             function _renderPts() {{
                 var html = '<table style="border-collapse:collapse;width:100%;"><tr><th>הגבהה</th><th>אזימוט</th><th>טווח</th><th>סחיפה</th><th></th></tr>';
                 pts.forEach(function(p, i) {{
@@ -7493,6 +7561,7 @@ def create_map(target='desktop', api_base='', output_path=None):
                 var flInput = _mkField('מקדם עילוי fL', 1.0, 0.01, 0, 5, '', null, null);
                 var dtInput = _mkField('צעד אינטגרציה [ש\\']', 0.02, 0.01, 0.005, 0.2, '', null, null);
                 var unitSel = _mkSelect('יחידות קלט', [['מילים', 'mils'], ['מעלות', 'deg']], 0, '');
+                L.DomEvent.on(unitSel, 'change', function() {{ _ballisticsConvertUnits(_ballisticsCurUnit, unitSel.value); }});  // FR-D-321 (R-06): החלפת יחידות ממירה את הערכים הקיימים ואת הגבולות
                 var coriolisWrap = L.DomUtil.create('label', '', panelBody);
                 coriolisWrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:9px;color:#666;';
                 var coriolisSpan = L.DomUtil.create('span', '', coriolisWrap); coriolisSpan.textContent = 'קוריוליס';

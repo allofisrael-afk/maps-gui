@@ -1,0 +1,13 @@
+flowchart LR
+  GEN["MAP.py מחולל הדף"] --> HTML["map.html"]
+  HTML --> DESK["חלון Desktop QtWebEngine"]
+  HTML --> WEB["אתר Web שהוסר"]
+  DESK --> SRV["שלושה שרתי Flask מקומיים"]
+  WEB --> VF["פונקציית Vercel אחת"]
+  SRV --> ENG["מנועי Python משותפים"]
+  VF --> ENG
+  AND["אפליקציית Android Flutter"] --> CQ["Python במכשיר Chaquopy"]
+  CQ --> ENG
+  SRV --> EXT["שירותים חיצוניים"]
+  VF --> EXT
+  AND --> EXT
